@@ -1,0 +1,83 @@
+const BASE_URL = import.meta.env?.VITE_API_URL || '/api'
+
+/**
+ * Erro de API já traduzido para o que a interface precisa saber: uma mensagem
+ * para o usuário e, quando houver, os erros por campo devolvidos pelo Laravel.
+ */
+export class ApiError extends Error {
+  constructor(message, { status = 0, fieldErrors = {} } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.fieldErrors = fieldErrors
+  }
+}
+
+const NETWORK_ERROR_MESSAGE =
+  'Não foi possível conectar ao servidor. Verifique se a API está no ar.'
+const UNEXPECTED_ERROR_MESSAGE = 'Ocorreu um erro inesperado. Tente novamente.'
+const TOO_MANY_REQUESTS_MESSAGE =
+  'Muitas tentativas seguidas. Aguarde um minuto antes de tentar de novo.'
+
+/**
+ * O Laravel devolve `errors` como `{ campo: [msg1, msg2] }`, mas o formulário
+ * exibe uma mensagem por campo.
+ */
+function flattenFieldErrors(errors) {
+  if (!errors) return {}
+
+  return Object.fromEntries(
+    Object.entries(errors).map(([field, messages]) => [
+      field,
+      Array.isArray(messages) ? messages[0] : messages,
+    ]),
+  )
+}
+
+async function parseBody(response) {
+  try {
+    return await response.json()
+  } catch {
+    // Respostas 500 do Laravel podem vir em HTML quando o APP_DEBUG está ligado.
+    return null
+  }
+}
+
+/**
+ * O limitador de tentativas responde "Too Many Attempts." em inglês; o restante
+ * das mensagens da API já vem pronto para exibição.
+ */
+function messageFor(response, data) {
+  if (response.status === 429) return TOO_MANY_REQUESTS_MESSAGE
+
+  return data?.message || UNEXPECTED_ERROR_MESSAGE
+}
+
+export async function apiRequest(path, { method = 'GET', body, token } = {}) {
+  let response
+
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError(NETWORK_ERROR_MESSAGE)
+  }
+
+  const data = await parseBody(response)
+
+  if (!response.ok) {
+    throw new ApiError(messageFor(response, data), {
+      status: response.status,
+      fieldErrors: flattenFieldErrors(data?.errors),
+    })
+  }
+
+  return data
+}

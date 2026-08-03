@@ -1,0 +1,135 @@
+import { useState } from 'react'
+import ModalOverlay from './ModalOverlay'
+import AuthModalCard from './AuthModalCard'
+import FormField from './FormField'
+import FormAlert from './FormAlert'
+import { MailIcon } from '../icons/Icons'
+import { isValidCPF, isValidEmail, looksLikeCPF } from '../../utils/validators'
+import { useAuth } from '../../context/AuthContext'
+import { ApiError } from '../../services/api'
+import styles from './AuthModalCard.module.css'
+
+function validate({ identifier, password }) {
+  const errors = {}
+  const trimmed = identifier.trim()
+
+  if (!trimmed) {
+    errors.identifier = 'Informe seu e-mail ou CPF.'
+  } else if (looksLikeCPF(trimmed)) {
+    if (!isValidCPF(trimmed)) errors.identifier = 'Informe um CPF válido.'
+  } else if (!isValidEmail(trimmed)) {
+    errors.identifier = 'Informe um e-mail ou CPF válido.'
+  }
+
+  if (!password) errors.password = 'Informe sua senha.'
+
+  return errors
+}
+
+/**
+ * A API valida `email` ou `cpf`; a tela tem um campo só. Os dois nomes precisam
+ * cair no mesmo lugar para que o erro do servidor apareça sob o campo certo.
+ */
+const API_FIELD_TO_FORM_FIELD = {
+  email: 'identifier',
+  cpf: 'identifier',
+}
+
+function translateFieldErrors(fieldErrors) {
+  return Object.fromEntries(
+    Object.entries(fieldErrors).map(([field, message]) => [
+      API_FIELD_TO_FORM_FIELD[field] ?? field,
+      message,
+    ]),
+  )
+}
+
+export default function LoginModal({ onClose, onSwitchToRegister }) {
+  const { signIn } = useAuth()
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
+  const [errors, setErrors] = useState({})
+  const [alert, setAlert] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+
+    if (isSubmitting) return
+
+    setAlert('')
+
+    const validationErrors = validate({ identifier, password })
+    setErrors(validationErrors)
+    if (Object.keys(validationErrors).length > 0) return
+
+    setIsSubmitting(true)
+
+    try {
+      await signIn({ identifier, password })
+      onClose()
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+
+      setErrors(translateFieldErrors(error.fieldErrors))
+      setAlert(error.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <ModalOverlay onClose={onClose} labelledBy="login-modal-title">
+      <AuthModalCard
+        titleId="login-modal-title"
+        title="Bem-vindo de volta"
+        subtitle="Entre com sua conta para continuar"
+        onClose={onClose}
+      >
+        <form className={styles.form} onSubmit={handleSubmit} noValidate>
+          <FormAlert message={alert} />
+
+          <FormField
+            id="login-identifier"
+            label="E-mail ou CPF"
+            icon={MailIcon}
+            type="text"
+            placeholder="seu@email.com ou 000.000.000-00"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            error={errors.identifier}
+            autoComplete="username"
+          />
+
+          <FormField
+            id="login-password"
+            label="Senha"
+            type="password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={errors.password}
+            autoComplete="current-password"
+          />
+
+          <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
+            {isSubmitting ? 'Entrando...' : 'Entrar'}
+          </button>
+        </form>
+
+        <a className={styles.forgotLink} href="#">
+          Esqueceu a senha?
+        </a>
+
+        <hr className={styles.divider} />
+
+        <p className={styles.footerText}>
+          Não tem uma conta?{' '}
+          <button type="button" className={styles.footerLink} onClick={onSwitchToRegister}>
+            Cadastre-se
+          </button>
+        </p>
+      </AuthModalCard>
+    </ModalOverlay>
+  )
+}
