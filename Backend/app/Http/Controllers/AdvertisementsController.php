@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Advertisement;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use App\Services\AdvertisementService;
+use App\Http\Requests\Advertisement\AdvertisementStoreRequest;
+use App\Services\UserService;
+
+class AdvertisementsController extends Controller
+{
+
+    public function __construct(){
+        $this->middleware(['auth:sanctum', 'ability:auth_token, admin_token'])->except(['index', 'show']);
+    }
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        $advertisements = Advertisement::all()->paginate(20);
+        return response()->json($advertisements, 200);
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        //
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(AdvertisementStoreRequest $request)
+    {
+        AdvertisementService::prepareAdvertisement($request)->save();
+
+        return response()->json([
+            'message' => 'Anúncio criado com sucesso'
+        ], 200);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        $advertisement = Advertisement::findorfail($id);
+        return response()->json($advertisement, 200);
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(Advertisement $advertisements)
+    {
+        //
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(String $id)
+    {
+        $advertisement = Advertisement::findorfail($id);
+
+        if(UserService::isAdminOrOwner($advertisement->created_by)){
+            return response()->json([
+                'message' => 'Acesso negado'
+            ], 403);
+        }
+
+        
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Advertisement $advertisements)
+    {
+        //
+    }
+}
