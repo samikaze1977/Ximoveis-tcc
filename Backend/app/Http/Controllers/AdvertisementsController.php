@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Advertisement;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use App\Services\AdvertisementService;
+use App\Http\Requests\Advertisement\AdvertisementStoreRequest;
+use App\Services\UserService;
 
 class AdvertisementsController extends Controller
 {
 
     public function __construct(){
-        $this->middleware(['auth:sanctum', 'abilities:auth_token, admin_token']);
+        $this->middleware(['auth:sanctum', 'ability:auth_token, admin_token'])->except(['index', 'show']);
     }
     /**
      * Display a listing of the resource.
@@ -32,14 +35,10 @@ class AdvertisementsController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(AdvertisementStoreRequest $request)
     {
-        $advertisement = new Advertisement();
-        $advertisement->user_id = $request->user_id;
-        $advertisement->title = $request->title;
-        $advertisement->description = $request->description;
-        $advertisement->price = $request->price;
-        $advertisement->save();
+        AdvertisementService::prepareAdvertisement($request)->save();
+
         return response()->json([
             'message' => 'Anúncio criado com sucesso'
         ], 200);
@@ -65,9 +64,11 @@ class AdvertisementsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Advertisement $advertisements)
+    public function update(String $id)
     {
-        if(auth()->user()->id !== $advertisements->user_id && !auth()->user()->tokenCan('admin_token')){
+        $advertisement = Advertisement::findorfail($id);
+
+        if(UserService::isAdminOrOwner($advertisement->created_by)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);

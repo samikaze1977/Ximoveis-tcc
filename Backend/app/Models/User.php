@@ -34,6 +34,7 @@ class User extends Authenticatable //implements \Illuminate\Contracts\Auth\MustV
     protected $hidden = [
         'password',
         'remember_token',
+        
     ];
 
     /**
