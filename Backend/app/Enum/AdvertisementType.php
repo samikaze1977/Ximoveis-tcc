@@ -2,7 +2,8 @@
 
 namespace App\Enum;
 
-enum AdvertisementType
+enum AdvertisementType:string
 {
-    //
+    case PROPERTY = 'property';
+    case SERVICE = 'service';
 }

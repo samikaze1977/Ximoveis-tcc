@@ -28,7 +28,7 @@ class AdvertisementStoreRequest extends FormRequest
             'title' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'status' => ['required', 'in:active,inactive,pending'],
-            'type' => ['required', 'in:sale,rent'],
+            'type' => ['required', 'in:sale,rent']
         ];
     }
 

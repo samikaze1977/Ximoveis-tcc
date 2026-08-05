@@ -7,8 +7,10 @@ namespace App\Models {
      *
      * @property \Illuminate\Support\Carbon|null $updated_at
      * @property \Illuminate\Support\Carbon|null $created_at
-     * @property integer $granted_by
+     * @property integer|null $granted_by
      * @property integer $user_id
+     * @property int $id
+     * @method static \Illuminate\Database\Eloquent\Builder<Admin>|Admin whereId($value)
      * @method static \Illuminate\Database\Eloquent\Builder<Admin>|Admin whereUserId($value)
      * @method static \Illuminate\Database\Eloquent\Builder<Admin>|Admin whereGrantedBy($value)
      * @method static \Illuminate\Database\Eloquent\Builder<Admin>|Admin whereCreatedAt($value)
