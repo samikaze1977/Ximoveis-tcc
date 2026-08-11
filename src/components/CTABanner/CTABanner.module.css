@@ -1,0 +1,38 @@
+.banner {
+  background: var(--color-primary);
+  padding: 64px 0;
+}
+
+.content {
+  text-align: center;
+  max-width: 620px;
+}
+
+.title {
+  color: var(--color-on-primary);
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  color: rgba(26, 15, 10, 0.75);
+  font-size: 1rem;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+.button {
+  padding: 14px 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-alt);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: background 0.15s ease;
+}
+
+.button:hover {
+  background: #1f120b;
+}
