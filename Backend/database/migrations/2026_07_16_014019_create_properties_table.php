@@ -14,7 +14,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('propertys', function (Blueprint $table) {
+        Schema::create('properties', function (Blueprint $table) {
             $table->id();
             $table->enum('bussiness_type', array_column(BusinessType::cases(), 'value'))->nullable(false);
             $table->enum('property_type', array_column(PropertyType::cases(), 'value'))->nullable(false);

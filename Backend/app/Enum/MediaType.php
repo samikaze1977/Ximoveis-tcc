@@ -2,7 +2,9 @@
 
 namespace App\Enum;
 
-enum MediaType
+enum MediaType:string
 {
-    //
+    case IMAGE = 'Image';
+    case VIDEO = 'Video';
+    
 }

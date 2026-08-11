@@ -2,7 +2,11 @@
 
 namespace App\Enum;
 
-enum AmbientType
+enum AmbientType:string
 {
-    //
+    //INTEIRO, PRIVATIVO, COMPARTILHADO, OUTRO
+    case WHOLE = 'Whole';
+    case PRIVATE = 'Private';
+    case SHARED = 'Shared';
+    case OTHER = 'Other';
 }
