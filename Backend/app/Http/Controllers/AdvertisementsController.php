@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use App\Services\AdvertisementService;
 use App\Http\Requests\Advertisement\AdvertisementStoreRequest;
+use App\Http\Requests\AdvertisementUpdateRequest;
 use App\Services\UserService;
 
 class AdvertisementsController extends Controller
@@ -64,24 +65,40 @@ class AdvertisementsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(String $id)
+    public function update(AdvertisementUpdateRequest $request, string $id)
     {
         $advertisement = Advertisement::findorfail($id);
 
-        if(UserService::isAdminOrOwner($advertisement->created_by)){
+        if(UserService::isAdminOrOwner($advertisement->user_id)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
         }
 
-        
+        $advertisement->update($request->validated());
+
+        return response()->json([
+            'message' => 'Anúncio atualizado com sucesso'
+        ], 200);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Advertisement $advertisements)
+    public function destroy(string $id)
     {
-        //
+        $advertisement = Advertisement::findOrFail($id);
+
+        if(!UserService::isAdminOrOwner($advertisement->user_id)){
+            return response()->json([
+                'message' => 'Acesso negado'
+            ], 403);
+        }
+
+        $advertisement->delete();
+
+        return response()->json([
+            'message' => 'Anúncio deletado com sucesso'
+        ], 200);
     }
 }

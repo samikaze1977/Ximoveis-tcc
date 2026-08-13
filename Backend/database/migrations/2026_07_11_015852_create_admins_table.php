@@ -12,11 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('admins', function (Blueprint $table) {
+            $table->id();
             $table->bigInteger('user_id',false, true)->nullable(false);
             $table->bigInteger('granted_by', false, true)->nullable(false);
             $table->timestamps();
 
-            $table->foreign('granted_by')->references('id')->on('users');
+            $table->foreign('granted_by')->references('id')->on('admins');
             $table->foreign('user_id')->references('id')->on('users');
         });
     }

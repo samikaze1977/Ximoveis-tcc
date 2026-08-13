@@ -18,7 +18,11 @@
 /public/storage
 /storage/*.key
 /storage/pail
+<<<<<<< HEAD
 /vendor
+=======
+/Backend/vendor
+>>>>>>> 86fae65189e41607a8c8d6cdd55eb2e887da6812
 Homestead.json
 Homestead.yaml
 Thumbs.db
