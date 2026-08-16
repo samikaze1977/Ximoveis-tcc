@@ -1,0 +1,34 @@
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
+auth.json
+/Backend/vendor
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# --- artefatos de build/cache do Backend (Laravel) ---
+node_modules/
+/Backend/public/build
+/Backend/public/hot
+/Backend/public/storage
+/Backend/storage/*.key
+/Backend/storage/pail
+
+# --- editores, em qualquer nivel ---
+.idea/
+.vscode/
+.fleet/
+.zed/
+.nova/
+
+# --- config local de ferramentas ---
+**/.claude/settings.local.json
+
+# --- lixo acidental (arquivo mantido no disco, apenas nao versionado) ---
+/Front-end/exit

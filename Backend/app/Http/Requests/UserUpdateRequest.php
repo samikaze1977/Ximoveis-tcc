@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UserUpdateRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        //the user being edited owns these values already, so it must not
+        //collide with itself when the form is resubmitted unchanged
+        $userId = $this->route('user');
+
+        //only the value already on record is accepted, so a client may echo the
+        //whole profile form back untouched while a real change is still refused
+        $currentCpf = User::whereKey($userId)->value('cpf');
+
+        return [
+            'name' => ['sometimes', 'string', 'max:100'],
+            'email' => ['sometimes', 'email', 'max:254', Rule::unique('users', 'email')->ignore($userId)],
+            'password' => ['sometimes', 'confirmed', 'string'],
+            'phone_number' => ['sometimes', Rule::unique('users', 'phone_number')->ignore($userId), 'string', 'max:20'],
+            //changing the CPF here would bypass the document check that
+            //UserService::prepareUser() enforces at registration, leaving the
+            //stored document_status describing the previous document. Rejected
+            //loudly rather than dropped, so the caller is never misled.
+            'cpf' => ['sometimes', Rule::in([$currentCpf])],
+        ];
+    }
+
+    public function messages():array{
+        return([
+            'string' => 'O campo :attribute deve ser um texto',
+            'name.max' => 'O campo :attribute não deve exceder a quantidade de caracteres predefinida',
+            'email.max' => 'O campo :attribute não deve exceder a quantidade de caracteres predefinida',
+            'unique' => 'Este :attribute já está cadastrado',
+            'email' => 'Digite um :attribute válido',
+            'password.confirmed' => 'Os campos de senha não coincidem',
+            'cpf.in' => 'A alteração de CPF não é permitida por esta rota',
+            'max' => ':attribute inválido',
+            'min' => ':attribute inválido'
+        ]);
+    }
+
+    public function attributes():array{
+        return([
+            'name' => 'nome',
+            'email' => 'e-mail',
+            'password' => 'senha', 
+            'phone_number' => 'número de telefone'
+        ]);
+    }
+}
