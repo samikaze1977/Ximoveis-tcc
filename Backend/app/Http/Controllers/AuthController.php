@@ -41,10 +41,13 @@ class AuthController extends Controller
             $token = $user->createToken('auth_token', ['auth_token'])->plainTextToken;
         }
 
+        //o cliente precisa do usuário aqui: sem ele não há id para consultar
+        ///users/{id} depois, e a sessão fica sem dono
         return response()->json([
             'message' => 'Usuário logado com sucesso',
             'access_token' => $token,
-            'token_type' => 'Bearer'
+            'token_type' => 'Bearer',
+            'user' => $user
         ], 200);
     }
 

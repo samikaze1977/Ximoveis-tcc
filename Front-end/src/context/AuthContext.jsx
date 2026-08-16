@@ -9,7 +9,6 @@ function toSession(response) {
   return {
     user: response.user,
     accessToken: response.access_token,
-    adminToken: response.admin_token,
   }
 }
 
@@ -104,7 +103,11 @@ export function AuthProvider({ children }) {
     () => ({
       user: session?.user ?? null,
       accessToken: session?.accessToken ?? null,
-      isAdmin: Boolean(session?.adminToken),
+      // A condição de admin vem do próprio usuário, e não do token: admin e
+      // usuário comum recebem o token na mesma chave, distinguidos apenas pelo
+      // nome guardado no servidor. Vindo em `user`, ela sobrevive ao recarregar
+      // a página, quando a sessão é revalidada por GET /users/{id}.
+      isAdmin: Boolean(session?.user?.is_admin),
       isAuthenticated: Boolean(session?.accessToken),
       signIn,
       signUp,

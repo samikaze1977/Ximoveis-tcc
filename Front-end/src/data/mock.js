@@ -14,4 +14,11 @@ export const SEARCH_TABS = [
 
 export const QUICK_FILTERS = ['Tipo de imóvel', 'Quartos', 'Faixa de preço']
 
-export const NAV_LINKS = ['Comprar', 'Alugar', 'Serviços', 'Anunciar']
+// `to` nulo significa que a página ainda não existe; o link fica inerte em vez
+// de levar a uma rota quebrada.
+export const NAV_LINKS = [
+  { label: 'Comprar', to: '/comprar' },
+  { label: 'Alugar', to: '/alugar' },
+  { label: 'Serviços', to: '/servicos' },
+  { label: 'Anunciar', to: null },
+]

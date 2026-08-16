@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Enum\BusinessType;
 use App\Enum\PropertyType;
 use App\Enum\Amenities;
@@ -11,6 +13,14 @@ use App\Enum\AmbientType;
 
 class Property extends Model
 {
+    use HasFactory;
+
+    /** Título, descrição e cidade do imóvel moram no anúncio. */
+    public function advertisement(): BelongsTo
+    {
+        return $this->belongsTo(Advertisement::class);
+    }
+
     /**
      * AsEnumCollection::of() is a method call, which PHP rejects in a property
      * initializer, so the casts have to be declared from a method.
@@ -31,7 +41,9 @@ class Property extends Model
             'neighborhood' => 'string',
             'postal_code' => 'string',
             'address' => 'string',
-            'coordinates' => 'point',
+            //'point' não é um cast do Laravel: declarado assim, qualquer leitura
+            //de coordinates lançava InvalidCastException. A coluna segue no
+            //banco, sem conversão, até existir geolocalização de verdade.
             'ambient_type' => AmbientType::class,
             'floor' => 'integer',
             'construction_year' => 'integer',

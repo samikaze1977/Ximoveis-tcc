@@ -40,6 +40,95 @@ class AuthControllerTest extends TestCase
             ->assertJsonStructure(['message', 'access_token', 'token_type']);
     }
 
+    /**
+     * The client stores the session from this response alone. Without the user
+     * it has no id to call /users/{id} with, so the session has no owner and is
+     * discarded right after being written.
+     */
+    public function test_login_returns_the_authenticated_user(): void
+    {
+        $user = User::factory()->create(['email' => 'joe@example.com', 'name' => 'Joe']);
+
+        $this->postJson('/api/users/login', [
+            'email' => 'joe@example.com',
+            'password' => self::PASSWORD,
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('user.id', $user->id)
+            ->assertJsonPath('user.name', 'Joe')
+            ->assertJsonPath('user.email', 'joe@example.com');
+    }
+
+    /**
+     * O cliente precisa decidir para onde mandar o admin logo após o login, e
+     * o token não carrega essa informação: admin e comum chegam os dois em
+     * `access_token`, distinguidos só pelo nome guardado no servidor.
+     */
+    public function test_login_flags_an_admin_in_the_user_payload(): void
+    {
+        $this->makeAdmin(['email' => 'adm@example.com']);
+
+        $this->postJson('/api/users/login', [
+            'email' => 'adm@example.com',
+            'password' => self::PASSWORD,
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('user.is_admin', true);
+    }
+
+    public function test_login_flags_a_plain_user_as_not_admin(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $this->postJson('/api/users/login', [
+            'email' => 'joe@example.com',
+            'password' => self::PASSWORD,
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('user.is_admin', false);
+    }
+
+    /**
+     * A sessão é revalidada por esta rota ao recarregar a página: se o is_admin
+     * não viesse aqui, o admin perderia a condição a cada refresh.
+     */
+    public function test_the_user_route_also_reports_the_admin_flag(): void
+    {
+        $user = $this->makeAdmin();
+        $token = $user->createToken('admin_token', ['admin_token'])->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/users/'.$user->id)
+            ->assertStatus(200)
+            ->assertJsonPath('is_admin', true);
+    }
+
+    /** A coluna auxiliar do withExists não pode vazar para o cliente. */
+    public function test_the_internal_exists_column_is_never_serialised(): void
+    {
+        $user = $this->makeAdmin(['email' => 'adm@example.com']);
+        $token = $user->createToken('admin_token', ['admin_token'])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/users')
+            ->assertStatus(200);
+
+        $this->assertArrayNotHasKey('admin_exists', $response->json('data.0'));
+    }
+
+    public function test_login_never_returns_the_password_hash(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $response = $this->postJson('/api/users/login', [
+            'email' => 'joe@example.com',
+            'password' => self::PASSWORD,
+        ])->assertStatus(200);
+
+        $this->assertArrayNotHasKey('password', $response->json('user'));
+        $this->assertArrayNotHasKey('remember_token', $response->json('user'));
+    }
+
     public function test_login_with_cpf_returns_a_bearer_token(): void
     {
         User::factory()->create(['cpf' => '12345678901']);

@@ -6,17 +6,31 @@ import {
   AreaIcon,
   MapPinIcon,
   ArrowRightIcon,
+  WrenchIcon,
 } from '../icons/Icons'
 import styles from './PropertyCard.module.css'
 
 const TYPE_LABELS = {
   venda: 'Venda',
   aluguel: 'Aluguel',
+  temporada: 'Temporada',
+}
+
+const BADGE_MODIFIERS = {
+  venda: 'typeBadgeVenda',
+  aluguel: 'typeBadgeAluguel',
+  temporada: 'typeBadgeTemporada',
 }
 
 export default function PropertyCard({ property, onViewDetails }) {
   const [isFavorite, setIsFavorite] = useState(false)
-  const { type, price, title, bedrooms, bathrooms, area, location, image } = property
+  const { kind, type, price, title, bedrooms, bathrooms, area, location, image, category } = property
+
+  // Serviço usa o mesmo card; só a faixa de métricas muda, porque não há
+  // quartos nem área a mostrar.
+  const isService = kind === 'service'
+  const badgeLabel = isService ? 'Serviço' : TYPE_LABELS[type]
+  const badgeModifier = isService ? styles.typeBadgeServico : styles[BADGE_MODIFIERS[type]]
 
   function toggleFavorite() {
     setIsFavorite((prev) => !prev)
@@ -33,13 +47,11 @@ export default function PropertyCard({ property, onViewDetails }) {
       <div className={styles.imageWrap}>
         <img className={styles.image} src={image} alt={title} loading="lazy" />
 
-        <span
-          className={`${styles.typeBadge} ${
-            type === 'aluguel' ? styles.typeBadgeAluguel : styles.typeBadgeVenda
-          }`}
-        >
-          {TYPE_LABELS[type]}
-        </span>
+        {badgeLabel && (
+          <span className={`${styles.typeBadge} ${badgeModifier ?? styles.typeBadgeVenda}`}>
+            {badgeLabel}
+          </span>
+        )}
 
         <button
           type="button"
@@ -60,18 +72,27 @@ export default function PropertyCard({ property, onViewDetails }) {
         <h3 className={styles.title}>{title}</h3>
 
         <div className={styles.meta}>
-          <span className={styles.metaItem}>
-            <BedIcon className={styles.metaIcon} />
-            {bedrooms} qts
-          </span>
-          <span className={styles.metaItem}>
-            <BathIcon className={styles.metaIcon} />
-            {bathrooms} ban
-          </span>
-          <span className={styles.metaItem}>
-            <AreaIcon className={styles.metaIcon} />
-            {area} m²
-          </span>
+          {isService ? (
+            <span className={styles.metaItem}>
+              <WrenchIcon className={styles.metaIcon} />
+              {category}
+            </span>
+          ) : (
+            <>
+              <span className={styles.metaItem}>
+                <BedIcon className={styles.metaIcon} />
+                {bedrooms} qts
+              </span>
+              <span className={styles.metaItem}>
+                <BathIcon className={styles.metaIcon} />
+                {bathrooms} ban
+              </span>
+              <span className={styles.metaItem}>
+                <AreaIcon className={styles.metaIcon} />
+                {area} m²
+              </span>
+            </>
+          )}
         </div>
 
         <hr className={styles.divider} />

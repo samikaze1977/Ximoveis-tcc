@@ -258,3 +258,31 @@ export function ClockIcon(props) {
     </svg>
   )
 }
+
+export function UserIcon(props) {
+  return (
+    <svg {...base} {...props} aria-hidden="true">
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5" />
+    </svg>
+  )
+}
+
+export function GaugeIcon(props) {
+  return (
+    <svg {...base} {...props} aria-hidden="true">
+      <path d="M4 18a8 8 0 1 1 16 0" />
+      <path d="m12 14 3.5-3.5" />
+    </svg>
+  )
+}
+
+export function LogoutIcon(props) {
+  return (
+    <svg {...base} {...props} aria-hidden="true">
+      <path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" />
+      <path d="M10 8 6 12l4 4" />
+      <path d="M6 12h9" />
+    </svg>
+  )
+}

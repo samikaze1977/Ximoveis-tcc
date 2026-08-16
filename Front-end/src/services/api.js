@@ -5,11 +5,14 @@ const BASE_URL = import.meta.env?.VITE_API_URL || '/api'
  * para o usuário e, quando houver, os erros por campo devolvidos pelo Laravel.
  */
 export class ApiError extends Error {
-  constructor(message, { status = 0, fieldErrors = {} } = {}) {
+  constructor(message, { status = 0, fieldErrors = {}, code = null } = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fieldErrors = fieldErrors
+    // Código estável da API (campo `error`), quando houver: permite a interface
+    // reagir a um caso específico sem depender do texto da mensagem.
+    this.code = code
   }
 }
 
@@ -50,12 +53,18 @@ async function parseBody(response) {
  * das mensagens da API já vem pronto para exibição.
  *
  * Nos 5xx a mensagem do Laravel é interna ("Server Error" quando o APP_DEBUG
- * está desligado, ou o texto da exceção quando está ligado): nunca serve para o
- * usuário final, então é sempre substituída.
+ * está desligado, o texto da exceção quando está ligado, "Service Unavailable"
+ * em modo de manutenção): nunca serve para o usuário final, então é substituída.
+ *
+ * A exceção é a resposta que a própria API marcou com `error`, um código estável
+ * que só existe em erros tratados de propósito — aí a mensagem foi escrita para
+ * ser lida pelo usuário e passa adiante.
  */
 function messageFor(response, data) {
   if (response.status === 429) return TOO_MANY_REQUESTS_MESSAGE
-  if (response.status >= 500) return SERVER_ERROR_MESSAGE
+  if (response.status >= 500) {
+    return data?.error && data?.message ? data.message : SERVER_ERROR_MESSAGE
+  }
 
   return data?.message || UNEXPECTED_ERROR_MESSAGE
 }
@@ -83,6 +92,7 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
     throw new ApiError(messageFor(response, data), {
       status: response.status,
       fieldErrors: flattenFieldErrors(data?.errors),
+      code: data?.error ?? null,
     })
   }
 

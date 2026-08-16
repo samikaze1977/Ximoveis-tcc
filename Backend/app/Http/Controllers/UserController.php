@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enum\DocumenStatus;
+use App\Exceptions\CpfApiUnavailableException;
 use App\Http\Requests\UserLoginRequest;
 use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
@@ -31,7 +32,9 @@ class UserController extends Controller
             ], 403);
         }
 
-        $users = User::paginate(20);
+        //withExists resolve o is_admin de todos numa subconsulta, em vez de uma
+        //consulta por usuário serializado
+        $users = User::withExists('admin')->paginate(20);
 
         return response()->json($users, 200);
     }
@@ -50,8 +53,19 @@ class UserController extends Controller
     public function store(UserStoreRequest $request)
     {
         //prepare the user data and check the document status
-        $storedUser = UserService::prepareUser($request);
-        
+        try {
+            $storedUser = UserService::prepareUser($request);
+        } catch (CpfApiUnavailableException $e) {
+            //the document service is unreachable: nothing is registered, and the
+            //user is told it is our side that is down, not their CPF.
+            //'error' marks this message as written for the end user, unlike the
+            //internal text Laravel puts in an unhandled 5xx
+            return response()->json([
+                'message' => 'Não foi possível validar o CPF no momento. Tente novamente em instantes.',
+                'error' => 'cpf_api_unavailable'
+            ], 503);
+        }
+
         if($storedUser == null){
             return response()->json([
                 'message' => 'CPF inválido ou falha na requisição a API'
@@ -63,10 +77,12 @@ class UserController extends Controller
         $token = $storedUser->createToken('auth_token', ['auth_token'])->plainTextToken;
         $storedUser->sendEmailVerificationNotification();
 
+        //mesma forma do login: o cadastro já deixa o cliente com sessão completa
         return response()->json([
             'message' => 'Registro realizado com sucesso',
             'access_token' => $token,
-            'token_type' => 'Bearer'
+            'token_type' => 'Bearer',
+            'user' => $storedUser
         ], 200);
     }
 

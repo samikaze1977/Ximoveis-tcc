@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enum\DocumenStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class UserControllerTest extends TestCase
@@ -52,6 +53,46 @@ class UserControllerTest extends TestCase
             ->assertJsonStructure(['current_page', 'data', 'per_page', 'total'])
             ->assertJsonPath('total', 4)
             ->assertJsonPath('per_page', 20);
+    }
+
+    /**
+     * is_admin é derivado da tabela `admins`. Consultado por usuário, a
+     * listagem faria uma query por linha; withExists('admin') resolve numa só.
+     * O teste trava isso comparando o custo de 3 usuários com o de 12.
+     */
+    public function test_index_does_not_query_once_per_user_for_the_admin_flag(): void
+    {
+        $admin = User::factory()->create();
+
+        $countQueries = function (int $extraUsers) use ($admin) {
+            User::factory()->count($extraUsers)->create();
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+
+            $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($admin, 'admin_token'))
+                ->getJson('/api/users')
+                ->assertStatus(200);
+
+            $queries = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $queries;
+        };
+
+        //a primeira requisição do teste carrega estado que não se repete
+        //(descoberta de pacotes, cache de esquema); só depois dela a contagem
+        //reflete o custo real da listagem
+        $countQueries(0);
+
+        $withFewUsers = $countQueries(2);
+        $withManyUsers = $countQueries(9);
+
+        $this->assertSame(
+            $withFewUsers,
+            $withManyUsers,
+            "A listagem passou de {$withFewUsers} para {$withManyUsers} consultas ao crescer o número de usuários (N+1)."
+        );
     }
 
     public function test_index_never_exposes_password_hashes(): void

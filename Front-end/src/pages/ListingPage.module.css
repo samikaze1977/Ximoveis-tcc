@@ -1,0 +1,45 @@
+.page {
+  /* O cabeçalho é fixo; sem o respiro o título nasce embaixo dele. */
+  padding: calc(var(--header-height) + 48px) 0 72px;
+}
+
+.header {
+  margin-bottom: 32px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.count {
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.state {
+  margin: 48px 0;
+  text-align: center;
+  font-size: 0.98rem;
+  color: var(--color-text-secondary);
+}
+
+.stateError {
+  color: var(--color-error);
+}

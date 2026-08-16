@@ -2,7 +2,9 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Exceptions\CpfApiUnavailableException;
 use App\Http\Requests\UserStoreRequest;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Hash;
 use App\Enum\DocumenStatus;
@@ -44,7 +46,14 @@ class UserService {
         //read through config, not env(): once config:cache runs in production
         //env() returns null outside of config files
         $url = 'https://api.cpfcnpj.com.br/'.config('services.cpf.token').'/26/'.$cpf;
-        $response = http::timeout(60)->get($url);
+
+        //a transport failure produces no response at all, so it cannot be told
+        //apart from an invalid document further down: it is signalled separately
+        try {
+            $response = http::timeout(60)->get($url);
+        } catch (ConnectionException $e) {
+            throw new CpfApiUnavailableException('Falha de conexão com a API de CPF', 0, $e);
+        }
 
         //retorn null if the request failed or the status is not 1
         if($response->failed() || $response->json('status') != 1){

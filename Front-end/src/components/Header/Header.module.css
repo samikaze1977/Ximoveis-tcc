@@ -60,6 +60,11 @@
   color: var(--color-text-primary);
 }
 
+.navLinkActive {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
 .mapLink {
   display: inline-flex;
   align-items: center;
@@ -86,13 +91,6 @@
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
-}
-
-.greeting {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
 }
 
 .btnOutline {

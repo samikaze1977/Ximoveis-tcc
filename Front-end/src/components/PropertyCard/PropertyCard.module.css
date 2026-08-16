@@ -39,6 +39,14 @@
   background: #2f7a4f;
 }
 
+.typeBadgeTemporada {
+  background: #2f5f7a;
+}
+
+.typeBadgeServico {
+  background: #6b4a1f;
+}
+
 .favoriteButton {
   position: absolute;
   top: 10px;

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enum\DocumenStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -44,7 +45,8 @@ class UserRegistrationTest extends TestCase
         $this->postJson('/api/users', $this->payload())
             ->assertStatus(200)
             ->assertJson(['message' => 'Registro realizado com sucesso', 'token_type' => 'Bearer'])
-            ->assertJsonStructure(['access_token']);
+            ->assertJsonStructure(['access_token', 'user' => ['id', 'name', 'email']])
+            ->assertJsonPath('user.email', 'fulano@example.com');
 
         $user = User::where('email', 'fulano@example.com')->first();
 
@@ -88,7 +90,7 @@ class UserRegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'fulano@example.com']);
     }
 
-    public function test_registration_is_refused_when_the_api_is_down(): void
+    public function test_registration_is_refused_when_the_api_answers_an_error_status(): void
     {
         $this->fakeCpfApi(503);
 
@@ -96,6 +98,41 @@ class UserRegistrationTest extends TestCase
             ->assertStatus(400);
 
         $this->assertDatabaseMissing('users', ['email' => 'fulano@example.com']);
+    }
+
+    /**
+     * A transport failure — TLS, DNS, timeout, refused connection — produces no
+     * response at all, so it never reached the checks above and escaped as a
+     * 500. This is what a real registration hit when the local PHP had no CA
+     * bundle configured (cURL error 60).
+     */
+    public function test_registration_reports_a_distinct_error_when_the_api_is_unreachable(): void
+    {
+        Http::fake(function () {
+            throw new ConnectionException('cURL error 60: SSL certificate problem');
+        });
+
+        $this->postJson('/api/users', $this->payload())
+            ->assertStatus(503)
+            ->assertJson([
+                'message' => 'Não foi possível validar o CPF no momento. Tente novamente em instantes.',
+                'error' => 'cpf_api_unavailable',
+            ]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'fulano@example.com']);
+    }
+
+    /** The unreachable case must not be confused with an invalid document. */
+    public function test_an_unreachable_api_is_not_reported_as_an_invalid_cpf(): void
+    {
+        Http::fake(function () {
+            throw new ConnectionException('Connection timed out');
+        });
+
+        $response = $this->postJson('/api/users', $this->payload());
+
+        $this->assertNotSame(400, $response->status());
+        $this->assertStringNotContainsString('CPF inválido', $response->getContent());
     }
 
     public function test_registration_is_refused_for_a_cancelled_document(): void

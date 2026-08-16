@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enum\AdvertisementStatus;
+use App\Enum\AdvertisementType;
+use App\Enum\BusinessType;
+use App\Http\Resources\AdvertisementListingResource;
 use App\Models\Advertisement;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use App\Services\AdvertisementService;
 use App\Http\Requests\Advertisement\AdvertisementStoreRequest;
 use App\Http\Requests\AdvertisementUpdateRequest;
@@ -19,10 +24,35 @@ class AdvertisementsController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $advertisements = Advertisement::paginate(20);
-        return response()->json($advertisements, 200);
+        $validated = $request->validate([
+            'type' => ['sometimes', Rule::enum(AdvertisementType::class)],
+            'business_type' => ['sometimes', Rule::enum(BusinessType::class)],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        //vitrine pública: só anúncio ativo, e as relações vêm junto para o card
+        //não disparar uma consulta por linha
+        $advertisements = Advertisement::query()
+            ->where('status', AdvertisementStatus::ACTIVE)
+            ->with(['property', 'service', 'city', 'medias'])
+            ->when(
+                isset($validated['type']),
+                fn ($query) => $query->where('type', $validated['type'])
+            )
+            ->when(
+                isset($validated['business_type']),
+                fn ($query) => $query->whereHas(
+                    'property',
+                    fn ($property) => $property->where('business_type', $validated['business_type'])
+                )
+            )
+            ->latest('id')
+            ->paginate($validated['per_page'] ?? 20)
+            ->withQueryString();
+
+        return AdvertisementListingResource::collection($advertisements);
     }
 
     /**
