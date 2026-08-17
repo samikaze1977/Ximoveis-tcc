@@ -12,7 +12,7 @@ use Illuminate\Routing\Controller;
 class AuthController extends Controller
 {
     public function __construct(){
-        $this->middleware(['auth:sanctum', 'ability:auth_token, admin_token'])->only('logout');
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->only('logout');
     }
 
     public function login(UserLoginRequest $request){

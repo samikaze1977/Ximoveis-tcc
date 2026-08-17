@@ -2,7 +2,7 @@
 
 namespace App\Services;
 use App\Models\Advertisement;
-use App\Http\Requests\Advertisement\AdvertisementStoreRequest;
+use App\Http\Requests\AdvertisementStoreRequest;
 
 class AdvertisementService
 {

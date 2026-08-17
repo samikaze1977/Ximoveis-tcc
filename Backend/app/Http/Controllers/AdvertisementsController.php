@@ -6,7 +6,7 @@ use App\Models\Advertisement;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use App\Services\AdvertisementService;
-use App\Http\Requests\Advertisement\AdvertisementStoreRequest;
+use App\Http\Requests\AdvertisementStoreRequest;
 use App\Http\Requests\AdvertisementUpdateRequest;
 use App\Services\UserService;
 
@@ -14,7 +14,7 @@ class AdvertisementsController extends Controller
 {
 
     public function __construct(){
-        $this->middleware(['auth:sanctum', 'ability:auth_token, admin_token'])->except(['index', 'show']);
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show']);
     }
     /**
      * Display a listing of the resource.
