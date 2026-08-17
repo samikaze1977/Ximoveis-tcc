@@ -42,7 +42,7 @@ class AdvertisementsController extends Controller
 
         return response()->json([
             'message' => 'Anúncio criado com sucesso'
-        ], 200);
+        ], 201);
     }
 
     /**

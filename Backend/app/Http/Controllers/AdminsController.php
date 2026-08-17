@@ -19,13 +19,8 @@ class AdminsController extends Controller
      */
     public function index()
     {
-<<<<<<< HEAD
-        $admins = Admin::all()->paginate(20);
-        return response()->json($admins);
-=======
         $admins = Admin::paginate(20);
         return response()->json($admins, 200);
->>>>>>> 86fae65189e41607a8c8d6cdd55eb2e887da6812
     }
 
     /**
@@ -45,7 +40,7 @@ class AdminsController extends Controller
 
         return response()->json([
             'message' => 'Admin criado com sucesso'
-        ], 200);
+        ], 201);
     }
 
     /**
@@ -75,12 +70,8 @@ class AdminsController extends Controller
         $admin->granted_by = auth()->user()->id;
         $admin->save();
         return response()->json([
-<<<<<<< HEAD
             'message' => 'Admin atualizado com sucesso'
-=======
-            'message' => 'Admin atualizado com sucesso', 200
->>>>>>> 86fae65189e41607a8c8d6cdd55eb2e887da6812
-        ]);
+        ], 200);
     }
 
     /**

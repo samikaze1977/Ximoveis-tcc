@@ -4,7 +4,9 @@ namespace App\Services;
 use App\Models\Property;
 use App\Models\Advertisement;
 use App\Http\Requests\PropertyStoreRequest;
-use App\Http\Requests\PropertyUpdateRequest;
+use App\Enum\AdvertisementType;
+use Illuminate\Support\Facades\http;
+
 
 class PropertyService
 {
@@ -19,7 +21,8 @@ class PropertyService
     {
         return Advertisement::create([
             $request->validated(),
-            'created_by' => auth()->user()->id
+            'created_by' => auth()->user()->id,
+            'advertisementable_type' => AdvertisementType::PROPERTY->value,
         ]);
     }
 
@@ -28,4 +31,24 @@ class PropertyService
         return auth()->user()->id === Property::findorfail($id)->created_by;
     }
     
+    public static function AddressFromCep(string $cep)
+    {
+        $url = "https://viacep.com.br/ws/{$cep}/json/";
+
+        $response = http::timeout(60)->get($url);
+
+        if($response->failed()){
+            return 500;
+        }else if (isset($response['erro'])) {
+            return 404;
+        }
+        
+
+        return [
+            'street' => $response['logradouro'],
+            'neighborhood' => $response['bairro'],
+            'city' => $response['localidade'],
+            'state' => $response['uf'],
+        ];
+    }
 }

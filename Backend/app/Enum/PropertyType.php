@@ -2,11 +2,6 @@
 
 namespace App\Enum;
 
-<<<<<<< HEAD
-enum PropertyType
-{
-    //
-=======
 enum PropertyType:string
 {
     //CASA, APARTAMENTO, TERRENO, COMERCIAL, RURAL, OUTRO
@@ -16,5 +11,4 @@ enum PropertyType:string
     case COMMERCIAL = 'Commercial';
     case RURAL = 'Rural';
     case OTHER = 'Other';
->>>>>>> 86fae65189e41607a8c8d6cdd55eb2e887da6812
 }

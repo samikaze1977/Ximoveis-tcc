@@ -75,7 +75,6 @@ class PropertyStoreRequest extends FormRequest
             'title' => 'título',
             'description' => 'descrição',
             'status' => 'status',
-            'type' => 'tipo de anúncio',
             'business_type' => 'tipo de negócio',
             'property_type' => 'tipo de imóvel',
             'property_type_custom' => 'tipo de imóvel personalizado',

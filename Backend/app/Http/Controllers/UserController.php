@@ -25,19 +25,11 @@ class UserController extends Controller
     
     public function index()
     {
-<<<<<<< HEAD
-        /**if(!UserService::isAdmin(auth()->user())){
-            return response()->json([
-                'message' => 'Acesso negado'
-            ], 403);
-        }*/
-=======
         if(!UserService::isAdmin(auth()->user())){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
         }
->>>>>>> 86fae65189e41607a8c8d6cdd55eb2e887da6812
 
         $users = User::paginate(20);
 

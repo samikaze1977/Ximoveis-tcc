@@ -23,7 +23,7 @@ class PropertiesController extends Controller
      */
     public function index()
     {
-        $properties = Property::all()->paginate(20);
+        $properties = Property::paginate(20);
         return response()->json($properties, 200);
     }
 
