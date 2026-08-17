@@ -10,20 +10,24 @@ use Illuminate\Support\Facades\http;
 
 class PropertyService
 {
-    public static function prepareProperty(PropertyStoreRequest $request)
+    public static function prepareProperty(PropertyStoreRequest $request, string $id)
     {
-        return Property::create([
-            $request->validated()
-        ]);
+        return Property::create(array_merge(
+            $request->validated(),
+            ['created_by' => auth()->user()->id],
+            ['advertisement_id' => $id]
+        ));
     }
 
     public static function prepareAdvertisement(PropertyStoreRequest $request)
     {
-        return Advertisement::create([
+        return Advertisement::create(array_merge(
             $request->validated(),
-            'created_by' => auth()->user()->id,
-            'advertisementable_type' => AdvertisementType::PROPERTY->value,
-        ]);
+            [
+                'created_by' => auth()->user()->id,
+                'advertisementable_type' => AdvertisementType::PROPERTY->value,
+            ]
+        ));
     }
 
     public static function VerifyOwner(string $id)

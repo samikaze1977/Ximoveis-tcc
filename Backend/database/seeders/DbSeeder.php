@@ -8,8 +8,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use App\Enum\DocumenStatus;
 use App\Models\Admin;
+use App\Models\City;
 
-class AdminSeeder extends Seeder
+class DbSeeder extends Seeder
 {
     /**
      * Run the database seeds.
@@ -28,6 +29,12 @@ class AdminSeeder extends Seeder
 
         Admin::create([
             'user_id' => 1,
+        ]);
+
+        City::create([
+            'name' => 'São Paulo',
+            'state' => 'São Paulo',
+            'acronym' => 'SP'
         ]);
     }
 }

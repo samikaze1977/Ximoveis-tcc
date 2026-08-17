@@ -28,7 +28,7 @@ class PropertyStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'city_id' => ['required', 'integer', 'exists:citys,id'],
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
             'title' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'status' => ['required', 'string', 'in:'.implode(',', array_column(AdvertisementStatus::cases(), 'value'))],

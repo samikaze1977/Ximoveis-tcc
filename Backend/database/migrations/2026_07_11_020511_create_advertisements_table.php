@@ -17,14 +17,15 @@ return new class extends Migration
             $table->id();
             $table->bigInteger('created_by', false, true)->nullable(false);
             $table->bigInteger('city_id', false, true)->nullable(false);
+            $table->unsignedBigInteger('property_id')->nullable();
             $table->string('title', 100)->nullable(false);
             $table->text('description')->nullable();
-            $table->enum('status', array_column(AdvertisementStatus::cases(), 'values'));
+            $table->enum('status', array_column(AdvertisementStatus::cases(), 'value'));
             $table->enum('type', array_column(AdvertisementType::cases(), 'value'));
             $table->timestamps();
 
             $table->foreign('created_by')->references('id')->on('users');
-            $table->foreign('city_id')->references('id')->on('citys');
+            $table->foreign('city_id')->references('id')->on('cities');
         });
     }
 

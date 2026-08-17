@@ -40,8 +40,10 @@ class PropertiesController extends Controller
      */
     public function store(PropertyStoreRequest $request)
     {
-        propertyService::prepareProperty($request)->save();
-        propertyService::prepareAdvertisement($request)->save();
+        $advertisement = propertyService::prepareAdvertisement($request);
+
+        $property = propertyService::prepareProperty($request, $advertisement->id);
+        //$property->save();
 
         return response()->json([
             'message' => 'Propriedade criada com sucesso'

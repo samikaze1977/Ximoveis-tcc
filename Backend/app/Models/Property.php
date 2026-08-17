@@ -6,10 +6,35 @@ use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Model;
 use App\Enum\BusinessType;
 use App\Enum\PropertyType;
+use App\Enum\AmbientType;
 use App\Enum\Amenities;
 
 class Property extends Model
 {
+
+    protected $fillable = [
+        'advertisement_id',
+        'business_type',
+        'property_type',
+        'property_type_custom',
+        'price',
+        'area',
+        'rooms',
+        'bathrooms',
+        'parking',
+        'neighborhood',
+        'postal_code',
+        'address',
+        'ambient_type',
+        'floor',
+        'construction_year',
+        'guest_capacity',
+        'price_condominium',
+        'price_urban_property_tax',
+        'amenities',
+        'coordinates',
+    ];
+
     protected $casts = [
         'business_type' => BusinessType::class,
         'property_type' => PropertyType::class,
@@ -29,7 +54,7 @@ class Property extends Model
         'guest_capacity' => 'integer',
         'price_condominium' => 'decimal:2',
         'price_urban_property_tax' => 'decimal:2',
-        'amenities' => AsEnumCollection::of(Amenities::class),
+        'amenities' => 'json',
         'advertisement_id' => 'integer'     
     ];
 }
