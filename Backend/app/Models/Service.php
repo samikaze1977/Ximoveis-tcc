@@ -10,6 +10,10 @@ class Service extends Model
 {
     use HasFactory;
 
+    protected $fillable = [
+        'advertisement_id', 'category', 'price', 'price_type_custom',
+    ];
+
     protected $casts = [
         'id' => 'integer',
         'advertisement_id' => 'integer',

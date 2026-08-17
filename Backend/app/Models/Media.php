@@ -14,6 +14,10 @@ class Media extends Model
     /** O pluralizador do Laravel resolveria "Media" como "media". */
     protected $table = 'medias';
 
+    protected $fillable = [
+        'advertisement_id', 'media_type', 'url', 'order',
+    ];
+
     protected $casts = [
         'id' => 'integer',
         'advertisement_id' => 'integer',

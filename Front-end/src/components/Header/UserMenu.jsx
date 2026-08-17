@@ -80,7 +80,7 @@ export default function UserMenu({ onNavigate }) {
       <button
         type="button"
         ref={triggerRef}
-        className={styles.trigger}
+        className={`${styles.trigger} ${isOpen ? styles.triggerOpen : ''}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}

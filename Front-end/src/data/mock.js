@@ -20,5 +20,5 @@ export const NAV_LINKS = [
   { label: 'Comprar', to: '/comprar' },
   { label: 'Alugar', to: '/alugar' },
   { label: 'Serviços', to: '/servicos' },
-  { label: 'Anunciar', to: null },
+  { label: 'Anunciar', to: '/anunciar' },
 ]

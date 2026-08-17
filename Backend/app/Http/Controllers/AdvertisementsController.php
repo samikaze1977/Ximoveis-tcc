@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use App\Enum\AdvertisementStatus;
 use App\Enum\AdvertisementType;
 use App\Enum\BusinessType;
+use App\Http\Resources\AdvertisementDetailResource;
 use App\Http\Resources\AdvertisementListingResource;
+use App\Http\Resources\AdvertisementOwnerResource;
 use App\Models\Advertisement;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use App\Services\AdvertisementService;
-use App\Http\Requests\Advertisement\AdvertisementStoreRequest;
+use App\Http\Requests\AdvertisementStoreRequest;
 use App\Http\Requests\AdvertisementUpdateRequest;
 use App\Services\UserService;
 
@@ -56,6 +58,23 @@ class AdvertisementsController extends Controller
     }
 
     /**
+     * Anúncios da conta autenticada, para a página "Meus anúncios".
+     *
+     * Diferente da vitrine, aqui entram todas as situações — pausado, encerrado
+     * — porque o dono precisa enxergar e editar o que não está publicado.
+     */
+    public function mine(Request $request)
+    {
+        $advertisements = Advertisement::query()
+            ->where('created_by', $request->user()->id)
+            ->with(['property', 'service', 'city', 'medias'])
+            ->latest('id')
+            ->get();
+
+        return AdvertisementOwnerResource::collection($advertisements);
+    }
+
+    /**
      * Show the form for creating a new resource.
      */
     public function create()
@@ -68,28 +87,46 @@ class AdvertisementsController extends Controller
      */
     public function store(AdvertisementStoreRequest $request)
     {
-        AdvertisementService::prepareAdvertisement($request)->save();
+        $advertisement = AdvertisementService::createFromRequest($request);
+
+        $advertisement->load(['property', 'service', 'city', 'medias']);
 
         return response()->json([
-            'message' => 'Anúncio criado com sucesso'
-        ], 200);
+            'message' => 'Anúncio criado com sucesso',
+            'advertisement' => new AdvertisementListingResource($advertisement),
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
-        $advertisement = Advertisement::findorfail($id);
-        return response()->json($advertisement, 200);
+        $advertisement = Advertisement::with(['property', 'service', 'city', 'medias', 'creator'])
+            ->findOrFail($id);
+
+        return new AdvertisementDetailResource($advertisement);
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Dados para o formulário de edição.
+     *
+     * Rota própria, e não um formato alternativo de show(): a página pública e
+     * o formulário pedem coisas diferentes, e separá-las deixa a recusa
+     * explícita — 403 para quem não é dono, em vez de o cliente ter de deduzir
+     * a permissão pelo formato da resposta.
      */
-    public function edit(Advertisement $advertisements)
+    public function edit(string $id)
     {
-        //
+        $advertisement = Advertisement::with(['property', 'service', 'city', 'medias'])->findOrFail($id);
+
+        if (!UserService::isAdminOrOwner($advertisement->created_by)) {
+            return response()->json([
+                'message' => 'Este anúncio não pertence à sua conta'
+            ], 403);
+        }
+
+        return new AdvertisementOwnerResource($advertisement);
     }
 
     /**
@@ -97,18 +134,23 @@ class AdvertisementsController extends Controller
      */
     public function update(AdvertisementUpdateRequest $request, string $id)
     {
-        $advertisement = Advertisement::findorfail($id);
+        $advertisement = Advertisement::with(['property', 'service', 'medias'])->findOrFail($id);
 
-        if(UserService::isAdminOrOwner($advertisement->user_id)){
+        //a coluna do dono é created_by; user_id não existe em advertisements, e
+        //a negação estava invertida — quem passava era justamente quem não podia
+        if(!UserService::isAdminOrOwner($advertisement->created_by)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
         }
 
-        $advertisement->update($request->validated());
+        AdvertisementService::updateFromRequest($request, $advertisement);
+
+        $advertisement->load(['property', 'service', 'city', 'medias']);
 
         return response()->json([
-            'message' => 'Anúncio atualizado com sucesso'
+            'message' => 'Anúncio atualizado com sucesso',
+            'advertisement' => new AdvertisementOwnerResource($advertisement),
         ], 200);
     }
 
@@ -117,15 +159,16 @@ class AdvertisementsController extends Controller
      */
     public function destroy(string $id)
     {
-        $advertisement = Advertisement::findOrFail($id);
+        $advertisement = Advertisement::with(['property', 'service', 'medias'])->findOrFail($id);
 
-        if(!UserService::isAdminOrOwner($advertisement->user_id)){
+        if(!UserService::isAdminOrOwner($advertisement->created_by)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
         }
 
-        $advertisement->delete();
+        //apaga também detalhe, fotos e os arquivos no disco
+        AdvertisementService::deleteAdvertisement($advertisement);
 
         return response()->json([
             'message' => 'Anúncio deletado com sucesso'

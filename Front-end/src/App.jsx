@@ -1,23 +1,35 @@
 import { useState } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import Header from './components/Header/Header'
 import LoginModal from './components/Modal/LoginModal'
 import RegisterModal from './components/Modal/RegisterModal'
 import HomePage from './pages/HomePage'
 import ListingPage from './pages/ListingPage'
+import CreateAdPage from './pages/CreateAdPage'
+import MyAdsPage from './pages/MyAdsPage'
+import EditAdPage from './pages/EditAdPage'
+import AdDetailsPage from './pages/AdDetailsPage'
+import PageTransition from './components/PageTransition/PageTransition'
 
 /**
  * O modal de autenticação é acionado pelo cabeçalho, que aparece em todas as
  * rotas, então seu estado vive acima do roteador de páginas.
  */
+/** Destinos do menu da conta; as telas sem rota ainda não existem. */
+const ACCOUNT_ROUTES = { anuncios: '/anuncios' }
+
 function AppShell() {
   const [activeModal, setActiveModal] = useState(null) // 'login' | 'register' | null
+  const navigate = useNavigate()
 
-  /**
-   * Destinos do menu da conta: 'perfil' | 'anuncios' | 'favoritos' | 'dashboard'.
-   * As telas ainda não existem; é aqui que elas entram quando existirem.
-   */
   function handleAccountNavigate(section) {
+    const route = ACCOUNT_ROUTES[section]
+
+    if (route) {
+      navigate(route)
+      return
+    }
+
     console.info('[conta] navegação pendente de rota:', section)
   }
 
@@ -30,7 +42,8 @@ function AppShell() {
       />
 
       <main>
-        <Routes>
+        <PageTransition>
+          <Routes>
           <Route path="/" element={<HomePage onAuthRequired={() => setActiveModal('login')} />} />
 
           <Route
@@ -70,7 +83,30 @@ function AppShell() {
               />
             }
           />
-        </Routes>
+
+          <Route
+            path="/anunciar"
+            element={<CreateAdPage onAuthRequired={() => setActiveModal('login')} />}
+          />
+
+          {/* Detalhe público de um anúncio; no singular, para não colidir com
+              /anuncios, que é a área do dono. */}
+          <Route
+            path="/anuncio/:id"
+            element={<AdDetailsPage onAuthRequired={() => setActiveModal('login')} />}
+          />
+
+          <Route
+            path="/anuncios"
+            element={<MyAdsPage onAuthRequired={() => setActiveModal('login')} />}
+          />
+
+          <Route
+            path="/anuncios/:id/editar"
+            element={<EditAdPage onAuthRequired={() => setActiveModal('login')} />}
+          />
+          </Routes>
+        </PageTransition>
       </main>
 
       {activeModal === 'login' && (

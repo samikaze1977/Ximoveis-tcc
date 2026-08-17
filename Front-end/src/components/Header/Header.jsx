@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { HomeIcon, MapPinIcon, MenuIcon, CloseIcon } from '../icons/Icons'
+import { MapPinIcon, MenuIcon, CloseIcon } from '../icons/Icons'
+import logoUrl from '../../assets/logo.png'
 import { NAV_LINKS } from '../../data/mock'
 import { useAuth } from '../../context/AuthContext'
 import UserMenu from './UserMenu'
@@ -68,9 +69,10 @@ export default function Header({ onLoginClick, onRegisterClick, onAccountNavigat
   return (
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
+        {/* O alt nomeia o link para o leitor de tela: a marca é a única pista
+            de que ele leva à página inicial. */}
         <Link className={styles.logo} to="/">
-          <HomeIcon className={styles.logoIcon} />
-          Imóvel<span className={styles.logoHub}>Hub</span>
+          <img className={styles.logoImage} src={logoUrl} alt="HomeLink — página inicial" />
         </Link>
 
         <NavLinks className={styles.nav} />

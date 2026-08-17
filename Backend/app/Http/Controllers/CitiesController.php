@@ -12,7 +12,10 @@ class CitiesController extends Controller
      */
     public function index()
     {
-        //
+        //lista curta e pública: alimenta o select do formulário de anúncio
+        $cities = City::orderBy('name')->get(['id', 'name', 'state', 'acronym']);
+
+        return response()->json(['data' => $cities], 200);
     }
 
     /**

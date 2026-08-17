@@ -69,18 +69,29 @@ function messageFor(response, data) {
   return data?.message || UNEXPECTED_ERROR_MESSAGE
 }
 
+/**
+ * Envio de arquivo exige multipart, e o navegador só monta o cabeçalho correto
+ * — com o `boundary` — se o Content-Type não for definido à mão. Por isso o
+ * FormData passa cru e sem cabeçalho, enquanto o restante vira JSON.
+ */
+function isFormData(body) {
+  return typeof FormData !== 'undefined' && body instanceof FormData
+}
+
 export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   let response
+
+  const multipart = isFormData(body)
 
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
       headers: {
         Accept: 'application/json',
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body && !multipart ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: multipart ? body : body ? JSON.stringify(body) : undefined,
     })
   } catch {
     throw new ApiError(NETWORK_ERROR_MESSAGE)

@@ -15,6 +15,13 @@ class Property extends Model
 {
     use HasFactory;
 
+    protected $fillable = [
+        'advertisement_id', 'business_type', 'property_type', 'property_type_custom',
+        'price', 'area', 'rooms', 'bathrooms', 'parking', 'neighborhood',
+        'postal_code', 'address', 'ambient_type', 'floor', 'construction_year',
+        'guest_capacity', 'price_condominium', 'price_urban_property_tax', 'amenities',
+    ];
+
     /** Título, descrição e cidade do imóvel moram no anúncio. */
     public function advertisement(): BelongsTo
     {

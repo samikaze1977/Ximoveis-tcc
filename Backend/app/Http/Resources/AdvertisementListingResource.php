@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enum\AdvertisementType;
+use App\Enum\MediaType;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -81,6 +82,8 @@ class AdvertisementListingResource extends JsonResource
             return null;
         }
 
-        return $medias->first()?->url;
+        //só foto pode ser capa: o modelo 3D também mora em medias e viraria a
+        //imagem do card se entrasse na conta
+        return $medias->firstWhere('media_type', MediaType::IMAGE)?->url;
     }
 }

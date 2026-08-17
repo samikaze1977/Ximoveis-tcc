@@ -7,6 +7,7 @@ import {
   MapPinIcon,
   ArrowRightIcon,
   WrenchIcon,
+  HomeIcon,
 } from '../icons/Icons'
 import styles from './PropertyCard.module.css'
 
@@ -45,7 +46,15 @@ export default function PropertyCard({ property, onViewDetails }) {
   return (
     <article className={styles.card}>
       <div className={styles.imageWrap}>
-        <img className={styles.image} src={image} alt={title} loading="lazy" />
+        {/* Anunciar sem foto é permitido: sem o placeholder o card mostraria o
+            ícone de imagem quebrada com o título derramado por cima. */}
+        {image ? (
+          <img className={styles.image} src={image} alt={title} loading="lazy" />
+        ) : (
+          <div className={styles.imagePlaceholder} aria-hidden="true">
+            {isService ? <WrenchIcon /> : <HomeIcon />}
+          </div>
+        )}
 
         {badgeLabel && (
           <span className={`${styles.typeBadge} ${badgeModifier ?? styles.typeBadgeVenda}`}>
@@ -87,10 +96,13 @@ export default function PropertyCard({ property, onViewDetails }) {
                 <BathIcon className={styles.metaIcon} />
                 {bathrooms} ban
               </span>
-              <span className={styles.metaItem}>
-                <AreaIcon className={styles.metaIcon} />
-                {area} m²
-              </span>
+              {/* Área é opcional no anúncio; sem o teste sobraria um " m²" solto */}
+              {area != null && area !== '' && (
+                <span className={styles.metaItem}>
+                  <AreaIcon className={styles.metaIcon} />
+                  {area} m²
+                </span>
+              )}
             </>
           )}
         </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import PropertyCard from '../components/PropertyCard/PropertyCard'
+import PageBackdrop from '../components/PageBackdrop/PageBackdrop'
 import { fetchAdvertisements } from '../services/advertisementService'
 import { toCardProps } from '../utils/listingFormat'
 import { ApiError } from '../services/api'
@@ -13,6 +15,7 @@ export default function ListingPage({ title, subtitle, type, businessType, empty
   const [items, setItems] = useState([])
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'error'
   const [error, setError] = useState('')
+  const navigate = useNavigate()
 
   useEffect(() => {
     let active = true
@@ -41,6 +44,8 @@ export default function ListingPage({ title, subtitle, type, businessType, empty
 
   return (
     <section className={styles.page}>
+      <PageBackdrop />
+
       <div className="container">
         <header className={styles.header}>
           <h1 className={styles.title}>{title}</h1>
@@ -64,8 +69,19 @@ export default function ListingPage({ title, subtitle, type, businessType, empty
 
         {status === 'ready' && items.length > 0 && (
           <div className={styles.grid}>
-            {items.map((item) => (
-              <PropertyCard key={item.id} property={item} />
+            {items.map((item, index) => (
+              <div
+                className={styles.cardSlot}
+                key={item.id}
+                // A cascata é calculada por item e tem teto: com 20 anúncios,
+                // um atraso fixo por índice faria o último aparecer tarde demais.
+                style={{ '--delay': `${Math.min(index * 45, 500)}ms` }}
+              >
+                <PropertyCard
+                  property={item}
+                  onViewDetails={(id) => navigate(`/anuncio/${id}`)}
+                />
+              </div>
             ))}
           </div>
         )}

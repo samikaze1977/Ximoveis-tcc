@@ -13,6 +13,13 @@ export default defineConfig({
         target: LARAVEL_DEV_SERVER,
         changeOrigin: true,
       },
+      // As imagens de anúncio são gravadas no disco público do Laravel e
+      // guardadas como caminho relativo (/storage/...), então precisam sair
+      // pela mesma origem que a página.
+      '/storage': {
+        target: LARAVEL_DEV_SERVER,
+        changeOrigin: true,
+      },
     },
   },
 })
