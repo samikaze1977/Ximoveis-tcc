@@ -47,7 +47,7 @@ class Property extends Model
         'neighborhood' => 'string',
         'postal_code' => 'string',
         'address' => 'string',
-        'coordinates' => 'point',
+        'coordinates' => 'array',
         'ambient_type' => AmbientType::class,
         'floor' => 'integer',
         'construction_year' => 'integer',

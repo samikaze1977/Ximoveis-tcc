@@ -17,7 +17,7 @@ return new class extends Migration
             $table->bigInteger('advertisement_id', false, true)->nullable(false);
             $table->enum('contact_type', array_column(ContactType::cases(), 'value'))->nullable(false);
             $table->string('contact_name', 80)->nullable(false);
-            $table->string('contact_price', 100)->nullable();
+            $table->string('contact_value', 100)->nullable();
             $table->smallInteger('order')->nullable();
             $table->timestamps();
 

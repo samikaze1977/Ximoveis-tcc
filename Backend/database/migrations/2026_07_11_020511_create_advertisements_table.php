@@ -17,7 +17,6 @@ return new class extends Migration
             $table->id();
             $table->bigInteger('created_by', false, true)->nullable(false);
             $table->bigInteger('city_id', false, true)->nullable(false);
-            $table->unsignedBigInteger('property_id')->nullable();
             $table->string('title', 100)->nullable(false);
             $table->text('description')->nullable();
             $table->enum('status', array_column(AdvertisementStatus::cases(), 'value'));

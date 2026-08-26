@@ -6,5 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class City extends Model
 {
-    //
+    protected $fillable = [
+        'name',
+        'state',
+        'acronym'
+    ];
+
+    protected $casts =[
+        'name' => 'string',
+        'state' => 'string',
+        'acronym' => 'string'
+    ];
 }

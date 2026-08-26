@@ -2,64 +2,94 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ServiceStoreRequest;
+use App\Http\Requests\ServiceUpdateRequest;
+use App\Models\Advertisement;
 use App\Models\Service;
+use App\Services\ServiceService;
+use App\Services\UserService;
+use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 
 class ServicesController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show']);
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+        $services = Service::paginate(30);
+        return response()->json($services, 200);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(ServiceStoreRequest $request)
     {
-        //
+        $advertisement = ServiceService::prepareAdvertisement($request);
+        $service = ServiceService::prepareService($request, $advertisement->id);
+
+        return response()->json([
+            'message' => 'Serviço criado com sucesso',
+            'advertisement_id' => $advertisement->id,
+            'service_id' => $service->id,
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Service $services)
+    public function show(string $id)
     {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Service $services)
-    {
-        //
+        $service = Service::findOrFail($id);
+        return response()->json($service, 200);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Service $services)
+    public function update(ServiceUpdateRequest $request, string $id)
     {
-        //
+        if (ServiceService::VerifyOwner($id)) {
+            return response()->json([
+                'message' => 'Acesso negado'
+            ], 403);
+        }
+
+        $service = Service::findOrFail($id);
+        $advertisement = Advertisement::findOrFail($service->advertisement_id);
+
+        $service->update($request->validated());
+        $advertisement->update($request->validated());
+
+        return response()->json([
+            'message' => 'Serviço e anúncio atualizados com sucesso'
+        ], 200);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Service $services)
+    public function destroy(string $id)
     {
-        //
+        $service = Service::findOrFail($id);
+        $advertisement = Advertisement::findOrFail($service->advertisement_id);
+
+        if (! UserService::isAdminOrOwner($service->created_by)) {
+            return response()->json(['message' => 'Acesso negado'], 403);
+        }
+
+        $service->delete();
+        $advertisement->delete();
+
+        return response()->json([
+            'message' => 'Serviço e anúncio deletado'
+        ], 200);
     }
 }

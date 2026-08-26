@@ -16,6 +16,7 @@ Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)
 Route::apiResource('users', UserController::class);
 Route::apiResource('admins', AdminsController::class);
 Route::apiResource('properties', PropertiesController::class);
+Route::apiResource('services', \App\Http\Controllers\ServicesController::class);
 
 
 

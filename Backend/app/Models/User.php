@@ -24,6 +24,8 @@ class User extends Authenticatable //implements \Illuminate\Contracts\Auth\MustV
         'name',
         'email',
         'password',
+        'phone_number',
+        'cpf'
     ];
 
     /**

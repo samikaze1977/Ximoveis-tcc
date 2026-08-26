@@ -9,7 +9,6 @@ class Advertisement extends Model
     protected $fillable = [
         'created_by',
         'city_id',
-        'property_id',
         'title',
         'description',
         'status',
@@ -20,7 +19,6 @@ class Advertisement extends Model
         'id' => 'integer',
         'created_by' => 'integer',
         'city_id' => 'integer',
-        'property_id' => 'integer',
         'title' => 'string',
         'description' => 'string',
         'status' => \App\Enum\AdvertisementStatus::class,

@@ -36,7 +36,7 @@ class AdminsController extends Controller
      */
     public function store(Request $request)
     {
-        AdminService::prepareAdmin($request->user_id)->save();
+        AdminService::prepareAdmin($request->user_id);
 
         return response()->json([
             'message' => 'Admin criado com sucesso'

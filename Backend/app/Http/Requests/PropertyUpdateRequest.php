@@ -28,9 +28,8 @@ class PropertyUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'property_id' => ['required', 'integer', 'exists:properties,id'],
             'advertisement_id' => ['required', 'integer', 'exists:advertisements,id'],
-            'city_id' => ['sometimes', 'integer', 'exists:citys,id'],
+            'city_id' => ['sometimes', 'integer', 'exists:cities,id'],
             'title' => ['sometimes', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'status' => ['sometimes', 'string', 'in:'.implode(',', array_column(AdvertisementStatus::cases(), 'value'))],

@@ -70,15 +70,15 @@ class PropertiesController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(PropertyUpdateRequest $request)
+    public function update(PropertyUpdateRequest $request, string $id)
     {
-        if(!PropertyService::VerifyOwner($request->property_id)){
+        if(PropertyService::VerifyOwner($id)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
         }
 
-        $property = Property::findorfail($request->property_id);
+        $property = Property::findorfail($id);
         $advertisement = Advertisement::findorfail($request->advertisement_id);
 
         $property->update($request->validated());
@@ -94,13 +94,15 @@ class PropertiesController extends Controller
      */
     public function destroy(string $id)
     {
-        if(!PropertyService::VerifyOwner($id)){
+        if(PropertyService::VerifyOwner($id)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
         }
 
-        Property::findorfail($id)->delete();
+        $property = Property::findOrFail($id);
+        $property->delete();
+        Advertisement::findOrFail($property->advertisement_id)->delete();
 
         return response()->json([
             'message' => 'Propriedade e anúncio deletados com sucesso'
