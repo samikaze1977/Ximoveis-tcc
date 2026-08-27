@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enum\AdvertisementType;
 use App\Models\Advertisement;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -23,6 +24,48 @@ class AdvertisementsController extends Controller
     {
         $advertisements = Advertisement::all()->paginate(20);
         return response()->json($advertisements, 200);
+    }
+
+    public function getAllFromUser(string $id){
+        if(!UserService::isAdminOrOwner($id)){
+            return response()->json([
+                'message' => 'Acesso negado'
+            ], 403);
+        }
+
+        $advertisements = Advertisement::where('created_by', auth()->user()->id)->paginate(30);
+
+        return $advertisements;
+    }
+
+    public function getAllPropertiesFromUser(string $id){
+        if(!UserService::isAdminOrOwner($id)){
+            return response()->json([
+                'message' => 'Acesso negado'
+            ], 403);
+        }
+
+        $advertisements = Advertisement::where([
+            ['created_by', auth()->user()->id],
+            ['type', AdvertisementType::PROPERTY->value]
+        ])->paginate(30);
+
+        return $advertisements;
+    }
+
+    public function getAllServicesFromUser(string $id){
+        if(!UserService::isAdminOrOwner($id)){
+            return response()->json([
+                'message' => 'Acesso negado'
+            ], 403);
+        }
+
+        $advertisements = Advertisement::where([
+            ['created_by', auth()->user()->id],
+            ['type', AdvertisementType::SERVICE->value]
+        ])->paginate(30);
+
+        return $advertisements;
     }
 
     /**

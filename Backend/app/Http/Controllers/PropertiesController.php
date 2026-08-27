@@ -27,6 +27,7 @@ class PropertiesController extends Controller
         return response()->json($properties, 200);
     }
 
+    
     /**
      * Show the form for creating a new resource.
      */

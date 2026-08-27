@@ -17,8 +17,8 @@ return new class extends Migration
             $table->bigInteger('advertisement_id', false, true)->nullable(false);
             $table->timestamps();
 
-            $table->foreign('user_id')->references('id')->on('user');
-            $table->foreign('advertisement_id')->references('id')->on('advertisement');
+            $table->foreign('user_id')->references('id')->on('users');
+            $table->foreign('advertisement_id')->references('id')->on('advertisements');
         });
     }
 
