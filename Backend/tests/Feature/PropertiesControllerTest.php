@@ -11,9 +11,11 @@ use App\Models\Advertisement;
 use App\Models\City;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\PropertyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
+use function PHPUnit\Framework\assertEquals;
 
 class PropertiesControllerTest extends TestCase
 {
@@ -141,5 +143,11 @@ class PropertiesControllerTest extends TestCase
             'price' => '420000.00',
             'address' => 'Rua nova, 77',
         ]);
+    }
+
+    public function test_geocoding_api(){
+        $coordinates = PropertyService::getCoordinates('rua frederico trentini,299');
+
+        assertEquals($coordinates, ['-22.711121', '-46.793483']);
     }
 }

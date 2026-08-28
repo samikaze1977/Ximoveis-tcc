@@ -26,7 +26,7 @@ return new class extends Migration
             $table->smallInteger('parking')->nullable(false);
             $table->string('neighborhood', 80)->nullable(false);
             $table->char('postal_code', 9)->nullable();
-            $table->string('address', 200)->nullable();
+            $table->string('address', 200)->nullable(false);
             $table->geography('coordinates', 'point')->nullable();
             $table->enum('ambient_type', array_column(AmbientType::cases(), 'value'));
             $table->smallInteger('floor')->nullable();

@@ -15,7 +15,8 @@ class PropertyService
         return Property::create(array_merge(
             $request->validated(),
             ['created_by' => auth()->user()->id],
-            ['advertisement_id' => $id]
+            ['advertisement_id' => $id],
+            ['coordinates' => PropertyService::getCoordinates($request->address)]
         ));
     }
 
@@ -54,5 +55,16 @@ class PropertyService
             'city' => $response['localidade'],
             'state' => $response['uf'],
         ];
+    }
+
+    public static function getCoordinates(string $address){
+        $url = 'https://api.mapbox.com/search/geocode/v6/forward?q='.$address.'&limit=1&access_token='.env('COORDINATES_API_TOKEN');
+        $response = http::timeout(60)->get($url);
+
+        if($response->failed() || empty($response['features'])){
+            return null;
+        }
+
+        return $coordinates = array_reverse($response['features'][0]['geometry']['coordinates']);
     }
 }
