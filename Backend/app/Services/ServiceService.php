@@ -12,18 +12,13 @@ class ServiceService
 {
     public static function prepareAdvertisement(ServiceStoreRequest|ServiceUpdateRequest $request): Advertisement
     {
-        $advertisementData = array_intersect_key($request->validated(), array_flip([
-            'city_id',
-            'title',
-            'description',
-            'status',
-        ]));
+        $advertisement = $request->validated();
 
-        $advertisementData['created_by'] = auth()->user()->id;
-        $advertisementData['type'] = AdvertisementType::SERVICE->value;
+        $advertisement['created_by'] = auth()->user()->id;
+        $advertisement['type'] = AdvertisementType::SERVICE->value;
 
 
-        return Advertisement::create($advertisementData);
+        return Advertisement::create($advertisement);
     }
 
     public static function prepareService(ServiceStoreRequest|ServiceUpdateRequest $request, int $advertisementId): Service
@@ -36,15 +31,15 @@ class ServiceService
         ]));
 
         $serviceData['advertisement_id'] = $advertisementId;
-        $serviceData['created_by'] = auth()->user()->id;
 
         return Service::create($serviceData);
     }
 
-    public static function VerifyOwner(string $id): bool
+    public static function isAdminOrOwner(string $id): bool
     {
         $service = Service::findOrFail($id);
+        $advertisement = Advertisement::findOrFail($service->advertisement_id);
 
-        return auth()->user()->id !== $service->created_by && !UserService::isAdmin(auth()->user());
+        return auth()->user()->id === $advertisement->created_by || UserService::isAdmin(auth()->user());
     }
 }

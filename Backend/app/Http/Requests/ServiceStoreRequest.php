@@ -26,7 +26,6 @@ class ServiceStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'advertisement_id' => ['sometimes', 'integer', 'exists:advertisements,id'],
             'city_id' => ['required', 'integer', 'exists:cities,id'],
             'title' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],

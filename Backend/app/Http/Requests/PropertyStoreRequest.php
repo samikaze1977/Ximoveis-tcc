@@ -32,7 +32,6 @@ class PropertyStoreRequest extends FormRequest
             'title' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'status' => ['required', 'string', 'in:'.implode(',', array_column(AdvertisementStatus::cases(), 'value'))],
-            'type' => ['required', 'string', 'in:Property,Service'],
             'business_type' => ['required', 'string', 'in:'.implode(',', array_column(BusinessType::cases(), 'value'))],
             'property_type' => ['required', 'string', 'in:'.implode(',', array_column(PropertyType::cases(), 'value'))],
             'property_type_custom' => ['sometimes', 'string', 'max:60'],

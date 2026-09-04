@@ -52,7 +52,6 @@ class ServicesControllerTest extends TestCase
         $this->assertDatabaseHas('services', [
             'category' => 'Limpeza',
             'price' => '180.50',
-            'created_by' => $user->id,
         ]);
     }
 

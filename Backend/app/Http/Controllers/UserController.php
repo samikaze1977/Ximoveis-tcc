@@ -8,6 +8,7 @@ use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
 use App\Models\User;
 use Hash;
+use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use App\Services\UserService;
@@ -16,7 +17,7 @@ class UserController extends Controller
 {
 
     public function __construct(){
-        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except('store');
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except('store', 'show');
     }
 
     /**
@@ -67,7 +68,7 @@ class UserController extends Controller
             'message' => 'Registro realizado com sucesso',
             'access_token' => $token,
             'token_type' => 'Bearer'
-        ], 200);
+        ], 201);
     }
 
     /**
@@ -75,14 +76,9 @@ class UserController extends Controller
      */
     public function show(string $id)
     {
-        if(!$this->isAdminOrOwner($id)){
-            return response()->json([
-                'message' => 'Acesso negado'
-            ], 403);
-        }else{
-            $user = User::findOrFail($id);
-            return response()->json($user, 200);
-        }
+        
+        $user = User::findOrFail($id);
+        return response()->json($user, 200);
     }
 
     /**
@@ -107,9 +103,21 @@ class UserController extends Controller
 
         $user = User::findOrFail($id);
         $validated = $request->validated();
-        
 
+        $documentStatus = UserService::checkAndReturnDocumentStatus($validated['cpf']);
+
+        if($documentStatus == null || $documentStatus['status'] == DocumenStatus::CANCELED || $documentStatus['status'] == DocumenStatus::SUSPENDED){
+            return response()->json([
+                'message' => 'CPF inválido ou falha na requisição a API'
+            ], 400);
+        }
+
+        $validated['document_status'] = $documentStatus['status'];
+        $validated['document_verified_on'] = now();
+    
         $user->update($validated);
+        $user->sendEmailVerificationNotification();
+
 
         return response()->json([
             'message' => 'Usuário atualizado com sucesso'

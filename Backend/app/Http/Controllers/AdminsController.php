@@ -36,7 +36,7 @@ class AdminsController extends Controller
      */
     public function store(Request $request)
     {
-        AdminService::prepareAdmin($request->user_id);
+        AdminService::prepareAdmin($request->user_id)->save();
 
         return response()->json([
             'message' => 'Admin criado com sucesso'
@@ -63,15 +63,8 @@ class AdminsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(AdminUpdateRequest $request, string $id)
+    public function update(string $id)
     {
-        $admin = Admin::findorfail($id);
-        $admin->user_id = $request->user_id;
-        $admin->granted_by = auth()->user()->id;
-        $admin->save();
-        return response()->json([
-            'message' => 'Admin atualizado com sucesso'
-        ], 200);
     }
 
     /**
@@ -80,6 +73,14 @@ class AdminsController extends Controller
     public function destroy(string $id)
     {
         $admin = Admin::findorfail($id);
+
+        if(!($admin->user_id === auth()->user()->id || auth()->user()->id === $admin->granted_by)){
+            return response()->json([
+                'message' => 'Acesso negado'
+            ], 403);
+            
+        }
+
         $admin->delete();
         return response()->json(['message' => 'Admin deletado com sucesso'], 200);
     }

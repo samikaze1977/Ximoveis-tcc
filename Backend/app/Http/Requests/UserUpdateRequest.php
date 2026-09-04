@@ -24,10 +24,10 @@ class UserUpdateRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'string', 'max:100'],
-            'email' => ['sometimes', 'email', 'max:254', 'unique:users,email'],
+            'email' => ['sometimes', 'email', 'max:254'],
             'password' => ['sometimes', 'confirmed', 'string'],
-            'phone_number' => ['sometimes', 'unique:users,phone_number', 'string', 'max:20', 'min:20'],
-            'cpf' => ['sometimes', 'unique:users,cpf', 'string', 'max:11', 'min:11'],
+            'phone_number' => ['sometimes', 'string', 'max:20'],
+            'cpf' => ['sometimes', 'string', 'max:11', 'min:11'],
         ];
     }
 

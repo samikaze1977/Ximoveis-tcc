@@ -81,11 +81,12 @@ class FavoritesController extends Controller
     {
         $favorite = Favorite::findOrFail($id);
 
-        if(!$favorite->user_id == auth()->user()->id){
+        if(auth()->user()->id != $favorite->user_id){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
-        } 
+
+        }
 
         $favorite->delete();
 

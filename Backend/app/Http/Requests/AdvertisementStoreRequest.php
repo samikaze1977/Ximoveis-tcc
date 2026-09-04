@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enum\AdvertisementStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Enum\AdvertisementType;
 
 class AdvertisementStoreRequest extends FormRequest
 {
@@ -24,11 +26,11 @@ class AdvertisementStoreRequest extends FormRequest
     {
         return [
             'user_id' => ['required', 'integer', 'exists:users,id'],
-            'city_id' => ['required', 'integer', 'exists:citys,id'],
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
             'title' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
-            'status' => ['required', 'in:active,inactive,pending'],
-            'type' => ['required', 'in:sale,rent']
+            'status' => ['required', 'in:'.implode(',', array_column(AdvertisementStatus::cases(), 'value'))],
+            'type' => ['required', 'in:'.implode(',', array_column(AdvertisementType::cases(), 'value'))]
         ];
     }
 

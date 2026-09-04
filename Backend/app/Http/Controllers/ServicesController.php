@@ -8,6 +8,7 @@ use App\Models\Advertisement;
 use App\Models\Service;
 use App\Services\ServiceService;
 use App\Services\UserService;
+use DB;
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 
@@ -32,13 +33,13 @@ class ServicesController extends Controller
      */
     public function store(ServiceStoreRequest $request)
     {
-        $advertisement = ServiceService::prepareAdvertisement($request);
-        $service = ServiceService::prepareService($request, $advertisement->id);
+        DB::transaction(function() use ($request) {
+            $advertisement = ServiceService::prepareAdvertisement($request);
+            $service = ServiceService::prepareService($request, $advertisement->id);
+        });
 
         return response()->json([
             'message' => 'Serviço criado com sucesso',
-            'advertisement_id' => $advertisement->id,
-            'service_id' => $service->id,
         ], 201);
     }
 
@@ -56,7 +57,7 @@ class ServicesController extends Controller
      */
     public function update(ServiceUpdateRequest $request, string $id)
     {
-        if (ServiceService::VerifyOwner($id)) {
+        if (!ServiceService::isAdminOrOwner($id)) {
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
@@ -65,8 +66,10 @@ class ServicesController extends Controller
         $service = Service::findOrFail($id);
         $advertisement = Advertisement::findOrFail($service->advertisement_id);
 
-        $service->update($request->validated());
-        $advertisement->update($request->validated());
+        DB::transaction(function() use ($request, $service, $advertisement) {
+            $service->update($request->validated());
+            $advertisement->update($request->validated());
+        });
 
         return response()->json([
             'message' => 'Serviço e anúncio atualizados com sucesso'
@@ -81,12 +84,14 @@ class ServicesController extends Controller
         $service = Service::findOrFail($id);
         $advertisement = Advertisement::findOrFail($service->advertisement_id);
 
-        if (! UserService::isAdminOrOwner($service->created_by)) {
+        if (!ServiceService::isAdminOrOwner($id)) {
             return response()->json(['message' => 'Acesso negado'], 403);
         }
 
-        $service->delete();
-        $advertisement->delete();
+        DB::transaction(function() use ($service, $advertisement) {
+            $service->delete();
+            $advertisement->delete();
+        });
 
         return response()->json([
             'message' => 'Serviço e anúncio deletado'

@@ -9,7 +9,6 @@ class Service extends Model
 {
     protected $fillable = [
         'advertisement_id',
-        'created_by',
         'category',
         'price',
         'price_type',
@@ -18,7 +17,6 @@ class Service extends Model
 
     protected $casts = [
         'advertisement_id' => 'integer',
-        'created_by',
         'category' => 'string',
         'price' => 'decimal:2',
         'price_type' => PriceType::class,

@@ -12,6 +12,7 @@ class Admin extends Model
     ];
 
     protected $casts = [
+        'id' => 'integer',
         'user_id' => 'integer',
         'granted_by' => 'integer'
     ];

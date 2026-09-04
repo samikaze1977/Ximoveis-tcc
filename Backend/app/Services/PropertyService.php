@@ -26,14 +26,16 @@ class PropertyService
             $request->validated(),
             [
                 'created_by' => auth()->user()->id,
-                'advertisementable_type' => AdvertisementType::PROPERTY->value,
+                'type' => AdvertisementType::PROPERTY->value,
             ]
         ));
     }
 
     public static function VerifyOwner(string $id)
     {
-        return auth()->user()->id === Property::findorfail($id)->created_by;
+        $property = Property::findorfail($id);
+        $advertisement = Advertisement::findorfail($property->advertisement_id);
+        return auth()->user()->id === $advertisement->created_by;
     }
     
     public static function AddressFromCep(string $cep)

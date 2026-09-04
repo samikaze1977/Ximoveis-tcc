@@ -15,38 +15,28 @@ class AdvertisementsController extends Controller
 {
 
     public function __construct(){
-        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show']);
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show', 'getAllFromUser', 'getAllPropertiesFromUser', 'getAllServicesFromUser']);
     }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $advertisements = Advertisement::all()->paginate(20);
+        $advertisements = Advertisement::paginate(30);
         return response()->json($advertisements, 200);
     }
 
     public function getAllFromUser(string $id){
-        if(!UserService::isAdminOrOwner($id)){
-            return response()->json([
-                'message' => 'Acesso negado'
-            ], 403);
-        }
 
-        $advertisements = Advertisement::where('created_by', auth()->user()->id)->paginate(30);
+        $advertisements = Advertisement::where('created_by', $id)->paginate(30);
 
         return $advertisements;
     }
 
     public function getAllPropertiesFromUser(string $id){
-        if(!UserService::isAdminOrOwner($id)){
-            return response()->json([
-                'message' => 'Acesso negado'
-            ], 403);
-        }
 
         $advertisements = Advertisement::where([
-            ['created_by', auth()->user()->id],
+            ['created_by', $id],
             ['type', AdvertisementType::PROPERTY->value]
         ])->paginate(30);
 
@@ -54,14 +44,9 @@ class AdvertisementsController extends Controller
     }
 
     public function getAllServicesFromUser(string $id){
-        if(!UserService::isAdminOrOwner($id)){
-            return response()->json([
-                'message' => 'Acesso negado'
-            ], 403);
-        }
 
         $advertisements = Advertisement::where([
-            ['created_by', auth()->user()->id],
+            ['created_by', $id],
             ['type', AdvertisementType::SERVICE->value]
         ])->paginate(30);
 
@@ -112,7 +97,7 @@ class AdvertisementsController extends Controller
     {
         $advertisement = Advertisement::findorfail($id);
 
-        if(UserService::isAdminOrOwner($advertisement->user_id)){
+        if(!UserService::isAdminOrOwner($advertisement->created_by)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
@@ -132,7 +117,7 @@ class AdvertisementsController extends Controller
     {
         $advertisement = Advertisement::findOrFail($id);
 
-        if(!UserService::isAdminOrOwner($advertisement->user_id)){
+        if(!UserService::isAdminOrOwner($advertisement->created_by)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);

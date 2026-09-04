@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PropertyUpdateRequest;
 use App\Models\Property;
+use DB;
 use Illuminate\Http\Request;
 use App\Http\Requests\PropertyStoreRequest;
 use App\Services\PropertyService;
@@ -41,9 +42,10 @@ class PropertiesController extends Controller
      */
     public function store(PropertyStoreRequest $request)
     {
-        $advertisement = propertyService::prepareAdvertisement($request);
-
-        $property = propertyService::prepareProperty($request, $advertisement->id);
+        DB::transaction(function() use ($request) {
+            $advertisement = propertyService::prepareAdvertisement($request);
+            $property = propertyService::prepareProperty($request, $advertisement->id);    
+        });
         //$property->save();
 
         return response()->json([
@@ -73,7 +75,7 @@ class PropertiesController extends Controller
      */
     public function update(PropertyUpdateRequest $request, string $id)
     {
-        if(PropertyService::VerifyOwner($id)){
+        if(!PropertyService::VerifyOwner($id)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
@@ -82,8 +84,10 @@ class PropertiesController extends Controller
         $property = Property::findorfail($id);
         $advertisement = Advertisement::findorfail($request->advertisement_id);
 
-        $property->update($request->validated());
-        $advertisement->update($request->validated());
+        DB::transaction(function() use ($request, $property, $advertisement) {
+            $property->update($request->validated());
+            $advertisement->update($request->validated());
+        });
 
         return response()->json([
             'message' => 'Propriedade e anúncio atualizados com sucesso'
@@ -95,15 +99,17 @@ class PropertiesController extends Controller
      */
     public function destroy(string $id)
     {
-        if(PropertyService::VerifyOwner($id)){
+        if(!PropertyService::VerifyOwner($id)){
             return response()->json([
                 'message' => 'Acesso negado'
             ], 403);
         }
 
-        $property = Property::findOrFail($id);
-        $property->delete();
-        Advertisement::findOrFail($property->advertisement_id)->delete();
+        DB::transaction(function() use ($id) {
+            $property = Property::findOrFail($id);
+            $property->delete();
+            Advertisement::findOrFail($property->advertisement_id)->delete();
+        });
 
         return response()->json([
             'message' => 'Propriedade e anúncio deletados com sucesso'
