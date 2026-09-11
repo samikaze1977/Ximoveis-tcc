@@ -2,64 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ReportsStoreRequest;
+use App\Http\Requests\ReportsUpdateRequest;
 use App\Models\Report;
-use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class ReportsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        return response()->json(Report::paginate(20), 200);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(ReportsStoreRequest $request)
     {
-        //
+        $report = Report::create($request->validated());
+
+        return response()->json($report, 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(string $id)
     {
-        //
+        return response()->json(Report::findOrFail($id), 200);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Report $reports)
+    public function update(ReportsUpdateRequest $request, string $id)
     {
-        //
+        $report = Report::findOrFail($id);
+        $report->update($request->validated());
+
+        return response()->json($report, 200);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Report $reports)
+    public function destroy(string $id)
     {
-        //
-    }
+        $report = Report::findOrFail($id);
+        $report->delete();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Report $reports)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Report $reports)
-    {
-        //
+        return response()->json(['message' => 'Relato deletado com sucesso'], 200);
     }
 }

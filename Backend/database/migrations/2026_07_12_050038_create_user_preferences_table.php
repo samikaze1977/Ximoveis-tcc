@@ -34,7 +34,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users');
-            $table->foreign('city_id')->references('id')->on('citys');
+            $table->foreign('city_id')->references('id')->on('cities');
 
         });
     }

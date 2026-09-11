@@ -2,64 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UserPreferencesStoreRequest;
+use App\Http\Requests\UserPreferencesUpdateRequest;
 use App\Models\User_preference;
-use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class UserPreferencesController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        return response()->json(User_preference::paginate(20), 200);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(UserPreferencesStoreRequest $request)
     {
-        //
+        $preference = User_preference::create($request->validated());
+
+        return response()->json($preference, 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(string $id)
     {
-        //
+        return response()->json(User_preference::findOrFail($id), 200);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(User_preference $user_preferences)
+    public function update(UserPreferencesUpdateRequest $request, string $id)
     {
-        //
+        $preference = User_preference::findOrFail($id);
+        $preference->update($request->validated());
+
+        return response()->json($preference, 200);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(User_preference $user_preferences)
+    public function destroy(string $id)
     {
-        //
-    }
+        $preference = User_preference::findOrFail($id);
+        $preference->delete();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, User_preference $user_preferences)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(User_preference $user_preferences)
-    {
-        //
+        return response()->json(['message' => 'Preferência deletada com sucesso'], 200);
     }
 }

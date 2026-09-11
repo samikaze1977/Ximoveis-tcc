@@ -2,64 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AdvertisementTagsStoreRequest;
+use App\Http\Requests\AdvertisementTagsUpdateRequest;
 use App\Models\Advertisement_tag;
-use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class AdvertisementTagsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        return response()->json(Advertisement_tag::paginate(20), 200);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(AdvertisementTagsStoreRequest $request)
     {
-        //
+        $link = Advertisement_tag::create($request->validated());
+
+        return response()->json($link, 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(string $id)
     {
-        //
+        return response()->json(Advertisement_tag::findOrFail($id), 200);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Advertisement_tag $advertisement_tags)
+    public function update(AdvertisementTagsUpdateRequest $request, string $id)
     {
-        //
+        $link = Advertisement_tag::findOrFail($id);
+        $link->update($request->validated());
+
+        return response()->json($link, 200);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Advertisement_tag $advertisement_tags)
+    public function destroy(string $id)
     {
-        //
-    }
+        $link = Advertisement_tag::findOrFail($id);
+        $link->delete();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Advertisement_tag $advertisement_tags)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Advertisement_tag $advertisement_tags)
-    {
-        //
+        return response()->json(['message' => 'Vínculo anúncio/tag deletado com sucesso'], 200);
     }
 }

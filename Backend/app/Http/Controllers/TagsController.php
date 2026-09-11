@@ -2,64 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TagsStoreRequest;
+use App\Http\Requests\TagsUpdateRequest;
 use App\Models\Tag;
-use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class TagsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        return response()->json(Tag::paginate(20), 200);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(TagsStoreRequest $request)
     {
-        //
+        $tag = Tag::create($request->validated());
+
+        return response()->json($tag, 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(string $id)
     {
-        //
+        return response()->json(Tag::findOrFail($id), 200);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Tag $tags)
+    public function update(TagsUpdateRequest $request, string $id)
     {
-        //
+        $tag = Tag::findOrFail($id);
+        $tag->update($request->validated());
+
+        return response()->json($tag, 200);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Tag $tags)
+    public function destroy(string $id)
     {
-        //
-    }
+        $tag = Tag::findOrFail($id);
+        $tag->delete();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Tag $tags)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Tag $tags)
-    {
-        //
+        return response()->json(['message' => 'Tag deletada com sucesso'], 200);
     }
 }

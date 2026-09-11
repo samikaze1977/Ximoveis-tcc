@@ -2,64 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CitiesStoreRequest;
+use App\Http\Requests\CitiesUpdateRequest;
 use App\Models\City;
-use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class CitiesController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        return response()->json(City::paginate(20), 200);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(CitiesStoreRequest $request)
     {
-        //
+        $city = City::create($request->validated());
+
+        return response()->json($city, 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(string $id)
     {
-        //
+        return response()->json(City::findOrFail($id), 200);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(City $citys)
+    public function update(CitiesUpdateRequest $request, string $id)
     {
-        //
+        $city = City::findOrFail($id);
+        $city->update($request->validated());
+
+        return response()->json($city, 200);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(City $citys)
+    public function destroy(string $id)
     {
-        //
-    }
+        $city = City::findOrFail($id);
+        $city->delete();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, City $citys)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(City $citys)
-    {
-        //
+        return response()->json(['message' => 'Cidade deletada com sucesso'], 200);
     }
 }

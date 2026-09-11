@@ -1,20 +1,38 @@
 <?php
 
 use App\Http\Controllers\AdminsController;
+use App\Http\Controllers\AdvertisementTagsController;
 use App\Http\Controllers\AdvertisementsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CitiesController;
+use App\Http\Controllers\ContactsController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FavoritesController;
+use App\Http\Controllers\MediasController;
+use App\Http\Controllers\PropertiesController;
+use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReviewsController;
+use App\Http\Controllers\ServicesController;
+use App\Http\Controllers\TagsController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserPreferencesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\EmailVerificationController;
-use App\Http\Controllers\PropertiesController;
 
 Route::apiResource('users', UserController::class);
 Route::apiResource('admins', AdminsController::class);
 Route::apiResource('properties', PropertiesController::class);
-Route::apiResource('services', \App\Http\Controllers\ServicesController::class);
+Route::apiResource('services', ServicesController::class);
 Route::apiResource('favorites', FavoritesController::class);
+Route::apiResource('cities', CitiesController::class);
+Route::apiResource('contacts', ContactsController::class);
+Route::apiResource('medias', MediasController::class);
+Route::apiResource('reports', ReportsController::class);
+Route::apiResource('reviews', ReviewsController::class);
+Route::apiResource('tags', TagsController::class);
+Route::apiResource('user-preferences', UserPreferencesController::class);
+Route::apiResource('advertisement-tags', AdvertisementTagsController::class);
+
 Route::post('users/login', [AuthController::class, 'login'])->name('login');
 Route::post('users/logout', [AuthController::class, 'logout']);
 Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)

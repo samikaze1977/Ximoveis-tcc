@@ -12,10 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('advertisement_tags', function (Blueprint $table) {
-            $table->bigInteger('advertisement_id', false, true)->nullable(false);
-            $table->bigInteger('tag_id', false, true)->nullable(false);
+            $table->id();
+            $table->unsignedBigInteger('advertisement_id')->nullable(false);
+            $table->unsignedBigInteger('tag_id')->nullable(false);
 
-            $table->foreign('advertisement_id')->references('id')->on('advertisement');
+            $table->foreign('advertisement_id')->references('id')->on('advertisements');
             $table->foreign('tag_id')->references('id')->on('tags');
         });
     }

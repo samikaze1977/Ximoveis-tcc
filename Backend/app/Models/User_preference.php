@@ -39,7 +39,7 @@ class User_preference extends Model
         'minimun_parking' => 'integer',
         'neighborhood' => 'string',
         'ambient_type' => AmbientType::class,
-        'amenities' => 'array',
+        'amenities' => 'string',
         'service_category' => 'string',
     ];
 }

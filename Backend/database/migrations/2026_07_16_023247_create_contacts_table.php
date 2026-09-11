@@ -21,7 +21,7 @@ return new class extends Migration
             $table->smallInteger('order')->nullable();
             $table->timestamps();
 
-            $table->foreign('advertisement_id')->references('id')->on('advertisement');
+            $table->foreign('advertisement_id')->references('id')->on('advertisements');
         });
     }
 

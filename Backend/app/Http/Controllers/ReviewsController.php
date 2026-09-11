@@ -2,64 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ReviewsStoreRequest;
+use App\Http\Requests\ReviewsUpdateRequest;
 use App\Models\Review;
-use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class ReviewsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        return response()->json(Review::paginate(20), 200);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(ReviewsStoreRequest $request)
     {
-        //
+        $review = Review::create($request->validated());
+
+        return response()->json($review, 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(string $id)
     {
-        //
+        return response()->json(Review::findOrFail($id), 200);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Review $reviews)
+    public function update(ReviewsUpdateRequest $request, string $id)
     {
-        //
+        $review = Review::findOrFail($id);
+        $review->update($request->validated());
+
+        return response()->json($review, 200);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Review $reviews)
+    public function destroy(string $id)
     {
-        //
-    }
+        $review = Review::findOrFail($id);
+        $review->delete();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Review $reviews)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Review $reviews)
-    {
-        //
+        return response()->json(['message' => 'Avaliação deletada com sucesso'], 200);
     }
 }
