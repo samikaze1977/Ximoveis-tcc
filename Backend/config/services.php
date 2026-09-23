@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    'google_gemini' => [
+        'key' => env('GOOGLE_GEMINI_API_KEY'),
+        'model' => env('GOOGLE_GEMINI_MODEL', 'gemini-flash-latest'),
+        'timeout' => (int) env('GOOGLE_GEMINI_TIMEOUT', 30),
+    ],
+
+    'mapbox' => [
+        'access_token' => env('COORDINATES_API_TOKEN'),
+        'timeout' => (int) env('MAPBOX_TIMEOUT', 30),
+    ],
+
+    'google_places' => [
+        'key' => env('GOOGLE_PLACES_API_KEY'),
+        'timeout' => (int) env('GOOGLE_PLACES_TIMEOUT', 30),
+    ],
+
 ];

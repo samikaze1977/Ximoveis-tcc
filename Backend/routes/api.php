@@ -9,6 +9,7 @@ use App\Http\Controllers\ContactsController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FavoritesController;
 use App\Http\Controllers\MediasController;
+use App\Http\Controllers\PlacesController;
 use App\Http\Controllers\PropertiesController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReviewsController;
@@ -19,6 +20,9 @@ use App\Http\Controllers\UserPreferencesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+Route::post('properties/ai-search', [PropertiesController::class, 'naturalLanguageSearch']);
+Route::post('services/ai-search', [ServicesController::class, 'naturalLanguageSearch']);
+Route::get('places/nearby', [PlacesController::class, 'nearby']);
 Route::apiResource('users', UserController::class);
 Route::apiResource('admins', AdminsController::class);
 Route::apiResource('properties', PropertiesController::class);
@@ -32,6 +36,7 @@ Route::apiResource('reviews', ReviewsController::class);
 Route::apiResource('tags', TagsController::class);
 Route::apiResource('user-preferences', UserPreferencesController::class);
 Route::apiResource('advertisement-tags', AdvertisementTagsController::class);
+Route::middleware('auth:sanctum')->post('advertisements/generate-description', [AdvertisementsController::class, 'generateDescription']);
 
 Route::post('users/login', [AuthController::class, 'login'])->name('login');
 Route::post('users/logout', [AuthController::class, 'logout']);

@@ -7,7 +7,9 @@ use App\Enum\AdvertisementType;
 use App\Models\Advertisement;
 use App\Models\City;
 use App\Models\User;
+use App\Services\AdvertisementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -129,5 +131,45 @@ class AdvertisementsControllerTest extends TestCase
 
         $this->assertCount(1, $response->json('data'));
         $this->assertSame(AdvertisementType::SERVICE->value, $response->json('data.0.type'));
+    }
+
+    public function test_it_generates_an_ad_description_from_user_data_using_gemini_via_route(): void
+    {
+        config()->set('services.google_gemini.key', 'test-gemini-key');
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => 'Apartamento em Belo Horizonte com 3 quartos, 2 banheiros e área de 92 m². Excelente para morar com conforto e praticidade, com localização privilegiada e acabamento moderno.',
+                        ]],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user, ['auth_token']);
+
+        $response = $this->postJson('/api/advertisements/generate-description', [
+            'title' => 'Apartamento em Belo Horizonte',
+            'type' => AdvertisementType::PROPERTY->value,
+            'city' => 'Belo Horizonte',
+            'business_type' => 'venda',
+            'property_type' => 'apartamento',
+            'price' => 420000,
+            'area' => 92,
+            'rooms' => 3,
+            'bathrooms' => 2,
+            'neighborhood' => 'Centro',
+            'features' => ['piscina', 'garagem'],
+            'highlights' => 'localização boa',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('description', 'Apartamento em Belo Horizonte com 3 quartos, 2 banheiros e área de 92 m². Excelente para morar com conforto e praticidade, com localização privilegiada e acabamento moderno.');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'generativelanguage.googleapis.com'));
     }
 }

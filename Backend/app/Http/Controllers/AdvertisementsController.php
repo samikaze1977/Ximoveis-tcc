@@ -7,6 +7,7 @@ use App\Models\Advertisement;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use App\Services\AdvertisementService;
+use App\Http\Requests\AdvertisementGenerateDescriptionRequest;
 use App\Http\Requests\AdvertisementStoreRequest;
 use App\Http\Requests\AdvertisementUpdateRequest;
 use App\Services\UserService;
@@ -71,6 +72,17 @@ class AdvertisementsController extends Controller
         return response()->json([
             'message' => 'Anúncio criado com sucesso'
         ], 201);
+    }
+
+    public function generateDescription(AdvertisementGenerateDescriptionRequest $request)
+    {
+        $validated = $request->validated();
+
+        $description = AdvertisementService::generateDescription($validated);
+
+        return response()->json([
+            'description' => $description,
+        ], 200);
     }
 
     /**

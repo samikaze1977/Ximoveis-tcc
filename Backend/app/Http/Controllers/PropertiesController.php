@@ -3,29 +3,45 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PropertyUpdateRequest;
+use App\Http\Requests\PropertySearchRequest;
+use App\Http\Requests\NaturalLanguagePropertySearchRequest;
 use App\Models\Property;
 use DB;
-use Illuminate\Http\Request;
 use App\Http\Requests\PropertyStoreRequest;
 use App\Services\PropertyService;
 use App\Models\Advertisement;
 use Illuminate\Routing\Controller;
+use App\Services\NaturalLanguagePropertySearchService;
+use RuntimeException;
 
 class PropertiesController extends Controller
 {
 
     public function __construct(){
-        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show']);
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show', 'naturalLanguageSearch']);
     }
 
 
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(PropertySearchRequest $request)
     {
-        $properties = Property::paginate(20);
+        $properties = PropertyService::search($request->validated());
+
         return response()->json($properties, 200);
+    }
+
+    public function naturalLanguageSearch(
+        NaturalLanguagePropertySearchRequest $request,
+        NaturalLanguagePropertySearchService $searchService
+    )
+    {
+        try {
+            return response()->json($searchService->search($request->validated('text')), 200);
+        } catch (RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 503);
+        }
     }
 
     

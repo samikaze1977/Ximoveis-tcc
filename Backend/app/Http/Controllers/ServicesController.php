@@ -4,28 +4,43 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ServiceStoreRequest;
 use App\Http\Requests\ServiceUpdateRequest;
+use App\Http\Requests\ServiceSearchRequest;
 use App\Models\Advertisement;
 use App\Models\Service;
 use App\Services\ServiceService;
 use App\Services\UserService;
 use DB;
 use Illuminate\Routing\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\NaturalLanguageServiceSearchRequest;
+use App\Services\NaturalLanguageServiceSearchService;
+use RuntimeException;
 
 class ServicesController extends Controller
 {
     public function __construct()
     {
-        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show']);
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show', 'naturalLanguageSearch']);
     }
 
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(ServiceSearchRequest $request)
     {
-        $services = Service::paginate(30);
+        $services = ServiceService::search($request->validated());
         return response()->json($services, 200);
+    }
+
+    public function naturalLanguageSearch(
+        NaturalLanguageServiceSearchRequest $request,
+        NaturalLanguageServiceSearchService $searchService
+    )
+    {
+        try {
+            return response()->json($searchService->search($request->validated('text')), 200);
+        } catch (RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 503);
+        }
     }
 
     /**
