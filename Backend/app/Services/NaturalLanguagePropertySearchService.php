@@ -6,6 +6,7 @@ use App\Enum\AdvertisementStatus;
 use App\Enum\AmbientType;
 use App\Enum\BusinessType;
 use App\Enum\PropertyType;
+use App\Services\Proximity\ProximityFilter;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -37,11 +38,22 @@ class NaturalLanguagePropertySearchService
             }
             $page = max(1, (int) request('page', 1));
             $properties = new \Illuminate\Pagination\LengthAwarePaginator($matches->forPage($page, 20)->values(), $matches->count(), 20, $page);
+        } elseif (!empty($interpretation['nearby_place'])) {
+            //sem Mapbox: mapa do OpenStreetMap para quem tem coordenadas, e a
+            //descrição do anúncio para o resto — ver ProximityFilter
+            $candidates = PropertyService::search($interpretation['filters'], false)->with('advertisement')->get();
+            $filtered = app(ProximityFilter::class)->apply($candidates, $interpretation['nearby_place']);
+            $warnings = array_merge($warnings, $filtered['notes']);
+            $proximity = [
+                'label' => $filtered['label'],
+                'radius' => $interpretation['nearby_place']['radius'],
+                'sources' => $filtered['sources'],
+            ];
+            $page = max(1, (int) request('page', 1));
+            $matches = $filtered['matches']->each->unsetRelation('advertisement');
+            $properties = new \Illuminate\Pagination\LengthAwarePaginator($matches->forPage($page, 20)->values(), $matches->count(), 20, $page);
         } else {
             $properties = PropertyService::search($interpretation['filters']);
-            if (!empty($interpretation['nearby_place'])) {
-                $warnings[] = 'O critério de proximidade não foi aplicado. Os resultados consideram apenas os demais filtros.';
-            }
         }
         $properties->through(fn ($property) => $property->makeHidden(['coordinates', 'address', 'postal_code']));
 
@@ -49,6 +61,7 @@ class NaturalLanguagePropertySearchService
             'query' => $text,
             'filters' => $interpretation['filters'],
             'nearby_place' => $interpretation['nearby_place'] ?? null,
+            'proximity' => $proximity ?? null,
             'unsupported_criteria' => $warnings,
             ...$properties->toArray(),
         ];

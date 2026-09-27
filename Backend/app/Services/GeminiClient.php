@@ -10,8 +10,14 @@ use RuntimeException;
 
 class GeminiClient
 {
-    /** Respostas do Gemini que valem uma nova tentativa. */
-    private const TRANSIENT_STATUSES = [429, 503];
+    /** "High demand": a mesma pergunta costuma passar segundos depois. */
+    private const OVERLOADED = 503;
+
+    /**
+     * Cota esgotada (RESOURCE_EXHAUSTED). Não se repete: o limite é por minuto
+     * ou por dia, e cada nova tentativa só consumiria mais da cota.
+     */
+    private const QUOTA_EXCEEDED = 429;
 
     public function generate(string $prompt, bool $json = false): string
     {
@@ -24,10 +30,8 @@ class GeminiClient
             $response = Http::connectTimeout(5)
                 ->timeout(min(30, max(1, (int) config('services.google_gemini.timeout', 30))))
                 ->withHeaders(['x-goog-api-key' => $key])->acceptJson()
-                //503 ("high demand") e 429 são passageiros no Gemini: a mesma
-                //pergunta costuma passar segundos depois
                 ->retry([700, 1500], when: fn ($exception) => $exception instanceof RequestException
-                    && in_array($exception->response->status(), self::TRANSIENT_STATUSES, true), throw: false)
+                    && $exception->response->status() === self::OVERLOADED, throw: false)
                 ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                     'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
                     'generationConfig' => ['temperature' => $json ? 0 : 0.4, 'responseMimeType' => $json ? 'application/json' : 'text/plain'],
@@ -38,7 +42,11 @@ class GeminiClient
             Log::warning('Gemini inacessível: '.$exception->getMessage());
             throw new RuntimeException('O assistente demorou para responder. Tente novamente.');
         }
-        if (in_array($response->status(), self::TRANSIENT_STATUSES, true)) {
+        if ($response->status() === self::QUOTA_EXCEEDED) {
+            Log::warning('Gemini: cota esgotada ('.$response->json('error.message').')');
+            throw new RuntimeException('O limite de uso do assistente foi atingido. Tente novamente mais tarde.');
+        }
+        if ($response->status() === self::OVERLOADED) {
             throw new RuntimeException('O assistente está sobrecarregado agora. Tente novamente em instantes.');
         }
         $content = $response->json('candidates.0.content.parts.0.text');

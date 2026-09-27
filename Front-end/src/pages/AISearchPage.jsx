@@ -3,9 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { searchWithAI } from '../services/aiService'
 import { toCardProps } from '../utils/listingFormat'
+import { proximityLabel } from '../utils/proximityLabel'
 import AISearchBox from '../components/AISearchBox/AISearchBox'
 import PropertyCard from '../components/PropertyCard/PropertyCard'
 import styles from './ListingPage.module.css'
+import ownStyles from './AISearchPage.module.css'
 
 export default function AISearchPage({ onAuthRequired }) {
   const [params, setParams] = useSearchParams()
@@ -51,7 +53,15 @@ export default function AISearchPage({ onAuthRequired }) {
             <p>{result.total} resultado(s) encontrado(s).</p>
             {result.advertisements?.length === 0 && <p>Nenhum anúncio corresponde à busca. Tente ampliar os critérios.</p>}
             <div className={styles.grid}>
-              {(result.advertisements ?? []).map((ad) => <PropertyCard key={ad.id} property={toCardProps(ad)} onViewDetails={(id) => navigate(`/anuncio/${id}`)} onAuthRequired={onAuthRequired} />)}
+              {(result.advertisements ?? []).map((ad) => {
+                const nearby = proximityLabel(result.proximity, ad.id)
+                return (
+                  <div key={ad.id} className={ownStyles.item}>
+                    <PropertyCard property={toCardProps(ad)} onViewDetails={(id) => navigate(`/anuncio/${id}`)} onAuthRequired={onAuthRequired} />
+                    {nearby && <p className={ownStyles.proximity}>{nearby}</p>}
+                  </div>
+                )
+              })}
             </div>
             <nav className={styles.more} aria-label="Páginas da busca">
               {page > 1 && <button className={styles.moreButton} type="button" onClick={() => goToPage(page - 1)}>Anterior</button>}

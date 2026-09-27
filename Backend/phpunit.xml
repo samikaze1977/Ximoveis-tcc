@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- testes não consultam o OpenStreetMap real; quem precisa liga e usa Http::fake -->
+        <env name="OVERPASS_ENABLED" value="false"/>
     </php>
 </phpunit>

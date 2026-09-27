@@ -48,6 +48,13 @@ return [
         'timeout' => (int) env('MAPBOX_TIMEOUT', 30),
     ],
 
+    //proximidade ("perto da praia") quando o Mapbox está desligado
+    'overpass' => [
+        'enabled' => (bool) env('OVERPASS_ENABLED', true),
+        'url' => env('OVERPASS_URL', 'https://overpass-api.de/api/interpreter'),
+        'timeout' => (int) env('OVERPASS_TIMEOUT', 20),
+    ],
+
     'google_places' => [
         'key' => env('GOOGLE_PLACES_API_KEY'),
         'timeout' => (int) env('GOOGLE_PLACES_TIMEOUT', 30),
