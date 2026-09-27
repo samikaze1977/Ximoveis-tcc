@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
-class GeminiClient
+class GeminiClient implements TextGenerator
 {
     /** "High demand": a mesma pergunta costuma passar segundos depois. */
     private const OVERLOADED = 503;

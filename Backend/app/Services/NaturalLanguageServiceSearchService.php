@@ -26,7 +26,7 @@ class NaturalLanguageServiceSearchService
 
     private function interpret(string $text): array
     {
-        $content = app(GeminiClient::class)->generate($this->prompt($text), true);
+        $content = app(TextGenerator::class)->generate($this->prompt($text), true);
         $decoded = json_decode($this->cleanJson((string) $content), true);
 
         if (!is_array($decoded) || !is_array($decoded['filters'] ?? null) || !is_array($decoded['unsupported_criteria'] ?? [])) {

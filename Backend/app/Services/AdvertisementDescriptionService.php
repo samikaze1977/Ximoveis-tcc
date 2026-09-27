@@ -22,7 +22,7 @@ class AdvertisementDescriptionService
 
     public static function generateDescription(array $advertisementData): string
     {
-        $description = app(GeminiClient::class)->generate(self::buildDescriptionPrompt($advertisementData));
+        $description = app(TextGenerator::class)->generate(self::buildDescriptionPrompt($advertisementData));
         if (mb_strlen($description) > 5000) {
             throw new RuntimeException('A descrição ultrapassou o tamanho permitido.');
         }

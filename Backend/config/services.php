@@ -36,6 +36,16 @@ return [
         ],
     ],
 
+    //provedor da busca e da descrição com IA: 'gemini' (padrão) ou 'openai'
+    //(formato Chat Completions; ex.: Xiaomi MiMo em https://api.xiaomimimo.com/v1)
+    'ai' => [
+        'provider' => env('AI_PROVIDER', 'gemini'),
+        'base_url' => env('AI_BASE_URL'),
+        'api_key' => env('AI_API_KEY'),
+        'model' => env('AI_MODEL'),
+        'timeout' => (int) env('AI_TIMEOUT', 30),
+    ],
+
     'google_gemini' => [
         'key' => env('GOOGLE_GEMINI_API_KEY'),
         'model' => env('GOOGLE_GEMINI_MODEL', 'gemini-flash-latest'),
