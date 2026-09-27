@@ -4,18 +4,8 @@ import { ShieldIcon } from '../icons/Icons'
 import { useAuth } from '../../context/AuthContext'
 import { createReport } from '../../services/reportService'
 import { ApiError } from '../../services/api'
+import { REPORT_REASONS } from '../../utils/adminLabels'
 import styles from './ReportDialog.module.css'
-
-/** Os valores são os códigos aceitos pela API (ReportsController::REASONS). */
-const REPORT_REASONS = [
-  { value: 'fake', label: 'Anúncio falso ou enganoso' },
-  { value: 'duplicated', label: 'Anúncio duplicado' },
-  { value: 'inappropriate', label: 'Conteúdo inapropriado' },
-  { value: 'scam', label: 'Tentativa de golpe' },
-  { value: 'wrong-info', label: 'Informações incorretas' },
-  { value: 'spam', label: 'Spam' },
-  { value: 'other', label: 'Outro motivo' },
-]
 
 const MIN_DETAILS_LENGTH = 10
 const MAX_DETAILS_LENGTH = 1000

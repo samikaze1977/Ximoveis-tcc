@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminPanelController;
 use App\Http\Controllers\AdminsController;
 use App\Http\Controllers\AdvertisementTagsController;
 use App\Http\Controllers\AdvertisementsController;
@@ -25,6 +26,17 @@ Route::middleware(['auth:sanctum', 'ability:auth_token,admin_token', 'throttle:1
     Route::post('services/ai-search', [ServicesController::class, 'naturalLanguageSearch']);
     Route::get('places/nearby', [PlacesController::class, 'nearby']);
     Route::post('advertisements/generate-description', [AdvertisementsController::class, 'generateDescription']);
+});
+//painel administrativo; o controlador exige admin_token
+Route::prefix('admin')->controller(AdminPanelController::class)->group(function () {
+    Route::get('overview', 'overview');
+    Route::get('reports', 'reports');
+    Route::patch('reports/{report}', 'updateReport');
+    Route::get('advertisements', 'advertisements');
+    Route::patch('advertisements/{advertisement}/status', 'updateAdvertisementStatus');
+    Route::get('users', 'users');
+    Route::post('users/{user}/admin', 'grantAdmin');
+    Route::delete('users/{user}/admin', 'revokeAdmin');
 });
 Route::get('users/{user}/summary', [UserController::class, 'summary']);
 Route::get('advertisements/mine', [AdvertisementsController::class, 'mine']);

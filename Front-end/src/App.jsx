@@ -12,6 +12,7 @@ import AdDetailsPage from './pages/AdDetailsPage'
 import FavoritesPage from './pages/FavoritesPage'
 import ProfilePage from './pages/ProfilePage'
 import AISearchPage from './pages/AISearchPage'
+import AdminPage from './pages/AdminPage'
 import PageTransition from './components/PageTransition/PageTransition'
 
 /**
@@ -23,6 +24,7 @@ const ACCOUNT_ROUTES = {
   perfil: '/perfil',
   anuncios: '/anuncios',
   favoritos: '/favoritos',
+  admin: '/admin',
 }
 
 function AppShell() {
@@ -115,6 +117,11 @@ function AppShell() {
           <Route
             path="/perfil"
             element={<ProfilePage onAuthRequired={() => setActiveModal('login')} />}
+          />
+
+          <Route
+            path="/admin"
+            element={<AdminPage onAuthRequired={() => setActiveModal('login')} />}
           />
 
           <Route

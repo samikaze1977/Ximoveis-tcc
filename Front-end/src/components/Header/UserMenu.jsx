@@ -4,6 +4,7 @@ import {
   ChevronDownIcon,
   HeartIcon,
   LogoutIcon,
+  ShieldIcon,
   UserIcon,
 } from '../icons/Icons'
 import { useAuth } from '../../context/AuthContext'
@@ -20,6 +21,9 @@ const MENU_ITEMS = [
   { key: 'anuncios', label: 'Anúncios', Icon: BuildingIcon },
   { key: 'favoritos', label: 'Favoritos', Icon: HeartIcon },
 ]
+
+/** Só para quem entrou como administrador; a API recusa os demais de qualquer forma. */
+const ADMIN_ITEM = { key: 'admin', label: 'Administração', Icon: ShieldIcon }
 
 function Avatar({ user }) {
   const letters = initials(user?.name)
@@ -38,7 +42,8 @@ function Avatar({ user }) {
 }
 
 export default function UserMenu({ onNavigate }) {
-  const { user, signOut } = useAuth()
+  const { user, isAdmin, signOut } = useAuth()
+  const menuItems = isAdmin ? [...MENU_ITEMS, ADMIN_ITEM] : MENU_ITEMS
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
   const triggerRef = useRef(null)
@@ -98,7 +103,7 @@ export default function UserMenu({ onNavigate }) {
           </div>
 
           <ul className={styles.list}>
-            {MENU_ITEMS.map(({ key, label, Icon }) => (
+            {menuItems.map(({ key, label, Icon }) => (
               <li key={key}>
                 <button
                   type="button"

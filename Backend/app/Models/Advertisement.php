@@ -75,6 +75,11 @@ class Advertisement extends Model
         return $this->hasMany(Favorite::class);
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
     /**
      * Marca cada anúncio com `is_favorited` para o usuário informado, numa
      * consulta só — a alternativa seria uma consulta por card da vitrine.
