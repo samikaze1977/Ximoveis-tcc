@@ -1,0 +1,29 @@
+.page {
+  /* O cabeçalho é fixo; sem o respiro o conteúdo nasce embaixo dele. */
+  padding: calc(var(--header-height) + 48px) 0 72px;
+}
+
+.back {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.back:hover {
+  color: var(--color-primary);
+}
+
+.state {
+  margin: 48px 0;
+  text-align: center;
+  font-size: 0.98rem;
+  color: var(--color-text-secondary);
+}
+
+.stateError {
+  color: var(--color-error);
+}

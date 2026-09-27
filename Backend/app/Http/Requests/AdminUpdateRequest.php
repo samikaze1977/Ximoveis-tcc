@@ -22,16 +22,23 @@ class AdminUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        //AdminsController::update() reads $request->user_id, so validate that key
         return [
-            'id' => ['required', 'string', 'exists:users,id'],
+            'user_id' => ['required', 'integer', 'exists:users,id'],
         ];
     }
 
     public function messages():array{
         return([
             'required' => 'O campo :attribute é obrigatório',
-            'string' => 'O campo :attribute deve ser um texto',
+            'integer' => 'O campo :attribute deve ser um número',
             'exists' => 'Este :attribute não existe'
+        ]);
+    }
+
+    public function attributes():array{
+        return([
+            'user_id' => 'usuário'
         ]);
     }
 }

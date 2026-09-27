@@ -30,7 +30,10 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'phone_number' => fake()->phoneNumber(),
+            //celular brasileiro só com dígitos, como o cadastro grava: o
+            //phoneNumber() do faker saía em formato americano e com pontuação,
+            //e a tela de perfil exibia o número deformado
+            'phone_number' => fake()->unique()->numerify('119########'),
             'cpf' => rand(100000000, 999999999),
             'document_status' => DocumenStatus::NULL,
             'remember_token' => Str::random(10),

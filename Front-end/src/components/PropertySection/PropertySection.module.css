@@ -88,3 +88,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* --- carregando, falha e vazio --- */
+
+.state {
+  margin: 24px 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+}
+
+.stateError {
+  color: var(--color-error);
+}

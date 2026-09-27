@@ -1,46 +1,46 @@
 import { useState } from 'react'
-import { HomeIcon, MapPinIcon, MenuIcon, CloseIcon } from '../icons/Icons'
+import { Link, NavLink } from 'react-router-dom'
+import { MenuIcon, CloseIcon } from '../icons/Icons'
+import logoUrl from '../../assets/logo.png'
 import { NAV_LINKS } from '../../data/mock'
 import { useAuth } from '../../context/AuthContext'
+import UserMenu from './UserMenu'
 import styles from './Header.module.css'
 
-function NavLinks({ className }) {
+function NavLinks({ className, onNavigate }) {
   return (
     <ul className={className}>
-      {NAV_LINKS.map((label) => (
+      {NAV_LINKS.map(({ label, to }) => (
         <li key={label}>
-          <a className={styles.navLink} href="#">
-            {label}
-          </a>
+          {to ? (
+            <NavLink
+              to={to}
+              className={({ isActive }) =>
+                `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+              }
+              onClick={onNavigate}
+            >
+              {label}
+            </NavLink>
+          ) : (
+            <a className={styles.navLink} href="#">
+              {label}
+            </a>
+          )}
         </li>
       ))}
-      <li>
-        <a className={styles.mapLink} href="#">
-          <MapPinIcon className={styles.mapIcon} />
-          Mapa Interativo
-        </a>
-      </li>
     </ul>
   )
 }
 
-function firstName(fullName) {
-  return typeof fullName === 'string' ? fullName.trim().split(' ')[0] : ''
-}
+function AuthActions({ className, onLoginClick, onRegisterClick, onAccountNavigate }) {
+  const { isAuthenticated } = useAuth()
 
-function AuthActions({ className, onLoginClick, onRegisterClick }) {
-  const { user, isAuthenticated, signOut } = useAuth()
-
+  // Autenticado, o par Entrar/Cadastre-se dá lugar ao menu da conta.
   if (isAuthenticated) {
-    // Saudar sem nome é melhor do que derrubar o cabeçalho por causa dele.
-    const name = firstName(user?.name)
-
     return (
       <div className={className}>
-        <span className={styles.greeting}>{name ? `Olá, ${name}` : 'Olá'}</span>
-        <button type="button" className={styles.btnOutline} onClick={signOut}>
-          Sair
-        </button>
+        <UserMenu onNavigate={onAccountNavigate} />
       </div>
     )
   }
@@ -57,16 +57,17 @@ function AuthActions({ className, onLoginClick, onRegisterClick }) {
   )
 }
 
-export default function Header({ onLoginClick, onRegisterClick }) {
+export default function Header({ onLoginClick, onRegisterClick, onAccountNavigate }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
-        <a className={styles.logo} href="#">
-          <HomeIcon className={styles.logoIcon} />
-          Imóvel<span className={styles.logoHub}>Hub</span>
-        </a>
+        {/* O alt nomeia o link para o leitor de tela: a marca é a única pista
+            de que ele leva à página inicial. */}
+        <Link className={styles.logo} to="/">
+          <img className={styles.logoImage} src={logoUrl} alt="HomeLink — página inicial" />
+        </Link>
 
         <NavLinks className={styles.nav} />
 
@@ -74,6 +75,7 @@ export default function Header({ onLoginClick, onRegisterClick }) {
           className={styles.actions}
           onLoginClick={onLoginClick}
           onRegisterClick={onRegisterClick}
+          onAccountNavigate={onAccountNavigate}
         />
 
         <button
@@ -89,11 +91,18 @@ export default function Header({ onLoginClick, onRegisterClick }) {
 
       {isMobileMenuOpen && (
         <div className={styles.mobilePanel}>
-          <NavLinks className={styles.mobileNav} />
+          <NavLinks
+            className={styles.mobileNav}
+            onNavigate={() => setIsMobileMenuOpen(false)}
+          />
           <AuthActions
             className={styles.mobileActions}
             onLoginClick={onLoginClick}
             onRegisterClick={onRegisterClick}
+            onAccountNavigate={(key) => {
+              setIsMobileMenuOpen(false)
+              onAccountNavigate?.(key)
+            }}
           />
         </div>
       )}

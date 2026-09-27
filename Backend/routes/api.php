@@ -20,23 +20,36 @@ use App\Http\Controllers\UserPreferencesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::post('properties/ai-search', [PropertiesController::class, 'naturalLanguageSearch']);
-Route::post('services/ai-search', [ServicesController::class, 'naturalLanguageSearch']);
-Route::get('places/nearby', [PlacesController::class, 'nearby']);
+Route::middleware(['auth:sanctum', 'ability:auth_token,admin_token', 'throttle:10,1'])->group(function () {
+    Route::post('properties/ai-search', [PropertiesController::class, 'naturalLanguageSearch']);
+    Route::post('services/ai-search', [ServicesController::class, 'naturalLanguageSearch']);
+    Route::get('places/nearby', [PlacesController::class, 'nearby']);
+    Route::post('advertisements/generate-description', [AdvertisementsController::class, 'generateDescription']);
+});
+Route::get('users/{user}/summary', [UserController::class, 'summary']);
+Route::get('advertisements/mine', [AdvertisementsController::class, 'mine']);
+Route::get('advertisements/{advertisement}/edit', [AdvertisementsController::class, 'edit']);
+Route::apiResource('advertisements', AdvertisementsController::class);
 Route::apiResource('users', UserController::class);
 Route::apiResource('admins', AdminsController::class);
 Route::apiResource('properties', PropertiesController::class);
 Route::apiResource('services', ServicesController::class);
-Route::apiResource('favorites', FavoritesController::class);
-Route::apiResource('cities', CitiesController::class);
-Route::apiResource('contacts', ContactsController::class);
-Route::apiResource('medias', MediasController::class);
-Route::apiResource('reports', ReportsController::class);
-Route::apiResource('reviews', ReviewsController::class);
-Route::apiResource('tags', TagsController::class);
-Route::apiResource('user-preferences', UserPreferencesController::class);
-Route::apiResource('advertisement-tags', AdvertisementTagsController::class);
-Route::middleware('auth:sanctum')->post('advertisements/generate-description', [AdvertisementsController::class, 'generateDescription']);
+Route::get('favorites', [FavoritesController::class, 'index']);
+Route::post('favorites', [FavoritesController::class, 'store']);
+Route::delete('favorites/{advertisement}', [FavoritesController::class, 'destroy']);
+Route::get('cities', [CitiesController::class, 'index']);
+Route::post('reports', [ReportsController::class, 'store'])->middleware('throttle:10,1');
+// As operações administrativas do ZIP não podem ser expostas a visitantes.
+Route::middleware(['auth:sanctum', 'ability:admin_token'])->group(function () {
+    Route::apiResource('cities', CitiesController::class)->except('index');
+    Route::apiResource('contacts', ContactsController::class);
+    Route::apiResource('medias', MediasController::class);
+    Route::apiResource('reports', ReportsController::class)->except('store');
+    Route::apiResource('reviews', ReviewsController::class);
+    Route::apiResource('tags', TagsController::class);
+    Route::apiResource('user-preferences', UserPreferencesController::class);
+    Route::apiResource('advertisement-tags', AdvertisementTagsController::class);
+});
 
 Route::post('users/login', [AuthController::class, 'login'])->name('login');
 Route::post('users/logout', [AuthController::class, 'logout']);

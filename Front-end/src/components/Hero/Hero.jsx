@@ -3,7 +3,7 @@ import { HERO_IMAGE_URL, PROPERTY_COUNT_LABEL } from '../../data/mock'
 import SearchCard from '../SearchCard/SearchCard'
 import styles from './Hero.module.css'
 
-export default function Hero() {
+export default function Hero({ onAuthRequired }) {
   return (
     <section
       className={styles.hero}
@@ -26,7 +26,7 @@ export default function Hero() {
           burocracia.
         </p>
 
-        <SearchCard />
+        <SearchCard onAuthRequired={onAuthRequired} />
       </div>
     </section>
   )

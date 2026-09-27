@@ -23,20 +23,35 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.15rem;
-  font-weight: 700;
   flex-shrink: 0;
+  transition: transform 0.25s ease, filter 0.25s ease;
 }
 
-.logoIcon {
-  width: 22px;
-  height: 22px;
-  color: var(--color-primary);
+/* A marca cresce de leve ao passar o mouse, indicando que é clicável. */
+.logo:hover {
+  transform: scale(1.03);
+  filter: brightness(1.08);
 }
 
-.logoHub {
-  color: var(--color-primary);
+.logo:active {
+  transform: scale(0.99);
+}
+
+/* A marca tem proporção 3,35:1. Em 38px de altura ela ocupa metade dos 76px do
+   cabeçalho e ~127px de largura: legível, sem disputar espaço com o menu.
+   A largura fica automática para a proporção nunca se deformar. */
+.logoImage {
+  height: 32px;
+  width: auto;
+  display: block;
+}
+
+/* No celular o cabeçalho divide a linha com o botão de menu, então a marca
+   entra menor; a partir do layout de mesa ela pode crescer. */
+@media (min-width: 900px) {
+  .logoImage {
+    height: 38px;
+  }
 }
 
 .nav {
@@ -49,36 +64,43 @@
 }
 
 .navLink {
+  position: relative;
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 500;
   color: var(--color-text-secondary);
-  transition: color 0.15s ease;
+  transition: color 0.2s ease;
+}
+
+/* Sublinhado que cresce do centro no hover, em vez de aparecer inteiro. */
+.navLink::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform: translateX(-50%);
+  transition: width 0.25s ease;
 }
 
 .navLink:hover {
   color: var(--color-text-primary);
 }
 
-.mapLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
+.navLink:hover::after {
+  width: 100%;
+}
+
+.navLinkActive {
   color: var(--color-primary);
-  background: rgba(245, 166, 35, 0.08);
+  font-weight: 600;
 }
 
-.mapLink:hover {
-  background: rgba(245, 166, 35, 0.16);
-  color: var(--color-primary-hover);
-}
-
-.mapIcon {
-  width: 16px;
-  height: 16px;
+.navLinkActive::after {
+  width: 100%;
 }
 
 .actions {
@@ -86,13 +108,6 @@
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
-}
-
-.greeting {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
 }
 
 .btnOutline {
@@ -103,27 +118,39 @@
   color: var(--color-text-primary);
   font-weight: 600;
   font-size: 0.9rem;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
 
 .btnOutline:hover {
   border-color: var(--color-primary);
-  background: rgba(245, 166, 35, 0.06);
+  background: rgba(245, 166, 35, 0.1);
+  transform: translateY(-2px);
 }
 
 .btnPrimary {
   padding: 10px 18px;
   border-radius: var(--radius-sm);
   border: none;
-  background: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary));
   color: var(--color-on-primary);
   font-weight: 700;
   font-size: 0.9rem;
-  transition: background 0.15s ease;
+  box-shadow: 0 6px 18px rgba(245, 166, 35, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .btnPrimary:hover {
-  background: var(--color-primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(245, 166, 35, 0.34);
+  filter: brightness(1.05);
+}
+
+.btnPrimary:active {
+  transform: translateY(0);
+}
+
+.btnOutline:active {
+  transform: translateY(0);
 }
 
 .menuToggle {
@@ -137,6 +164,13 @@
   background: transparent;
   color: var(--color-text-primary);
   flex-shrink: 0;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.menuToggle:hover {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.08);
+  transform: scale(1.05);
 }
 
 .mobilePanel {
@@ -179,5 +213,23 @@
 
   .menuToggle {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo,
+  .navLink,
+  .navLink::after,
+  .btnPrimary,
+  .btnOutline,
+  .menuToggle {
+    transition: none;
+  }
+
+  .logo:hover,
+  .btnPrimary:hover,
+  .btnOutline:hover,
+  .menuToggle:hover {
+    transform: none;
   }
 }

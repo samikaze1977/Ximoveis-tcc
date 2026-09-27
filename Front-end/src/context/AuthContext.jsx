@@ -9,7 +9,6 @@ function toSession(response) {
   return {
     user: response.user,
     accessToken: response.access_token,
-    adminToken: response.admin_token,
   }
 }
 
@@ -31,6 +30,21 @@ export function AuthProvider({ children }) {
   const userId = session?.user?.id
 
   /**
+   * Grava o usuário recebido da API na sessão em andamento. A sessão também
+   * mora no localStorage, então a escrita acompanha: sem ela, recarregar a
+   * página traria de volta o nome e a foto anteriores.
+   */
+  const applyUser = useCallback((user) => {
+    setSession((current) => {
+      if (!current) return current
+
+      const refreshed = { ...current, user }
+      writeSession(refreshed)
+      return refreshed
+    })
+  }, [])
+
+  /**
    * A sessão vem do localStorage, que ninguém revalida ao recarregar a página.
    * Sem esta conferência, um token revogado (logout em outra aba) ou expirado
    * continuaria exibindo o usuário como autenticado por tempo indeterminado.
@@ -48,15 +62,7 @@ export function AuthProvider({ children }) {
     authService
       .fetchUser(userId, token)
       .then((user) => {
-        if (!active) return
-
-        setSession((current) => {
-          if (!current) return current
-
-          const refreshed = { ...current, user }
-          writeSession(refreshed)
-          return refreshed
-        })
+        if (active) applyUser(user)
       })
       .catch((error) => {
         // Só o servidor recusando o token encerra a sessão. API fora do ar não
@@ -74,7 +80,7 @@ export function AuthProvider({ children }) {
     return () => {
       active = false
     }
-  }, [token, userId, endSession])
+  }, [token, userId, endSession, applyUser])
 
   const signIn = useCallback(
     async (credentials) => {
@@ -88,6 +94,18 @@ export function AuthProvider({ children }) {
       startSession(await authService.register(data))
     },
     [startSession],
+  )
+
+  /**
+   * Atualiza a conta em sessão com o que a API acabou de gravar. Recebe o
+   * usuário já devolvido pela resposta de quem salvou, em vez de buscá-lo de
+   * novo: a requisição a mais não traria nada que a primeira já não tivesse.
+   */
+  const updateUser = useCallback(
+    (user) => {
+      if (user) applyUser(user)
+    },
+    [applyUser],
   )
 
   const signOut = useCallback(async () => {
@@ -104,13 +122,18 @@ export function AuthProvider({ children }) {
     () => ({
       user: session?.user ?? null,
       accessToken: session?.accessToken ?? null,
-      isAdmin: Boolean(session?.adminToken),
+      // A condição de admin vem do próprio usuário, e não do token: admin e
+      // usuário comum recebem o token na mesma chave, distinguidos apenas pelo
+      // nome guardado no servidor. Vindo em `user`, ela sobrevive ao recarregar
+      // a página, quando a sessão é revalidada por GET /users/{id}.
+      isAdmin: Boolean(session?.user?.is_admin),
       isAuthenticated: Boolean(session?.accessToken),
       signIn,
       signUp,
       signOut,
+      updateUser,
     }),
-    [session, signIn, signUp, signOut],
+    [session, signIn, signUp, signOut, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

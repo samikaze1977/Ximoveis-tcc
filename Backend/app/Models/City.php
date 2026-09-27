@@ -2,19 +2,24 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class City extends Model
 {
-    protected $fillable = [
-        'name',
-        'state',
-        'acronym'
-    ];
+    use HasFactory;
+    protected $fillable = ['name', 'state', 'acronym'];
 
-    protected $casts =[
+    protected $casts = [
+        'id' => 'integer',
         'name' => 'string',
         'state' => 'string',
-        'acronym' => 'string'
+        'acronym' => 'string',
     ];
+
+    public function advertisements(): HasMany
+    {
+        return $this->hasMany(Advertisement::class);
+    }
 }

@@ -33,16 +33,21 @@ class AuthController extends Controller
         }
 
 
+        //the ability must be granted explicitly, otherwise createToken() defaults
+        //to ['*'] and every token satisfies the 'ability' middleware
         if(Admin::where('user_id', $user->id)->exists()){
-            $token = $user->createToken('admin_token')->plainTextToken;
+            $token = $user->createToken('admin_token', ['admin_token'])->plainTextToken;
         }else{
-            $token = $user->createToken('auth_token')->plainTextToken;
+            $token = $user->createToken('auth_token', ['auth_token'])->plainTextToken;
         }
 
+        //o cliente precisa do usuário aqui: sem ele não há id para consultar
+        ///users/{id} depois, e a sessão fica sem dono
         return response()->json([
             'message' => 'Usuário logado com sucesso',
             'access_token' => $token,
-            'token_type' => 'Bearer'
+            'token_type' => 'Bearer',
+            'user' => $user
         ], 200);
     }
 

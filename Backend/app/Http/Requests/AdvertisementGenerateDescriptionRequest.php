@@ -23,7 +23,7 @@ class AdvertisementGenerateDescriptionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['nullable', 'string', 'max:100'],
+            'title' => ['required', 'string', 'min:3', 'max:100'],
             'type' => ['nullable', 'string'],
             'status' => ['nullable', 'string'],
             'city' => ['nullable', 'string', 'max:100'],
@@ -33,13 +33,15 @@ class AdvertisementGenerateDescriptionRequest extends FormRequest
             'category' => ['nullable', 'string', 'max:60'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'area' => ['nullable', 'numeric', 'min:0'],
-            'rooms' => ['nullable', 'integer', 'min:1'],
-            'bathrooms' => ['nullable', 'integer', 'min:1'],
+            'rooms' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'bathrooms' => ['nullable', 'integer', 'min:0', 'max:50'],
             'parking' => ['nullable', 'integer', 'min:0'],
             'neighborhood' => ['nullable', 'string', 'max:80'],
             'address' => ['nullable', 'string', 'max:200'],
-            'amenities' => ['nullable', 'array'],
-            'features' => ['nullable', 'array'],
+            'amenities' => ['nullable', 'array', 'max:30'],
+            'amenities.*' => ['string', 'max:100'],
+            'features' => ['nullable', 'array', 'max:30'],
+            'features.*' => ['string', 'max:100'],
             'highlights' => ['nullable', 'string', 'max:200'],
             'price_type' => ['nullable', 'string'],
             'price_type_custom' => ['nullable', 'string', 'max:60'],

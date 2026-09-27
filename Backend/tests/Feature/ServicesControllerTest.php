@@ -67,7 +67,7 @@ class ServicesControllerTest extends TestCase
 
         Sanctum::actingAs($user, ['auth_token']);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Título antigo',
@@ -119,7 +119,7 @@ class ServicesControllerTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Limpeza residencial',
@@ -152,7 +152,7 @@ class ServicesControllerTest extends TestCase
             'acronym' => 'RJ',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Eletricista residencial',
@@ -171,6 +171,7 @@ class ServicesControllerTest extends TestCase
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
+                    'finishReason' => 'STOP',
                     'content' => [
                         'parts' => [[
                             'text' => json_encode([
@@ -188,6 +189,7 @@ class ServicesControllerTest extends TestCase
             ], 200),
         ]);
 
+        Sanctum::actingAs(User::factory()->create(), ['auth_token']);
         $response = $this->postJson('/api/services/ai-search', [
             'text' => 'Preciso de um eletricista por até R$ 200 por hora no Rio de Janeiro, com atendimento imediato.',
         ]);
@@ -216,7 +218,7 @@ class ServicesControllerTest extends TestCase
             'acronym' => 'RJ',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Eletricista residencial',
@@ -232,6 +234,7 @@ class ServicesControllerTest extends TestCase
             'price_type' => PriceType::PER_HOUR->value,
         ]);
 
+        Sanctum::actingAs(User::factory()->create(), ['auth_token']);
         $response = $this->postJson('/api/services/ai-search', [
             'text' => 'Preciso de um serviço de eletricista por até R$ 200 por hora no Rio de Janeiro.',
         ]);

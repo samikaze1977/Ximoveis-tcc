@@ -1,18 +1,48 @@
 import { useState } from 'react'
-import { SearchIcon, ChevronDownIcon } from '../icons/Icons'
-import { SEARCH_TABS, QUICK_FILTERS } from '../../data/mock'
+import { useNavigate } from 'react-router-dom'
+import { SearchIcon } from '../icons/Icons'
+import { SEARCH_TABS } from '../../data/mock'
+import { PROPERTY_TYPES } from '../../utils/adForm'
+import { EMPTY_FILTERS, ROOM_OPTIONS, paramsFromFilters, priceRangesFor } from '../../utils/adFilters'
 import AISearchBox from '../AISearchBox/AISearchBox'
 import styles from './SearchCard.module.css'
 
-export default function SearchCard() {
+/** A aba escolhida decide a vitrine de destino e a escala da faixa de preço. */
+const TAB_DESTINATION = { comprar: '/comprar', alugar: '/alugar' }
+const TAB_KIND = { comprar: 'sale', alugar: 'rent' }
+
+/**
+ * Busca da tela inicial. Ela não lista nada aqui: monta os filtros e leva para
+ * a vitrine correspondente, que é quem sabe buscar e paginar.
+ *
+ * Por isso os filtros viajam na URL — /comprar?q=pinheiros&rooms=3 — e não num
+ * estado compartilhado entre as duas telas.
+ */
+export default function SearchCard({ onAuthRequired }) {
   const [activeTabId, setActiveTabId] = useState(SEARCH_TABS[0].id)
-  const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const navigate = useNavigate()
 
   const activeTab = SEARCH_TABS.find((tab) => tab.id === activeTabId)
+  const kind = TAB_KIND[activeTabId]
+
+  function update(patch) {
+    setFilters((current) => ({ ...current, ...patch }))
+  }
+
+  function handleTabChange(tabId) {
+    // Venda e aluguel têm escalas de preço diferentes; guardar a faixa da aba
+    // anterior mandaria "até R$ 300 mil" para a vitrine de aluguel.
+    setActiveTabId(tabId)
+    update({ price: '' })
+  }
 
   function handleSearchSubmit(event) {
     event.preventDefault()
-    // TODO: integrar com API
+
+    const search = new URLSearchParams(paramsFromFilters(filters)).toString()
+
+    navigate(`${TAB_DESTINATION[activeTabId]}${search ? `?${search}` : ''}`)
   }
 
   return (
@@ -25,7 +55,7 @@ export default function SearchCard() {
             role="tab"
             aria-selected={tab.id === activeTabId}
             className={`${styles.tab} ${tab.id === activeTabId ? styles.tabActive : ''}`}
-            onClick={() => setActiveTabId(tab.id)}
+            onClick={() => handleTabChange(tab.id)}
           >
             {tab.label}
           </button>
@@ -38,11 +68,11 @@ export default function SearchCard() {
             <SearchIcon className={styles.searchIcon} />
             <span className="visually-hidden">Buscar por cidade, bairro ou endereço</span>
             <input
-              type="text"
+              type="search"
               className={styles.searchInput}
               placeholder={activeTab.placeholder}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              value={filters.q}
+              onChange={(event) => update({ q: event.target.value })}
             />
           </label>
           <button type="submit" className={styles.searchButton}>
@@ -50,22 +80,59 @@ export default function SearchCard() {
           </button>
         </form>
 
+        {/* As pílulas são <select> de verdade, e não botões com aparência de
+            menu: é o select que o teclado e o leitor de tela já sabem operar. */}
         <div className={styles.filters}>
-          {QUICK_FILTERS.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              className={styles.filterChip}
-              aria-haspopup="listbox"
-              // TODO: integrar com API (abrir opções reais do filtro)
+          <label className={styles.filterChip}>
+            <span className="visually-hidden">Tipo de imóvel</span>
+            <select
+              className={styles.filterSelect}
+              value={filters.property_type}
+              onChange={(event) => update({ property_type: event.target.value })}
             >
-              {filter}
-              <ChevronDownIcon className={styles.chevron} />
-            </button>
-          ))}
+              <option value="">Tipo de imóvel</option>
+              {PROPERTY_TYPES.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className={styles.filterChip}>
+            <span className="visually-hidden">Quartos</span>
+            <select
+              className={styles.filterSelect}
+              value={filters.rooms}
+              onChange={(event) => update({ rooms: event.target.value })}
+            >
+              <option value="">Quartos</option>
+              {ROOM_OPTIONS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className={styles.filterChip}>
+            <span className="visually-hidden">Faixa de preço</span>
+            <select
+              className={styles.filterSelect}
+              value={filters.price}
+              onChange={(event) => update({ price: event.target.value })}
+            >
+              <option value="">Faixa de preço</option>
+              {priceRangesFor(kind).map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        <AISearchBox />
+        <AISearchBox onAuthRequired={onAuthRequired} />
       </div>
     </div>
   )

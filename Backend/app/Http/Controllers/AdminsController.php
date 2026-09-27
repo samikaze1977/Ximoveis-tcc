@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use App\Http\Requests\AdminStoreRequest;
 use App\Http\Requests\AdminUpdateRequest;
 use App\Services\AdminService;
 
@@ -34,13 +35,13 @@ class AdminsController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(AdminStoreRequest $request)
     {
         AdminService::prepareAdmin($request->user_id)->save();
 
         return response()->json([
             'message' => 'Admin criado com sucesso'
-        ], 201);
+        ], 200);
     }
 
     /**
@@ -63,8 +64,15 @@ class AdminsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(string $id)
+    public function update(AdminUpdateRequest $request, string $id)
     {
+        $admin = Admin::findorfail($id);
+        $admin->user_id = $request->user_id;
+        $admin->granted_by = auth()->user()->id;
+        $admin->save();
+        return response()->json([
+            'message' => 'Admin atualizado com sucesso'
+        ], 200);
     }
 
     /**
@@ -73,14 +81,6 @@ class AdminsController extends Controller
     public function destroy(string $id)
     {
         $admin = Admin::findorfail($id);
-
-        if(!($admin->user_id === auth()->user()->id || auth()->user()->id === $admin->granted_by)){
-            return response()->json([
-                'message' => 'Acesso negado'
-            ], 403);
-            
-        }
-
         $admin->delete();
         return response()->json(['message' => 'Admin deletado com sucesso'], 200);
     }

@@ -17,7 +17,7 @@ class AdvertisementsControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_lists_all_advertisements_for_the_authenticated_user(): void
+    public function test_it_lists_only_active_advertisements_of_a_user(): void
     {
         $user = User::factory()->create();
         $city = City::create([
@@ -28,7 +28,7 @@ class AdvertisementsControllerTest extends TestCase
 
         Sanctum::actingAs($user, ['auth_token']);
 
-        Advertisement::create([
+        Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Anúncio 1',
@@ -37,7 +37,7 @@ class AdvertisementsControllerTest extends TestCase
             'type' => AdvertisementType::PROPERTY->value,
         ]);
 
-        Advertisement::create([
+        Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Anúncio 2',
@@ -51,12 +51,13 @@ class AdvertisementsControllerTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure([
                 'data' => [
-                    '*' => ['id', 'created_by', 'city_id', 'title', 'type']
+                    '*' => ['id', 'kind', 'title', 'type', 'location']
                 ]
             ])
-            ->assertJsonFragment(['created_by' => $user->id]);
+            ->assertJsonPath('data.0.title', 'Anúncio 1');
 
-        $this->assertCount(2, $response->json('data'));
+        //a rota é pública: o anúncio pendente não pode aparecer
+        $this->assertCount(1, $response->json('data'));
     }
 
     public function test_it_lists_only_property_advertisements_for_the_user(): void
@@ -70,7 +71,7 @@ class AdvertisementsControllerTest extends TestCase
 
         Sanctum::actingAs($user, ['auth_token']);
 
-        Advertisement::create([
+        Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Imóvel 1',
@@ -79,7 +80,7 @@ class AdvertisementsControllerTest extends TestCase
             'type' => AdvertisementType::PROPERTY->value,
         ]);
 
-        Advertisement::create([
+        Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Serviço 1',
@@ -107,7 +108,7 @@ class AdvertisementsControllerTest extends TestCase
 
         Sanctum::actingAs($user, ['auth_token']);
 
-        Advertisement::create([
+        Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Imóvel 2',
@@ -116,7 +117,7 @@ class AdvertisementsControllerTest extends TestCase
             'type' => AdvertisementType::PROPERTY->value,
         ]);
 
-        Advertisement::create([
+        Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Serviço 2',
@@ -140,6 +141,7 @@ class AdvertisementsControllerTest extends TestCase
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
+                    'finishReason' => 'STOP',
                     'content' => [
                         'parts' => [[
                             'text' => 'Apartamento em Belo Horizonte com 3 quartos, 2 banheiros e área de 92 m². Excelente para morar com conforto e praticidade, com localização privilegiada e acabamento moderno.',

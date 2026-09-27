@@ -18,7 +18,7 @@ class PropertiesController extends Controller
 {
 
     public function __construct(){
-        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show', 'naturalLanguageSearch']);
+        $this->middleware(['auth:sanctum', 'ability:auth_token,admin_token'])->except(['index', 'show']);
     }
 
 
@@ -38,9 +38,9 @@ class PropertiesController extends Controller
     )
     {
         try {
-            return response()->json($searchService->search($request->validated('text')), 200);
+            return response()->json(\App\Services\AiSearchResult::withCards($searchService->search($request->validated('text'))), 200);
         } catch (RuntimeException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 503);
+            return response()->json(['message' => $exception->getMessage(), 'error' => 'ai_unavailable'], 503);
         }
     }
 
@@ -74,7 +74,7 @@ class PropertiesController extends Controller
      */
     public function show(string $id)
     {
-        $property = Property::findorfail($id);
+        $property = Property::whereHas('advertisement', fn ($ad) => $ad->where('status', \App\Enum\AdvertisementStatus::ACTIVE))->findOrFail($id)->makeHidden(['coordinates', 'address', 'postal_code']);
         return response()->json($property, 200);
     }
 
@@ -98,11 +98,18 @@ class PropertiesController extends Controller
         }
 
         $property = Property::findorfail($id);
-        $advertisement = Advertisement::findorfail($request->advertisement_id);
+        $advertisement = Advertisement::findOrFail($property->advertisement_id);
 
         DB::transaction(function() use ($request, $property, $advertisement) {
-            $property->update($request->validated());
-            $advertisement->update($request->validated());
+            $data = $request->validated();
+            $property->update($data);
+
+            //status é $guarded no modelo: a atualização em massa o ignoraria em silêncio
+            $advertisement->fill(array_intersect_key($data, array_flip(['title', 'description', 'city_id'])));
+            if (isset($data['status'])) {
+                $advertisement->status = \App\Enum\AdvertisementStatus::from($data['status']);
+            }
+            $advertisement->save();
         });
 
         return response()->json([

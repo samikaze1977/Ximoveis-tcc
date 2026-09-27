@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import ModalOverlay from '../Modal/ModalOverlay'
-import { ShieldIcon, MailIcon } from '../icons/Icons'
+import { ShieldIcon } from '../icons/Icons'
+import { useAuth } from '../../context/AuthContext'
+import { createReport } from '../../services/reportService'
+import { ApiError } from '../../services/api'
 import styles from './ReportDialog.module.css'
 
+/** Os valores são os códigos aceitos pela API (ReportsController::REASONS). */
 const REPORT_REASONS = [
   { value: 'fake', label: 'Anúncio falso ou enganoso' },
   { value: 'duplicated', label: 'Anúncio duplicado' },
@@ -13,17 +17,71 @@ const REPORT_REASONS = [
   { value: 'other', label: 'Outro motivo' },
 ]
 
+const MIN_DETAILS_LENGTH = 10
+const MAX_DETAILS_LENGTH = 1000
+
+function validate({ reason, details }) {
+  const errors = {}
+
+  if (!reason) errors.reason = 'Selecione o motivo da denúncia.'
+  if (details.trim().length < MIN_DETAILS_LENGTH) {
+    errors.details = 'Conte um pouco mais: pelo menos 10 caracteres.'
+  }
+
+  return errors
+}
+
+/**
+ * Denúncia de anúncio. Antes a tela dizia "Denúncia Realizada!" sem enviar
+ * nada; agora o sucesso só aparece depois que a API confirma a gravação.
+ *
+ * O e-mail deixou de ser pedido: denunciar exige conta, e quem denuncia sai do
+ * token. Um campo de e-mail solto sugeria um canal de resposta que não existe.
+ */
 export default function ReportDialog({ property, onClose }) {
+  const { accessToken } = useAuth()
   const [reason, setReason] = useState('')
-  const [description, setDescription] = useState('')
-  const [email, setEmail] = useState('')
+  const [details, setDetails] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
-    // TODO: integrar com API — enviar denúncia (ad: property.id, reason, description, reporterEmail: email)
-    setIsSubmitted(true)
+    const errors = validate({ reason, details })
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
+      setFormError('')
+      return
+    }
+
+    setIsSubmitting(true)
+    setFieldErrors({})
+    setFormError('')
+
+    try {
+      await createReport(
+        { advertisementId: property.id, reason, details: details.trim() },
+        accessToken,
+      )
+      setIsSubmitted(true)
+    } catch (caught) {
+      if (caught instanceof ApiError) {
+        setFieldErrors(caught.fieldErrors)
+
+        // Motivo e descrição têm lugar no formulário; o resto — anúncio fora do
+        // ar, denúncia já aberta, o próprio anúncio — só cabe no aviso geral.
+        const inline = caught.fieldErrors.reason || caught.fieldErrors.details
+        setFormError(inline ? '' : caught.message)
+      } else {
+        setFormError('Não foi possível enviar a denúncia. Tente novamente.')
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   if (isSubmitted) {
@@ -42,9 +100,12 @@ export default function ReportDialog({ property, onClose }) {
             </svg>
           </div>
           <h3 id="report-success-title" className={styles.successTitle}>
-            Denúncia Realizada!
+            Denúncia enviada
           </h3>
-          <p className={styles.successText}>Sua denúncia foi enviada com sucesso. Aguarde o retorno por e-mail.</p>
+          <p className={styles.successText}>
+            Nossa equipe vai analisar o anúncio. O anunciante não é informado de quem fez a
+            denúncia.
+          </p>
           <button type="button" className={styles.okButton} onClick={onClose}>
             OK
           </button>
@@ -73,10 +134,14 @@ export default function ReportDialog({ property, onClose }) {
             </label>
             <select
               id="report-reason"
-              className={styles.select}
+              className={`${styles.select} ${fieldErrors.reason ? styles.invalid : ''}`}
               value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              required
+              onChange={(event) => {
+                setReason(event.target.value)
+                setFieldErrors((current) => ({ ...current, reason: undefined }))
+              }}
+              aria-invalid={Boolean(fieldErrors.reason)}
+              aria-describedby={fieldErrors.reason ? 'report-reason-error' : undefined}
             >
               <option value="">Selecione o motivo</option>
               {REPORT_REASONS.map((option) => (
@@ -85,6 +150,11 @@ export default function ReportDialog({ property, onClose }) {
                 </option>
               ))}
             </select>
+            {fieldErrors.reason && (
+              <span id="report-reason-error" className={styles.fieldError} role="alert">
+                {fieldErrors.reason}
+              </span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -93,51 +163,48 @@ export default function ReportDialog({ property, onClose }) {
             </label>
             <textarea
               id="report-description"
-              className={styles.textarea}
+              className={`${styles.textarea} ${fieldErrors.details ? styles.invalid : ''}`}
               rows={4}
+              maxLength={MAX_DETAILS_LENGTH}
               placeholder="Descreva o problema encontrado no anúncio..."
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              required
+              value={details}
+              onChange={(event) => {
+                setDetails(event.target.value)
+                setFieldErrors((current) => ({ ...current, details: undefined }))
+              }}
+              aria-invalid={Boolean(fieldErrors.details)}
+              aria-describedby={fieldErrors.details ? 'report-description-error' : undefined}
             />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="report-email">
-              Seu E-mail<span className={styles.required}>*</span>
-            </label>
-            <div className={styles.inputWrap}>
-              <MailIcon className={styles.inputIcon} />
-              <input
-                id="report-email"
-                type="email"
-                className={styles.input}
-                placeholder="seu@email.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-            </div>
-            <p className={styles.hint}>Enviaremos atualizações sobre sua denúncia para este e-mail</p>
+            {fieldErrors.details && (
+              <span id="report-description-error" className={styles.fieldError} role="alert">
+                {fieldErrors.details}
+              </span>
+            )}
           </div>
 
           <div className={styles.infoBox}>
             <ShieldIcon className={styles.infoIcon} />
             <div>
-              <p className={styles.infoTitle}>Suas informações estão seguras</p>
+              <p className={styles.infoTitle}>Sua identidade fica protegida</p>
               <p className={styles.infoText}>
-                Todas as denúncias são anônimas e tratadas com confidencialidade. Analisaremos sua denúncia e
-                tomaremos as medidas necessárias.
+                O anunciante não fica sabendo quem denunciou. Analisaremos o anúncio e tomaremos
+                as medidas necessárias.
               </p>
             </div>
           </div>
+
+          {formError && (
+            <p className={styles.formError} role="alert">
+              {formError}
+            </p>
+          )}
 
           <div className={styles.actions}>
             <button type="button" className={styles.cancelButton} onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className={styles.submitButton}>
-              Enviar Denúncia
+            <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
+              {isSubmitting ? 'Enviando...' : 'Enviar Denúncia'}
             </button>
           </div>
         </form>

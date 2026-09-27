@@ -15,7 +15,7 @@ class UserControllerUpdateTest extends TestCase
     use RefreshDatabase;
     use WithFaker;
 
-    public function test_it_updates_the_user_and_sends_email_verification_notification(): void
+    public function test_it_rejects_a_cpf_change_without_changing_the_profile(): void
     {
         $user = User::factory()->create([
             'name' => 'Nome antigo',
@@ -36,15 +36,14 @@ class UserControllerUpdateTest extends TestCase
             'cpf' => '98765432100',
         ]);
 
-        $response->assertOk()
-            ->assertJsonPath('message', 'Usuário atualizado com sucesso');
+        $response->assertUnprocessable()->assertJsonValidationErrors('cpf');
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
-            'name' => 'Nome atualizado',
-            'cpf' => '98765432100',
+            'name' => 'Nome antigo',
+            'cpf' => '12345678901',
         ]);
 
-        NotificationFacade::assertSentTo($user, \Illuminate\Auth\Notifications\VerifyEmail::class);
+        NotificationFacade::assertNothingSent();
     }
 }

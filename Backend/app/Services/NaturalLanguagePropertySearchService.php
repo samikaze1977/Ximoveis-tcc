@@ -14,59 +14,58 @@ class NaturalLanguagePropertySearchService
 {
     public function search(string $text): array
     {
-        $interpretation = $this->interpret($text);
-        $properties = PropertyService::search($interpretation['filters']);
-
-        if (!empty($interpretation['nearby_place'])) {
-            $properties = $this->filterByNearbyPlace($properties, $interpretation['nearby_place']);
+        $key = 'ai:PropertySearchRequest:' . auth()->id() . ':' . hash('sha256', $text);
+        $interpretation = \Illuminate\Support\Facades\Cache::remember($key, 300, fn () => $this->interpret($text));
+        $warnings = $interpretation['unsupported_criteria'];
+        if (!empty($interpretation['nearby_place']) && config('services.mapbox.nearby_enabled')) {
+            $query = PropertyService::search($interpretation['filters'], false);
+            if ($query->count() > 20) {
+                throw new RuntimeException('Para pesquisar proximidade, refine a cidade, o bairro ou o preço até obter no máximo 20 imóveis.');
+            }
+            $candidates = $query->get();
+            $matches = $candidates->filter(function ($property) use ($interpretation) {
+                $coordinates = $property->coordinates;
+                if (!is_array($coordinates) || count($coordinates) < 2) {
+                    return false;
+                }
+                $nearby = $interpretation['nearby_place'];
+                $places = app(MapboxPlacesService::class)->searchNearby((float) $coordinates[0], (float) $coordinates[1], $nearby['keyword'], $nearby['radius'], $nearby['type']);
+                return !empty($places['results']);
+            });
+            if ($candidates->contains(fn ($property) => !is_array($property->coordinates))) {
+                $warnings[] = 'Imóveis sem coordenadas cadastradas não entram no filtro de proximidade.';
+            }
+            $page = max(1, (int) request('page', 1));
+            $properties = new \Illuminate\Pagination\LengthAwarePaginator($matches->forPage($page, 20)->values(), $matches->count(), 20, $page);
+        } else {
+            $properties = PropertyService::search($interpretation['filters']);
+            if (!empty($interpretation['nearby_place'])) {
+                $warnings[] = 'O critério de proximidade não foi aplicado. Os resultados consideram apenas os demais filtros.';
+            }
         }
+        $properties->through(fn ($property) => $property->makeHidden(['coordinates', 'address', 'postal_code']));
 
         return [
             'query' => $text,
             'filters' => $interpretation['filters'],
             'nearby_place' => $interpretation['nearby_place'] ?? null,
-            'unsupported_criteria' => $interpretation['unsupported_criteria'],
+            'unsupported_criteria' => $warnings,
             ...$properties->toArray(),
         ];
     }
 
     private function interpret(string $text): array
     {
-        $apiKey = config('services.google_gemini.key');
-
-        if (empty($apiKey)) {
-            throw new RuntimeException('A integração com o Gemini não está configurada. Defina GOOGLE_GEMINI_API_KEY no arquivo .env.');
-        }
-
-        try {
-            $response = Http::timeout(config('services.google_gemini.timeout', 30))
-                ->retry(3, 1000)
-                ->acceptJson()
-                ->post($this->endpoint($apiKey), [
-                    'contents' => [
-                        [
-                            'role' => 'user',
-                            'parts' => [['text' => $this->prompt($text)]],
-                        ],
-                    ],
-                    'generationConfig' => [
-                        'temperature' => 0,
-                        'responseMimeType' => 'application/json',
-                    ],
-                ])
-                ->throw();
-        } catch (RequestException $exception) {
-            throw new RuntimeException('Não foi possível interpretar a busca com o Gemini.', 0, $exception);
-        }
-
-        $content = $response->json('candidates.0.content.parts.0.text');
+        $content = app(GeminiClient::class)->generate($this->prompt($text), true);
         $decoded = json_decode($this->cleanJson((string) $content), true);
 
-        if (!is_array($decoded)) {
+        if (!is_array($decoded) || !is_array($decoded['filters'] ?? null) || !is_array($decoded['unsupported_criteria'] ?? [])) {
             throw new RuntimeException('O Gemini retornou uma resposta inválida para a busca.');
         }
 
-        return $this->normalize($decoded);
+        $result = $this->normalize($decoded);
+        $result['filters'] = AiSearchResult::validateFilters($result['filters'], (new \App\Http\Requests\PropertySearchRequest())->rules());
+        return $result;
     }
 
     private function endpoint(string $apiKey): string
@@ -142,12 +141,18 @@ class NaturalLanguagePropertySearchService
         ));
 
         $nearbyPlace = $data['nearby_place'] ?? null;
+        if ($nearbyPlace !== null && !is_array($nearbyPlace)) {
+            throw new RuntimeException('Não foi possível interpretar a proximidade. Reformule a busca.');
+        }
 
         if (is_array($nearbyPlace)) {
+            if (!is_string($nearbyPlace['keyword'] ?? '') || !is_string($nearbyPlace['type'] ?? '') || !is_numeric($nearbyPlace['radius'] ?? 1000)) {
+                throw new RuntimeException('Não foi possível interpretar a proximidade. Reformule a busca.');
+            }
             $nearbyPlace = [
                 'keyword' => (string) ($nearbyPlace['keyword'] ?? ''),
                 'type' => (string) ($nearbyPlace['type'] ?? ''),
-                'radius' => (int) ($nearbyPlace['radius'] ?? 1000),
+                'radius' => min(50000, max(1, (int) ($nearbyPlace['radius'] ?? 1000))),
             ];
 
             if ($nearbyPlace['keyword'] === '') {

@@ -1,0 +1,77 @@
+.page {
+  /* O cabeçalho é fixo; sem o respiro o título nasce embaixo dele. */
+  padding: calc(var(--header-height) + 48px) 0 72px;
+}
+
+.header {
+  max-width: 860px;
+  margin: 0 auto 28px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--color-primary);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.state {
+  margin: 48px 0;
+  text-align: center;
+  font-size: 0.98rem;
+  color: var(--color-text-secondary);
+}
+
+.stateError {
+  color: var(--color-error);
+}
+
+/* Aviso sobre o modelo 3D já publicado, abaixo da área de envio. */
+.currentModel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 8px);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.currentModelText {
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+}
+
+.currentModelAction {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

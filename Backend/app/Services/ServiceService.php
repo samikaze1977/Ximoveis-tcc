@@ -13,12 +13,13 @@ class ServiceService
 {
     public static function prepareAdvertisement(ServiceStoreRequest|ServiceUpdateRequest $request): Advertisement
     {
-        $advertisement = $request->validated();
-
-        $advertisement['created_by'] = auth()->user()->id;
-        $advertisement['type'] = AdvertisementType::SERVICE->value;
-
-        return Advertisement::create($advertisement);
+        $advertisement = new Advertisement();
+        $advertisement->fill($request->safe()->only(['title', 'description', 'city_id']));
+        $advertisement->created_by = auth()->id();
+        $advertisement->type = AdvertisementType::SERVICE;
+        $advertisement->status = \App\Enum\AdvertisementStatus::ACTIVE;
+        $advertisement->save();
+        return $advertisement;
     }
 
     public static function prepareService(ServiceStoreRequest|ServiceUpdateRequest $request, int $advertisementId): Service
@@ -46,6 +47,7 @@ class ServiceService
     public static function search(array $filters)
     {
         return Service::query()
+            ->whereHas('advertisement', fn ($ad) => $ad->where('status', \App\Enum\AdvertisementStatus::ACTIVE))
             ->when(isset($filters['min_price']), function (Builder $query) use ($filters) {
                 $query->where('price', '>=', $filters['min_price']);
             })
@@ -84,7 +86,7 @@ class ServiceService
                         });
                 });
             })
-            ->paginate(30)
+            ->orderByDesc('id')->paginate(20)
             ->withQueryString();
     }
 

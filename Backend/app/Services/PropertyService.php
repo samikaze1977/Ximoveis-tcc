@@ -23,15 +23,13 @@ class PropertyService
 
     public static function prepareAdvertisement(PropertyStoreRequest $request)
     {
-        $advertisementData = $request->validated();
-
-        return Advertisement::create(array_merge(
-            $advertisementData,
-            [
-                'created_by' => auth()->user()->id,
-                'type' => AdvertisementType::PROPERTY->value,
-            ]
-        ));
+        $advertisement = new Advertisement();
+        $advertisement->fill($request->safe()->only(['title', 'description', 'city_id']));
+        $advertisement->created_by = auth()->id();
+        $advertisement->type = AdvertisementType::PROPERTY;
+        $advertisement->status = \App\Enum\AdvertisementStatus::ACTIVE;
+        $advertisement->save();
+        return $advertisement;
     }
 
     public static function VerifyOwner(string $id)
@@ -41,9 +39,10 @@ class PropertyService
         return auth()->user()->id === $advertisement->created_by;
     }
 
-    public static function search(array $filters)
+    public static function search(array $filters, bool $paginate = true)
     {
-        return Property::query()
+        $query = Property::query()
+            ->whereHas('advertisement', fn ($ad) => $ad->where('status', \App\Enum\AdvertisementStatus::ACTIVE))
             ->when(isset($filters['min_price']), function (Builder $query) use ($filters) {
                 $query->where('price', '>=', $filters['min_price']);
             })
@@ -129,8 +128,10 @@ class PropertyService
                     $query->whereJsonContains('amenities', $amenity);
                 }
             })
-            ->paginate(20)
-            ->withQueryString();
+            ->orderByDesc('id');
+        if (! $paginate) return $query;
+        return $query->paginate(20)->withQueryString()
+            ->through(fn ($property) => $property->makeHidden(['coordinates', 'address', 'postal_code']));
     }
 
     private static function whereAdvertisementField(Builder $query, string $field, mixed $value): void
@@ -185,8 +186,14 @@ class PropertyService
     }
 
     public static function getCoordinates(string $address){
-        $url = 'https://api.mapbox.com/search/geocode/v6/forward?q='.$address.'&limit=1&access_token='.env('COORDINATES_API_TOKEN');
-        $response = http::timeout(60)->get($url);
+        if (! config('services.mapbox.access_token')) return null;
+        try {
+            $response = http::connectTimeout(5)->timeout(10)->get('https://api.mapbox.com/search/geocode/v6/forward', [
+                'q' => $address, 'limit' => 1, 'access_token' => config('services.mapbox.access_token'),
+            ]);
+        } catch (\Illuminate\Http\Client\ConnectionException $exception) {
+            return null;
+        }
 
         if($response->failed() || empty($response['features'])){
             return null;

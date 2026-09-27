@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import {
   TruckIcon,
   WrenchIcon,
@@ -7,7 +8,7 @@ import {
   LeafIcon,
   ArrowRightIcon,
 } from '../icons/Icons'
-import { SERVICE_CATEGORIES } from '../../data/properties'
+import { SERVICE_CATEGORIES } from '../../data/serviceCategories'
 import styles from './ServicesSection.module.css'
 
 const ICONS_BY_KEY = {
@@ -17,6 +18,11 @@ const ICONS_BY_KEY = {
   sofa: SofaIcon,
   paintRoller: PaintRollerIcon,
   leaf: LeafIcon,
+}
+
+/** Cada categoria leva à vitrine de serviços já filtrada por ela. */
+function categoryLink(label) {
+  return `/servicos?${new URLSearchParams({ category: label })}`
 }
 
 export default function ServicesSection() {
@@ -32,21 +38,21 @@ export default function ServicesSection() {
           {SERVICE_CATEGORIES.map((service) => {
             const Icon = ICONS_BY_KEY[service.icon]
             return (
-              <a key={service.id} href="#" className={styles.card}>
+              <Link key={service.id} to={categoryLink(service.label)} className={styles.card}>
                 <span className={styles.iconBadge}>
                   <Icon className={styles.icon} />
                 </span>
                 {service.label}
-              </a>
+              </Link>
             )
           })}
         </div>
 
         <div className={styles.footer}>
-          <a className={styles.viewAllButton} href="#">
+          <Link className={styles.viewAllButton} to="/servicos">
             Ver todos os serviços
             <ArrowRightIcon className={styles.arrowIcon} />
-          </a>
+          </Link>
         </div>
       </div>
     </section>

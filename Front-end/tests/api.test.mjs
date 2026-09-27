@@ -146,7 +146,73 @@ test('500 em HTML cai na mensagem genérica', async () => {
 
   await assert.rejects(() => apiRequest('/users'), (error) => {
     assert.equal(error.status, 500)
-    assert.match(error.message, /erro inesperado/)
+    assert.match(error.message, /O servidor falhou/)
+    return true
+  })
+})
+
+test('500 em JSON não vaza a mensagem interna do Laravel', async () => {
+  // Com APP_DEBUG desligado o Laravel responde {"message":"Server Error"};
+  // com ele ligado, o texto da exceção. Nenhum dos dois serve ao usuário.
+  stubFetch(() => jsonRes({ message: 'Server Error' }, 500))
+
+  await assert.rejects(() => apiRequest('/users/login', { method: 'POST', body: {} }), (error) => {
+    assert.equal(error.status, 500)
+    assert.match(error.message, /O servidor falhou/)
+    assert.doesNotMatch(error.message, /Server Error/)
+    return true
+  })
+})
+
+test('503 também usa a mensagem de falha do servidor', async () => {
+  // É o que o Laravel responde em modo de manutenção (artisan down).
+  stubFetch(() => jsonRes({ message: 'Service Unavailable' }, 503))
+
+  await assert.rejects(() => apiRequest('/users'), (error) => {
+    assert.equal(error.status, 503)
+    assert.match(error.message, /O servidor falhou/)
+    assert.equal(error.code, null)
+    return true
+  })
+})
+
+test('5xx marcado com `error` exibe a mensagem escrita pela API', async () => {
+  // O cadastro responde assim quando a API de CPF está inacessível: a mensagem
+  // foi escrita para o usuário, ao contrário do texto interno de um 5xx qualquer.
+  stubFetch(() =>
+    jsonRes(
+      {
+        message: 'Não foi possível validar o CPF no momento. Tente novamente em instantes.',
+        error: 'cpf_api_unavailable',
+      },
+      503,
+    ),
+  )
+
+  await assert.rejects(() => apiRequest('/users', { method: 'POST', body: {} }), (error) => {
+    assert.equal(error.status, 503)
+    assert.equal(error.code, 'cpf_api_unavailable')
+    assert.match(error.message, /Não foi possível validar o CPF/)
+    assert.doesNotMatch(error.message, /O servidor falhou/)
+    return true
+  })
+})
+
+test('5xx marcado mas sem mensagem cai na genérica', async () => {
+  stubFetch(() => jsonRes({ error: 'algum_codigo' }, 500))
+
+  await assert.rejects(() => apiRequest('/users'), (error) => {
+    assert.match(error.message, /O servidor falhou/)
+    return true
+  })
+})
+
+test('o código da API fica acessível em erros 4xx', async () => {
+  stubFetch(() => jsonRes({ message: 'Acesso negado', error: 'forbidden' }, 403))
+
+  await assert.rejects(() => apiRequest('/users'), (error) => {
+    assert.equal(error.code, 'forbidden')
+    assert.equal(error.message, 'Acesso negado')
     return true
   })
 })

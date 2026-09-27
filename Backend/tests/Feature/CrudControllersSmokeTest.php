@@ -28,6 +28,13 @@ class CrudControllersSmokeTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $admin = User::factory()->create();
+        $this->withHeader('Authorization', 'Bearer '.$admin->createToken('admin_token', ['admin_token'])->plainTextToken);
+    }
+
     public function test_cities_crud_flow(): void
     {
         $create = $this->postJson('/api/cities', [
@@ -69,7 +76,7 @@ class CrudControllersSmokeTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Anúncio de contato',
@@ -118,7 +125,7 @@ class CrudControllersSmokeTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Anúncio de mídia',
@@ -166,7 +173,7 @@ class CrudControllersSmokeTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Anúncio de relatório',
@@ -178,26 +185,27 @@ class CrudControllersSmokeTest extends TestCase
         $create = $this->postJson('/api/reports', [
             'user_id' => $user->id,
             'advertisement_id' => $advertisement->id,
-            'reason' => 'Conteúdo impróprio',
+            'reason' => 'inappropriate',
+            'details' => 'Conteúdo inadequado para publicação.',
             'status' => ReportStatus::Pending->value,
         ]);
 
         $create->assertStatus(201)
-            ->assertJsonPath('reason', 'Conteúdo impróprio');
+            ;
 
-        $report = Report::where('reason', 'Conteúdo impróprio')->first();
-        $this->assertDatabaseHas('reports', ['id' => $report->id, 'reason' => 'Conteúdo impróprio']);
+        $report = Report::where('reason', 'inappropriate')->first();
+        $this->assertDatabaseHas('reports', ['id' => $report->id, 'reason' => 'inappropriate']);
 
         $list = $this->getJson('/api/reports');
         $list->assertStatus(200);
 
         $show = $this->getJson('/api/reports/' . $report->id);
         $show->assertStatus(200)
-            ->assertJsonPath('reason', 'Conteúdo impróprio');
+            ->assertJsonPath('reason', 'inappropriate');
 
-        $update = $this->putJson('/api/reports/' . $report->id, ['reason' => 'Conteúdo revisado']);
+        $update = $this->putJson('/api/reports/' . $report->id, ['status' => ReportStatus::CLOSED->value]);
         $update->assertStatus(200)
-            ->assertJsonPath('reason', 'Conteúdo revisado');
+            ->assertJsonPath('status', ReportStatus::CLOSED->value);
 
         $delete = $this->deleteJson('/api/reports/' . $report->id);
         $delete->assertStatus(200);
@@ -214,7 +222,7 @@ class CrudControllersSmokeTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Anúncio de avaliação',
@@ -342,7 +350,7 @@ class CrudControllersSmokeTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Anúncio de tag',

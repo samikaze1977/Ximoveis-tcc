@@ -117,9 +117,6 @@ export default function LoginModal({ onClose, onSwitchToRegister }) {
           </button>
         </form>
 
-        <a className={styles.forgotLink} href="#">
-          Esqueceu a senha?
-        </a>
 
         <hr className={styles.divider} />
 

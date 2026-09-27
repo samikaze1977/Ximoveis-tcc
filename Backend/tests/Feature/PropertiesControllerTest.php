@@ -87,7 +87,7 @@ class PropertiesControllerTest extends TestCase
 
         Sanctum::actingAs($user, ['auth_token']);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => $user->id,
             'city_id' => $city->id,
             'title' => 'Título antigo',
@@ -154,7 +154,7 @@ class PropertiesControllerTest extends TestCase
             'acronym' => 'MG',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Imóvel compatível',
@@ -175,7 +175,7 @@ class PropertiesControllerTest extends TestCase
             'ambient_type' => AmbientType::WHOLE->value,
         ]);
 
-        $otherAdvertisement = Advertisement::create([
+        $otherAdvertisement = Advertisement::forceCreate([
             'created_by' => $advertisement->created_by,
             'city_id' => $city->id,
             'title' => 'Imóvel incompatível',
@@ -211,7 +211,7 @@ class PropertiesControllerTest extends TestCase
             'acronym' => 'PR',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Casa compatível',
@@ -251,7 +251,7 @@ class PropertiesControllerTest extends TestCase
             'acronym' => 'MG',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Apartamento perto de escola',
@@ -275,6 +275,7 @@ class PropertiesControllerTest extends TestCase
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
+                    'finishReason' => 'STOP',
                     'content' => [
                         'parts' => [[
                             'text' => json_encode([
@@ -291,6 +292,7 @@ class PropertiesControllerTest extends TestCase
             ], 200),
         ]);
 
+        Sanctum::actingAs(User::factory()->create(), ['auth_token']);
         $response = $this->postJson('/api/properties/ai-search', [
             'text' => 'Quero um imóvel perto de uma escola, com 3 quartos e preço máximo de R$ 500.000,00.',
         ]);
@@ -308,6 +310,7 @@ class PropertiesControllerTest extends TestCase
     {
         config()->set('services.google_gemini.key', 'test-gemini-key');
         config()->set('services.mapbox.access_token', 'test-mapbox-token');
+        config()->set('services.mapbox.nearby_enabled', true);
 
         $city = City::create([
             'name' => 'Belo Horizonte',
@@ -315,7 +318,7 @@ class PropertiesControllerTest extends TestCase
             'acronym' => 'MG',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Apartamento perto de escola',
@@ -337,7 +340,7 @@ class PropertiesControllerTest extends TestCase
             'coordinates' => [-19.9167, -43.9345],
         ]);
 
-        $otherAdvertisement = Advertisement::create([
+        $otherAdvertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Apartamento sem escola próxima',
@@ -362,6 +365,7 @@ class PropertiesControllerTest extends TestCase
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
+                    'finishReason' => 'STOP',
                     'content' => [
                         'parts' => [[
                             'text' => json_encode([
@@ -380,7 +384,7 @@ class PropertiesControllerTest extends TestCase
                     ],
                 ]],
             ], 200),
-            'https://api.mapbox.com/search/searchbox/v1/nearby*' => Http::response([
+            'https://api.mapbox.com/search/searchbox/v1/forward*' => Http::response([
                 'features' => [
                     [
                         'properties' => [
@@ -395,6 +399,7 @@ class PropertiesControllerTest extends TestCase
             ], 200),
         ]);
 
+        Sanctum::actingAs(User::factory()->create(), ['auth_token']);
         $response = $this->postJson('/api/properties/ai-search', [
             'text' => 'Quero um imóvel em Belo Horizonte com preço máximo de R$ 500.000,00 perto de uma escola.',
         ]);
@@ -404,7 +409,7 @@ class PropertiesControllerTest extends TestCase
             ->assertJsonPath('nearby_place.type', 'school')
             ->assertJsonPath('data.0.id', $matchingProperty->id);
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.mapbox.com/search/searchbox/v1/nearby'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.mapbox.com/search/searchbox/v1/forward'));
     }
 
     public function test_it_searches_properties_using_real_gemini_api(): void
@@ -421,7 +426,7 @@ class PropertiesControllerTest extends TestCase
             'acronym' => 'MG',
         ]);
 
-        $advertisement = Advertisement::create([
+        $advertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Apartamento para venda',
@@ -443,6 +448,7 @@ class PropertiesControllerTest extends TestCase
             'ambient_type' => AmbientType::WHOLE->value,
         ]);
 
+        Sanctum::actingAs(User::factory()->create(), ['auth_token']);
         $response = $this->postJson('/api/properties/ai-search', [
             'text' => 'Busco apartamento à venda em Belo Horizonte, com 3 quartos e preço máximo de R$ 500.000.',
         ]);
@@ -464,6 +470,8 @@ class PropertiesControllerTest extends TestCase
     }
 
     public function test_geocoding_api(){
+        config()->set('services.mapbox.access_token', 'test-mapbox-token');
+        Http::fake(['https://api.mapbox.com/search/geocode/v6/forward*' => Http::response(['features' => [['geometry' => ['coordinates' => [-43.9, -19.9]]]]])]);
         $coordinates = PropertyService::getCoordinates('rua frederico trentini,299');
 
         $this->assertIsArray($coordinates);

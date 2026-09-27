@@ -1,6 +1,15 @@
 import { useState } from 'react'
-import { ArrowLeftIcon, HeartIcon, ShieldIcon, TrashIcon, MapPinIcon } from '../icons/Icons'
+import {
+  ArrowLeftIcon,
+  ClockIcon,
+  HeartIcon,
+  MapPinIcon,
+  ShieldIcon,
+  TrashIcon,
+  WrenchIcon,
+} from '../icons/Icons'
 import { useAuth } from '../../context/AuthContext'
+import { useFavorites } from '../../context/FavoritesContext'
 import ImageGallery from './ImageGallery'
 import PropertySpecs from './PropertySpecs'
 import Model3DPlaceholder from './Model3DPlaceholder'
@@ -13,16 +22,102 @@ import styles from './PropertyDetails.module.css'
 const TYPE_LABELS = {
   venda: 'Venda',
   aluguel: 'Aluguel',
+  temporada: 'Temporada',
+}
+
+/** Rótulos das comodidades; a API devolve os valores do enum, em inglês. */
+const AMENITY_LABELS = {
+  Parking: 'Garagem',
+  Pool: 'Piscina',
+  Gym: 'Academia',
+  Elevator: 'Elevador',
+  Ordinance: 'Portaria 24h',
+  Furnished: 'Mobiliado',
+  'Air Conditioning': 'Ar-condicionado',
+  Terrace: 'Varanda',
+  Grill: 'Churrasqueira',
+  'Leisure Area': 'Área de lazer',
+  'Pet Friendly': 'Aceita pets',
+  Accessibility: 'Acessibilidade',
+}
+
+function AmenityList({ amenities }) {
+  return (
+    <div className={styles.sectionCard}>
+      <h2 className={styles.sectionTitle}>Comodidades</h2>
+      <ul className={styles.amenityList}>
+        {amenities.map((amenity) => (
+          <li className={styles.amenityItem} key={amenity}>
+            <span className={styles.amenityDot} aria-hidden="true" />
+            {AMENITY_LABELS[amenity] ?? amenity}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ServiceFacts({ category, priceUnit }) {
+  return (
+    <div className={styles.sectionCard}>
+      <h2 className={styles.sectionTitle}>Sobre o serviço</h2>
+      <div className={styles.serviceFacts}>
+        <div className={styles.specItem}>
+          <span className={styles.specIconWrap}>
+            <WrenchIcon className={styles.specIcon} />
+          </span>
+          <div>
+            <p className={styles.specLabel}>Categoria</p>
+            <p className={styles.specValue}>{category}</p>
+          </div>
+        </div>
+
+        {priceUnit && (
+          <div className={styles.specItem}>
+            <span className={styles.specIconWrap}>
+              <ClockIcon className={styles.specIcon} />
+            </span>
+            <div>
+              <p className={styles.specLabel}>Cobrança</p>
+              <p className={styles.specValue}>{priceUnit}</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export default function PropertyDetails({ property, onBack, onDelete, onAuthRequired }) {
   const { isAuthenticated, isAdmin } = useAuth()
-  const [isFavorite, setIsFavorite] = useState(false)
+  const { isFavorite, toggleFavorite } = useFavorites()
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
 
-  const { type, price, title, description, address, owner, bedrooms, bathrooms, area, images, image, location } =
-    property
+  const {
+    kind,
+    type,
+    price,
+    title,
+    description,
+    address,
+    owner,
+    bedrooms,
+    bathrooms,
+    area,
+    images,
+    image,
+    location,
+    category,
+    priceUnit,
+    amenities,
+  } = property
+
+  // Serviço divide a mesma página do imóvel, mas não tem quartos, banheiros nem
+  // metragem: no lugar da ficha do imóvel entra a do serviço.
+  const isService = kind === 'service'
+
+  const favorite = isFavorite(property.id, property.isFavorited)
 
   function handleFavoriteClick() {
     if (!isAuthenticated) {
@@ -30,8 +125,7 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
       return
     }
 
-    setIsFavorite((prev) => !prev)
-    // TODO: integrar com API (persistir favorito na conta do usuário)
+    toggleFavorite(property.id)
   }
 
   function handleReportClick() {
@@ -57,12 +151,12 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
               {!isAdmin && (
                 <button
                   type="button"
-                  className={`${styles.actionButton} ${isFavorite ? styles.actionButtonActive : ''}`}
-                  aria-pressed={isFavorite}
+                  className={`${styles.actionButton} ${favorite ? styles.actionButtonActive : ''}`}
+                  aria-pressed={favorite}
                   onClick={handleFavoriteClick}
                 >
-                  <HeartIcon className={styles.actionIcon} fill={isFavorite ? 'currentColor' : 'none'} />
-                  {isFavorite ? 'Favoritado' : 'Favoritar'}
+                  <HeartIcon className={styles.actionIcon} fill={favorite ? 'currentColor' : 'none'} />
+                  {favorite ? 'Favoritado' : 'Favoritar'}
                 </button>
               )}
 
@@ -92,7 +186,7 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
             <span
               className={`${styles.typeBadge} ${type === 'aluguel' ? styles.typeBadgeAluguel : styles.typeBadgeVenda}`}
             >
-              {TYPE_LABELS[type]}
+              {isService ? 'Serviço' : TYPE_LABELS[type]}
             </span>
           </div>
 
@@ -112,18 +206,27 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
             <div className={styles.mainColumn}>
               <ImageGallery images={images && images.length > 0 ? images : [image]} alt={title} />
 
-              <div className={styles.sectionCard}>
-                <h2 className={styles.sectionTitle}>Descrição</h2>
-                <p className={styles.description}>{description}</p>
-              </div>
+              {description && (
+                <div className={styles.sectionCard}>
+                  <h2 className={styles.sectionTitle}>Descrição</h2>
+                  <p className={styles.description}>{description}</p>
+                </div>
+              )}
 
-              <PropertySpecs bedrooms={bedrooms} bathrooms={bathrooms} area={area} />
-              <Model3DPlaceholder />
-              {address && <StreetViewPlaceholder address={address} />}
+              {isService ? (
+                <ServiceFacts category={category} priceUnit={priceUnit} />
+              ) : (
+                <>
+                  <PropertySpecs bedrooms={bedrooms} bathrooms={bathrooms} area={area} />
+                  {amenities?.length > 0 && <AmenityList amenities={amenities} />}
+                  <Model3DPlaceholder />
+                  {address && <StreetViewPlaceholder address={address} />}
+                </>
+              )}
             </div>
 
             <div className={styles.sidebar}>
-              <OwnerContactCard price={price} owner={owner} />
+              <OwnerContactCard price={price} owner={owner} onAuthRequired={onAuthRequired} />
             </div>
           </div>
         </div>

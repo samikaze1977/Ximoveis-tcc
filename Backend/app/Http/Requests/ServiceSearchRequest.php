@@ -17,7 +17,7 @@ class ServiceSearchRequest extends FormRequest
     {
         return [
             'min_price' => ['sometimes', 'numeric', 'min:0'],
-            'max_price' => ['sometimes', 'numeric', 'min:0', 'gte:min_price'],
+            'max_price' => ['sometimes', 'numeric', 'min:0', \Illuminate\Validation\Rule::when($this->has('min_price'), ['gte:min_price'])],
             'category' => ['sometimes', 'string', 'max:60'],
             'price_type' => ['sometimes', 'string', 'in:'.implode(',', array_column(PriceType::cases(), 'value'))],
             'city_id' => ['sometimes', 'integer', 'exists:cities,id'],

@@ -28,8 +28,8 @@ class FavoriteControllerTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
-            'created_by' => auth()->user()->id,
+        $advertisement = Advertisement::forceCreate([
+            'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Anúncio 1',
             'description' => 'Primeiro anúncio',
@@ -61,8 +61,8 @@ class FavoriteControllerTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement = Advertisement::create([
-            'created_by' => auth()->user()->id,
+        $advertisement = Advertisement::forceCreate([
+            'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Anúncio 1',
             'description' => 'Primeiro anúncio',
@@ -75,7 +75,7 @@ class FavoriteControllerTest extends TestCase
             'advertisement_id' => $advertisement->id
         ]);
 
-        $response = $this->deleteJson('/api/favorites/' . $favorite->id);
+        $response = $this->deleteJson('/api/favorites/' . $advertisement->id);
 
         $response->assertStatus(200);
         $this->assertDatabaseMissing('favorites', [
@@ -94,8 +94,8 @@ class FavoriteControllerTest extends TestCase
             'acronym' => 'SP',
         ]);
 
-        $advertisement0 = Advertisement::create([
-            'created_by' => auth()->user()->id,
+        $advertisement0 = Advertisement::forceCreate([
+            'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Anúncio 1',
             'description' => 'Primeiro anúncio',
@@ -103,8 +103,8 @@ class FavoriteControllerTest extends TestCase
             'type' => AdvertisementType::PROPERTY->value,
         ]);
 
-        $advertisement1 = Advertisement::create([
-            'created_by' => auth()->user()->id,
+        $advertisement1 = Advertisement::forceCreate([
+            'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
             'title' => 'Anúncio 2',
             'description' => 'Primeiro anúncio',

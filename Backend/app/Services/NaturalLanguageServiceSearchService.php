@@ -12,7 +12,8 @@ class NaturalLanguageServiceSearchService
 {
     public function search(string $text): array
     {
-        $interpretation = $this->interpret($text);
+        $key = 'ai:ServiceSearchRequest:' . auth()->id() . ':' . hash('sha256', $text);
+        $interpretation = \Illuminate\Support\Facades\Cache::remember($key, 300, fn () => $this->interpret($text));
         $services = ServiceService::search($interpretation['filters']);
 
         return [
@@ -25,39 +26,16 @@ class NaturalLanguageServiceSearchService
 
     private function interpret(string $text): array
     {
-        $apiKey = config('services.google_gemini.key');
-
-        if (empty($apiKey)) {
-            throw new RuntimeException('A integração com o Gemini não está configurada. Defina GOOGLE_GEMINI_API_KEY no arquivo .env.');
-        }
-
-        try {
-            $response = Http::timeout(config('services.google_gemini.timeout', 30))
-                ->retry(3, 1000)
-                ->acceptJson()
-                ->post($this->endpoint($apiKey), [
-                    'contents' => [[
-                        'role' => 'user',
-                        'parts' => [['text' => $this->prompt($text)]],
-                    ]],
-                    'generationConfig' => [
-                        'temperature' => 0,
-                        'responseMimeType' => 'application/json',
-                    ],
-                ])
-                ->throw();
-        } catch (RequestException $exception) {
-            throw new RuntimeException('Não foi possível interpretar a busca de serviços com o Gemini.', 0, $exception);
-        }
-
-        $content = $response->json('candidates.0.content.parts.0.text');
+        $content = app(GeminiClient::class)->generate($this->prompt($text), true);
         $decoded = json_decode($this->cleanJson((string) $content), true);
 
-        if (!is_array($decoded)) {
+        if (!is_array($decoded) || !is_array($decoded['filters'] ?? null) || !is_array($decoded['unsupported_criteria'] ?? [])) {
             throw new RuntimeException('O Gemini retornou uma resposta inválida para a busca de serviços.');
         }
 
-        return $this->normalize($decoded);
+        $result = $this->normalize($decoded);
+        $result['filters'] = AiSearchResult::validateFilters($result['filters'], (new \App\Http\Requests\ServiceSearchRequest())->rules());
+        return $result;
     }
 
     private function endpoint(string $apiKey): string

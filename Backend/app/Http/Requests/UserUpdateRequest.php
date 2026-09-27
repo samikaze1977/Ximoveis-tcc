@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UserUpdateRequest extends FormRequest
 {
@@ -22,12 +24,29 @@ class UserUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        //the user being edited owns these values already, so it must not
+        //collide with itself when the form is resubmitted unchanged
+        $userId = $this->route('user');
+
+        //only the value already on record is accepted, so a client may echo the
+        //whole profile form back untouched while a real change is still refused
+        $currentCpf = User::whereKey($userId)->value('cpf');
+
         return [
             'name' => ['sometimes', 'string', 'max:100'],
-            'email' => ['sometimes', 'email', 'max:254'],
+            'email' => ['sometimes', 'email', 'max:254', Rule::unique('users', 'email')->ignore($userId)],
             'password' => ['sometimes', 'confirmed', 'string'],
-            'phone_number' => ['sometimes', 'string', 'max:20'],
-            'cpf' => ['sometimes', 'string', 'max:11', 'min:11'],
+            'phone_number' => ['sometimes', Rule::unique('users', 'phone_number')->ignore($userId), 'string', 'max:20'],
+            //changing the CPF here would bypass the document check that
+            //UserService::prepareUser() enforces at registration, leaving the
+            //stored document_status describing the previous document. Rejected
+            //loudly rather than dropped, so the caller is never misled.
+            'cpf' => ['sometimes', Rule::in([$currentCpf])],
+            //a foto chega como arquivo e é gravada pelo servidor; avatar_url
+            //nunca é aceito como texto, senão o cliente apontaria a foto do
+            //perfil para qualquer endereço
+            'avatar' => ['sometimes', 'image', 'max:5120'],
+            'remove_avatar' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -39,6 +58,9 @@ class UserUpdateRequest extends FormRequest
             'unique' => 'Este :attribute já está cadastrado',
             'email' => 'Digite um :attribute válido',
             'password.confirmed' => 'Os campos de senha não coincidem',
+            'cpf.in' => 'A alteração de CPF não é permitida por esta rota',
+            'avatar.image' => 'O arquivo enviado precisa ser uma imagem',
+            'avatar.max' => 'A foto não pode passar de 5 MB',
             'max' => ':attribute inválido',
             'min' => ':attribute inválido'
         ]);
@@ -49,7 +71,8 @@ class UserUpdateRequest extends FormRequest
             'name' => 'nome',
             'email' => 'e-mail',
             'password' => 'senha', 
-            'phone_number' => 'número de telefone'
+            'phone_number' => 'número de telefone',
+            'avatar' => 'foto de perfil'
         ]);
     }
 }

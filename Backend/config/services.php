@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'cpf' => ['token' => env('CPF_API_TOKEN')],
 
     /*
     |--------------------------------------------------------------------------
@@ -42,6 +43,7 @@ return [
     ],
 
     'mapbox' => [
+        'nearby_enabled' => (bool) env('MAPBOX_NEARBY_ENABLED', false),
         'access_token' => env('COORDINATES_API_TOKEN'),
         'timeout' => (int) env('MAPBOX_TIMEOUT', 30),
     ],
