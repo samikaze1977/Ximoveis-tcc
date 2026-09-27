@@ -3,11 +3,16 @@
 namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class GeminiClient
 {
+    /** Respostas do Gemini que valem uma nova tentativa. */
+    private const TRANSIENT_STATUSES = [429, 503];
+
     public function generate(string $prompt, bool $json = false): string
     {
         $key = config('services.google_gemini.key');
@@ -19,12 +24,22 @@ class GeminiClient
             $response = Http::connectTimeout(5)
                 ->timeout(min(30, max(1, (int) config('services.google_gemini.timeout', 30))))
                 ->withHeaders(['x-goog-api-key' => $key])->acceptJson()
+                //503 ("high demand") e 429 são passageiros no Gemini: a mesma
+                //pergunta costuma passar segundos depois
+                ->retry([700, 1500], when: fn ($exception) => $exception instanceof RequestException
+                    && in_array($exception->response->status(), self::TRANSIENT_STATUSES, true), throw: false)
                 ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                     'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
                     'generationConfig' => ['temperature' => $json ? 0 : 0.4, 'responseMimeType' => $json ? 'application/json' : 'text/plain'],
                 ]);
         } catch (ConnectionException $exception) {
+            //a causa (timeout, DNS, certificado) só aparece no log: a mensagem
+            //ao usuário não distingue, e sem o log o diagnóstico fica às cegas
+            Log::warning('Gemini inacessível: '.$exception->getMessage());
             throw new RuntimeException('O assistente demorou para responder. Tente novamente.');
+        }
+        if (in_array($response->status(), self::TRANSIENT_STATUSES, true)) {
+            throw new RuntimeException('O assistente está sobrecarregado agora. Tente novamente em instantes.');
         }
         $content = $response->json('candidates.0.content.parts.0.text');
         if (! $response->successful() || ! is_string($content) || trim($content) === '' || $response->json('candidates.0.finishReason') !== 'STOP') {
