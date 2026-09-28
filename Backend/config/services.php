@@ -67,7 +67,9 @@ return [
 
     'google_places' => [
         'key' => env('GOOGLE_PLACES_API_KEY'),
-        'timeout' => (int) env('GOOGLE_PLACES_TIMEOUT', 30),
+        //proximidade ("perto da praia") pelo Google Maps — Places API (New), Text Search.
+        //Sem chave, a busca usa o OpenStreetMap
+        'timeout' => (int) env('GOOGLE_PLACES_TIMEOUT', 15),
     ],
 
 ];

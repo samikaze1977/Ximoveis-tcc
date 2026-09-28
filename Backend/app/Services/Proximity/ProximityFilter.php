@@ -8,8 +8,9 @@ use RuntimeException;
 /**
  * Decide quais imóveis ficam "perto de" algo quando o Mapbox está desligado.
  *
- * Duas fontes, combinadas: o mapa (OpenStreetMap), para imóveis com
- * coordenadas, e a descrição do anúncio — o que o anunciante declarou. Basta
+ * Duas fontes, combinadas: o mapa (Google Maps; OpenStreetMap sem chave ou se
+ * ele falhar), para imóveis com coordenadas, e a descrição do anúncio — o que
+ * o anunciante declarou. Basta
  * uma delas confirmar. A fonte vai junto de cada resultado, para a tela dizer
  * "confirmado no mapa" ou "segundo o anunciante": a segunda é uma afirmação de
  * quem anuncia, não uma verificação.
@@ -26,7 +27,13 @@ class ProximityFilter
     /** "Perto" acima de 5 km já não é vizinhança, e a consulta ao mapa fica pesada. */
     private const MAX_MAP_RADIUS = 5000;
 
-    public function __construct(private readonly OverpassClient $overpass) {}
+    /** O Google cobra por requisição, e são uma por imóvel. */
+    private const MAX_GOOGLE_CANDIDATES = 20;
+
+    public function __construct(
+        private readonly OverpassClient $overpass,
+        private readonly GooglePlacesClient $google,
+    ) {}
 
     /**
      * @param  Collection<int, \App\Models\Property>  $properties  com `advertisement` carregado
@@ -42,14 +49,9 @@ class ProximityFilter
         $radius = min($nearby['radius'], self::MAX_MAP_RADIUS);
         $notes = [];
 
-        $mapHits = [];
-        if ($category->osmSelectors === []) {
-            $notes[] = "Não consegui identificar \"{$category->label}\" no mapa: a proximidade foi conferida só pela descrição dos anúncios.";
-        } else {
-            [$mapHits, $mapNote] = $this->checkOnMap($properties, $category, $radius);
-            if ($mapNote) {
-                $notes[] = $mapNote;
-            }
+        [$mapHits, $mapNote] = $this->checkOnMap($properties, $category, $radius);
+        if ($mapNote) {
+            $notes[] = $mapNote;
         }
 
         $sources = [];
@@ -73,13 +75,64 @@ class ProximityFilter
         return ['matches' => $matches, 'sources' => $sources, 'label' => $category->label, 'radius' => $radius, 'notes' => $notes];
     }
 
-    /** @return array{0: array<int, true>, 1: ?string} ids dos imóveis confirmados no mapa e um aviso, se houver */
+    /**
+     * Google Maps quando há chave; OpenStreetMap sem ela ou se o Google falhar.
+     *
+     * @return array{0: array<int, true>, 1: ?string} ids dos imóveis confirmados no mapa e um aviso, se houver
+     */
     private function checkOnMap(Collection $properties, NearbyCategory $category, int $radius): array
     {
         $located = $properties->filter(fn ($property) => self::pointOf($property) !== null);
 
-        if ($located->isEmpty() || ! $this->overpass->isEnabled()) {
+        if ($located->isEmpty()) {
             return [[], null];
+        }
+
+        $googleNote = null;
+        if ($this->google->isEnabled()) {
+            if ($located->count() > self::MAX_GOOGLE_CANDIDATES) {
+                $googleNote = 'Muitos imóveis para conferir no Google Maps (uma consulta por imóvel). Informe a cidade ou o preço para usá-lo.';
+            } else {
+                try {
+                    return [$this->checkOnGoogle($located, $category, $radius), null];
+                } catch (RuntimeException) {
+                    $googleNote = 'O Google Maps não respondeu.';
+                }
+            }
+        }
+
+        [$hits, $osmNote] = $this->checkOnOpenStreetMap($located, $category, $radius);
+
+        return [$hits, $googleNote ? trim($googleNote.' '.($osmNote ?? 'A proximidade foi conferida no OpenStreetMap.')) : $osmNote];
+    }
+
+    /** @return array<int, true> */
+    private function checkOnGoogle(Collection $located, NearbyCategory $category, int $radius): array
+    {
+        //o texto que uma pessoa digitaria no Maps: o nome próprio, se houver
+        $query = $category->osmName ?? $category->label;
+        $points = $located->map(fn ($property) => self::pointOf($property))->values()->all();
+        $near = $this->google->anyNear($query, $points, $radius);
+
+        $hits = [];
+        foreach ($located->values() as $index => $property) {
+            if ($near[$index] ?? false) {
+                $hits[$property->id] = true;
+            }
+        }
+
+        return $hits;
+    }
+
+    /** @return array{0: array<int, true>, 1: ?string} */
+    private function checkOnOpenStreetMap(Collection $located, NearbyCategory $category, int $radius): array
+    {
+        if (! $this->overpass->isEnabled()) {
+            return [[], null];
+        }
+
+        if ($category->osmSelectors === []) {
+            return [[], "Não consegui identificar \"{$category->label}\" no mapa: a proximidade foi conferida só pela descrição dos anúncios."];
         }
 
         if ($located->count() > self::MAX_MAP_CANDIDATES) {

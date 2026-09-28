@@ -140,6 +140,57 @@ class AiProximitySearchTest extends TestCase
             && str_contains($request['data'], 'nwr["landuse"="cemetery"](around:500,'));
     }
 
+    public function test_with_a_google_key_the_map_check_uses_google_maps(): void
+    {
+        config()->set('services.google_places.key', 'test-google-key');
+        $near = $this->house('Casa A', 'Casa ampla.', [-23.9690, -46.3400]);
+        $far = $this->house('Casa B', 'Casa ampla.', [-22.8826, -46.9716]);
+
+        Http::fake([
+            self::GEMINI => Http::response(self::geminiAsksForBeach()),
+            //a mesma praia de Santos para as duas: fica ~110 m da casa A e a mais
+            //de 100 km da B. Quem decide "perto" é a distância medida aqui, não
+            //o fato de o Google ter devolvido algo
+            'https://places.googleapis.com/*' => Http::response(['places' => [[
+                'location' => ['latitude' => -23.9700, 'longitude' => -46.3400],
+            ]]]),
+            self::OVERPASS => Http::response(['elements' => []]),
+        ]);
+
+        $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa perto da praia'])->assertOk();
+
+        $this->assertSame([$near->id], array_column($response->json('advertisements'), 'id'));
+        $response->assertJsonPath('proximity.sources.'.$near->id, 'map');
+        $this->assertNotContains($far->id, array_column($response->json('advertisements'), 'id'));
+
+        //uma consulta ao Google por imóvel, com o texto em português e a chave no cabeçalho
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'places.googleapis.com')
+            && $request['textQuery'] === 'praia'
+            && $request->hasHeader('X-Goog-Api-Key', 'test-google-key')
+            && $request->hasHeader('X-Goog-FieldMask', 'places.location'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'overpass.test'));
+    }
+
+    public function test_when_google_fails_openstreetmap_takes_over(): void
+    {
+        config()->set('services.google_places.key', 'test-google-key');
+        $onShore = $this->house('Casa em Santos', 'Casa térrea.', [-23.9690, -46.3400]);
+
+        Http::fake([
+            self::GEMINI => Http::response(self::geminiAsksForBeach()),
+            'https://places.googleapis.com/*' => Http::response(['error' => ['status' => 'PERMISSION_DENIED']], 403),
+            self::OVERPASS => Http::response(['elements' => [[
+                'type' => 'way',
+                'geometry' => [['lat' => -23.9700, 'lon' => -46.3500], ['lat' => -23.9700, 'lon' => -46.3300]],
+            ]]]),
+        ]);
+
+        $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa perto da praia'])->assertOk();
+
+        $this->assertSame([$onShore->id], array_column($response->json('advertisements'), 'id'));
+        $this->assertStringContainsString('Google Maps não respondeu', implode(' ', $response->json('unsupported_criteria')));
+    }
+
     public function test_coordinates_and_address_never_leave_the_api(): void
     {
         $this->house('Casa perto da praia', 'Na orla.', [-23.9690, -46.3400]);
