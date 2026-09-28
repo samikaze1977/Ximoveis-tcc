@@ -24,8 +24,8 @@ class ProximityFilter
     /** Acima disso a consulta ao mapa fica lenta e pesada para o serviço público. */
     private const MAX_MAP_CANDIDATES = 50;
 
-    /** "Perto" acima de 5 km já não é vizinhança, e a consulta ao mapa fica pesada. */
-    private const MAX_MAP_RADIUS = 5000;
+    /** Acima de 10 km a consulta ao mapa fica pesada; pedidos maiores são reduzidos, com aviso. */
+    private const MAX_MAP_RADIUS = 10000;
 
     /** O Google cobra por requisição, e são uma por imóvel. */
     private const MAX_GOOGLE_CANDIDATES = 20;
@@ -48,6 +48,10 @@ class ProximityFilter
             ?? NearbyCategory::fromAi($nearby['keyword'], $nearby['osm_tags'] ?? [], $name);
         $radius = min($nearby['radius'], self::MAX_MAP_RADIUS);
         $notes = [];
+        if ($nearby['radius'] > $radius) {
+            $notes[] = sprintf('A distância de "%s" foi limitada a %d km (pedido: %s km).',
+                $category->label, $radius / 1000, rtrim(rtrim(number_format($nearby['radius'] / 1000, 1, ',', ''), '0'), ','));
+        }
 
         [$mapHits, $mapNote] = $this->checkOnMap($properties, $category, $radius);
         if ($mapNote) {

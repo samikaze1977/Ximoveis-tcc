@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { searchWithAI } from '../services/aiService'
 import { toCardProps } from '../utils/listingFormat'
-import { proximityLabel } from '../utils/proximityLabel'
+import { proximityLabels, unsupportedText } from '../utils/proximityLabel'
 import AISearchBox from '../components/AISearchBox/AISearchBox'
 import PropertyCard from '../components/PropertyCard/PropertyCard'
 import styles from './ListingPage.module.css'
@@ -49,16 +49,17 @@ export default function AISearchPage({ onAuthRequired }) {
           {busy && <p role="status">Interpretando sua busca...</p>}
           {error && <p role="alert">{error}</p>}
           {result && <>
-            {result.unsupported_criteria?.map((warning, index) => <p role="status" key={index}>{warning}</p>)}
+            {result.unsupported_criteria?.map((criterion, index) => <p role="status" key={`u${index}`}>{unsupportedText(criterion)}</p>)}
+            {result.notes?.map((note, index) => <p role="status" key={`n${index}`}>{note}</p>)}
             <p>{result.total} resultado(s) encontrado(s).</p>
             {result.advertisements?.length === 0 && <p>Nenhum anúncio corresponde à busca. Tente ampliar os critérios.</p>}
             <div className={styles.grid}>
               {(result.advertisements ?? []).map((ad) => {
-                const nearby = proximityLabel(result.proximity, ad.id)
+                const nearby = proximityLabels(result.proximity, ad.id)
                 return (
                   <div key={ad.id} className={ownStyles.item}>
                     <PropertyCard property={toCardProps(ad)} onViewDetails={(id) => navigate(`/anuncio/${id}`)} onAuthRequired={onAuthRequired} />
-                    {nearby && <p className={ownStyles.proximity}>{nearby}</p>}
+                    {nearby.map((label) => <p key={label} className={ownStyles.proximity}>{label}</p>)}
                   </div>
                 )
               })}

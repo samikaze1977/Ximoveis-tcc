@@ -85,9 +85,9 @@ class AiProximitySearchTest extends TestCase
         sort($ids);
         $this->assertSame([$onShore->id, $declared->id], $ids);
         $this->assertNotContains($inland->id, $ids);
-        $response->assertJsonPath('proximity.label', 'praia')
-            ->assertJsonPath('proximity.sources.'.$onShore->id, 'map')
-            ->assertJsonPath('proximity.sources.'.$declared->id, 'description');
+        $response->assertJsonPath('proximity.0.label', 'praia')
+            ->assertJsonPath('proximity.0.sources.'.$onShore->id, 'map')
+            ->assertJsonPath('proximity.0.sources.'.$declared->id, 'description');
 
         //uma consulta só ao mapa, para os dois imóveis com coordenadas
         Http::assertSentCount(2);
@@ -109,7 +109,7 @@ class AiProximitySearchTest extends TestCase
         $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa perto da praia'])->assertOk();
 
         $this->assertSame([$declared->id], array_column($response->json('advertisements'), 'id'));
-        $this->assertStringContainsString('não respondeu', implode(' ', $response->json('unsupported_criteria')));
+        $this->assertStringContainsString('não respondeu', implode(' ', $response->json('notes')));
     }
 
     public function test_places_outside_the_catalog_are_searched_with_the_ai_tags(): void
@@ -134,8 +134,8 @@ class AiProximitySearchTest extends TestCase
         $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa perto de um cemitério'])->assertOk();
 
         $this->assertSame([$near->id], array_column($response->json('advertisements'), 'id'));
-        $response->assertJsonPath('proximity.label', 'cemitério')
-            ->assertJsonPath('proximity.sources.'.$near->id, 'map');
+        $response->assertJsonPath('proximity.0.label', 'cemitério')
+            ->assertJsonPath('proximity.0.sources.'.$near->id, 'map');
         Http::assertSent(fn ($request) => str_contains($request->url(), 'overpass.test')
             && str_contains($request['data'], 'nwr["landuse"="cemetery"](around:500,'));
     }
@@ -160,7 +160,7 @@ class AiProximitySearchTest extends TestCase
         $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa perto da praia'])->assertOk();
 
         $this->assertSame([$near->id], array_column($response->json('advertisements'), 'id'));
-        $response->assertJsonPath('proximity.sources.'.$near->id, 'map');
+        $response->assertJsonPath('proximity.0.sources.'.$near->id, 'map');
         $this->assertNotContains($far->id, array_column($response->json('advertisements'), 'id'));
 
         //uma consulta ao Google por imóvel, com o texto em português e a chave no cabeçalho
@@ -188,7 +188,62 @@ class AiProximitySearchTest extends TestCase
         $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa perto da praia'])->assertOk();
 
         $this->assertSame([$onShore->id], array_column($response->json('advertisements'), 'id'));
-        $this->assertStringContainsString('Google Maps não respondeu', implode(' ', $response->json('unsupported_criteria')));
+        $this->assertStringContainsString('Google Maps não respondeu', implode(' ', $response->json('notes')));
+    }
+
+    /**
+     * "Casa com academia em até 10 km e com praia perto": antes só a academia
+     * era aplicada e a praia ia parar em "não suportado" — a casa do Tatuapé,
+     * perto de academia e longe do mar, aparecia no resultado.
+     */
+    public function test_every_proximity_criterion_must_hold(): void
+    {
+        $coast = $this->house('Casa em Santos', 'Casa térrea.', [-23.9690, -46.3400]);
+        $inland = $this->house('Casa no Tatuapé', 'Casa térrea.', [-23.5401, -46.5763]);
+
+        Http::fake([
+            self::GEMINI => Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode([
+                'filters' => ['property_type' => 'House'],
+                'nearby_places' => [
+                    ['keyword' => 'academia', 'type' => 'gym', 'radius' => 10000, 'osm_tags' => [], 'name' => null],
+                    ['keyword' => 'praia', 'type' => 'beach', 'radius' => 1000, 'osm_tags' => [], 'name' => null],
+                ],
+                'unsupported_criteria' => [],
+            ])]]]]]]),
+            //academia perto das duas casas; praia só perto da de Santos
+            self::OVERPASS => fn ($request) => Http::response(['elements' => str_contains($request['data'], 'fitness_centre')
+                ? [['type' => 'node', 'lat' => -23.9650, 'lon' => -46.3380], ['type' => 'node', 'lat' => -23.5410, 'lon' => -46.5770]]
+                : [['type' => 'way', 'geometry' => [['lat' => -23.9700, 'lon' => -46.3500], ['lat' => -23.9700, 'lon' => -46.3300]]]],
+            ]),
+        ]);
+
+        $response = $this->postJson('/api/properties/ai-search', ['text' => 'Casa com academia em até 10km e com praia perto'])->assertOk();
+
+        $this->assertSame([$coast->id], array_column($response->json('advertisements'), 'id'));
+        $this->assertNotContains($inland->id, array_column($response->json('advertisements'), 'id'));
+        $response->assertJsonPath('proximity.0.label', 'academia')
+            ->assertJsonPath('proximity.0.radius', 10000)
+            ->assertJsonPath('proximity.1.label', 'praia')
+            ->assertJsonPath('proximity.1.sources.'.$coast->id, 'map')
+            ->assertJsonPath('unsupported_criteria', []);
+    }
+
+    public function test_a_radius_above_the_limit_is_reduced_and_the_user_is_told(): void
+    {
+        $this->house('Casa', 'Casa perto da praia.', null);
+
+        Http::fake([
+            self::GEMINI => Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode([
+                'filters' => ['property_type' => 'House'],
+                'nearby_places' => [['keyword' => 'praia', 'type' => 'beach', 'radius' => 30000]],
+                'unsupported_criteria' => [],
+            ])]]]]]]),
+        ]);
+
+        $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa a 30 km da praia'])->assertOk();
+
+        $response->assertJsonPath('proximity.0.radius', 10000);
+        $this->assertStringContainsString('limitada a 10 km (pedido: 30 km)', implode(' ', $response->json('notes')));
     }
 
     public function test_coordinates_and_address_never_leave_the_api(): void

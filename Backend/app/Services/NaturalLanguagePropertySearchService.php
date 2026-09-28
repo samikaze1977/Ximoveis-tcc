@@ -13,44 +13,63 @@ use RuntimeException;
 
 class NaturalLanguagePropertySearchService
 {
+    /** Cada critério é uma consulta ao mapa; três já cobrem "perto de X, Y e Z". */
+    private const MAX_NEARBY_PLACES = 3;
+
     public function search(string $text): array
     {
-        $key = 'ai:PropertySearchRequest:' . auth()->id() . ':' . hash('sha256', $text);
+        //v2: nearby_places em lista; o cache antigo (um critério só) não serve mais
+        $key = 'ai:PropertySearchRequest:v2:' . auth()->id() . ':' . hash('sha256', $text);
         $interpretation = \Illuminate\Support\Facades\Cache::remember($key, 300, fn () => $this->interpret($text));
-        $warnings = $interpretation['unsupported_criteria'];
-        if (!empty($interpretation['nearby_place']) && config('services.mapbox.nearby_enabled')) {
+        //o que a IA entendeu mas a busca não sabe aplicar; os avisos do próprio
+        //sistema (mapa fora do ar, raio reduzido) vão separados, em $notes
+        $unsupported = $interpretation['unsupported_criteria'];
+        $notes = [];
+        //interpretações em cache de antes da lista traziam um único nearby_place
+        $places = $interpretation['nearby_places']
+            ?? (empty($interpretation['nearby_place']) ? [] : [$interpretation['nearby_place']]);
+
+        if (count($places) === 1 && config('services.mapbox.nearby_enabled')) {
             $query = PropertyService::search($interpretation['filters'], false);
             if ($query->count() > 20) {
                 throw new RuntimeException('Para pesquisar proximidade, refine a cidade, o bairro ou o preço até obter no máximo 20 imóveis.');
             }
             $candidates = $query->get();
-            $matches = $candidates->filter(function ($property) use ($interpretation) {
+            $matches = $candidates->filter(function ($property) use ($places) {
                 $coordinates = $property->coordinates;
                 if (!is_array($coordinates) || count($coordinates) < 2) {
                     return false;
                 }
-                $nearby = $interpretation['nearby_place'];
-                $places = app(MapboxPlacesService::class)->searchNearby((float) $coordinates[0], (float) $coordinates[1], $nearby['keyword'], $nearby['radius'], $nearby['type']);
-                return !empty($places['results']);
+                $nearby = $places[0];
+                $found = app(MapboxPlacesService::class)->searchNearby((float) $coordinates[0], (float) $coordinates[1], $nearby['keyword'], $nearby['radius'], $nearby['type']);
+                return !empty($found['results']);
             });
             if ($candidates->contains(fn ($property) => !is_array($property->coordinates))) {
-                $warnings[] = 'Imóveis sem coordenadas cadastradas não entram no filtro de proximidade.';
+                $notes[] = 'Imóveis sem coordenadas cadastradas não entram no filtro de proximidade.';
             }
             $page = max(1, (int) request('page', 1));
             $properties = new \Illuminate\Pagination\LengthAwarePaginator($matches->forPage($page, 20)->values(), $matches->count(), 20, $page);
-        } elseif (!empty($interpretation['nearby_place'])) {
-            //sem Mapbox: mapa do OpenStreetMap para quem tem coordenadas, e a
-            //descrição do anúncio para o resto — ver ProximityFilter
-            $candidates = PropertyService::search($interpretation['filters'], false)->with('advertisement')->get();
-            $filtered = app(ProximityFilter::class)->apply($candidates, $interpretation['nearby_place']);
-            $warnings = array_merge($warnings, $filtered['notes']);
-            $proximity = [
-                'label' => $filtered['label'],
-                'radius' => $filtered['radius'],
-                'sources' => $filtered['sources'],
-            ];
+        } elseif ($places !== []) {
+            //sem Mapbox: mapa para quem tem coordenadas, e a descrição do anúncio
+            //para o resto — ver ProximityFilter. "Academia até 10 km E praia
+            //perto": cada critério filtra o que sobrou do anterior
+            $matches = PropertyService::search($interpretation['filters'], false)->with('advertisement')->get();
+            $proximity = [];
+            foreach ($places as $place) {
+                $filtered = app(ProximityFilter::class)->apply($matches, $place);
+                $notes = array_merge($notes, $filtered['notes']);
+                $proximity[] = [
+                    'label' => $filtered['label'],
+                    'radius' => $filtered['radius'],
+                    'sources' => $filtered['sources'],
+                ];
+                $matches = $filtered['matches'];
+                if ($matches->isEmpty()) {
+                    break;
+                }
+            }
             $page = max(1, (int) request('page', 1));
-            $matches = $filtered['matches']->each->unsetRelation('advertisement');
+            $matches = $matches->each->unsetRelation('advertisement');
             $properties = new \Illuminate\Pagination\LengthAwarePaginator($matches->forPage($page, 20)->values(), $matches->count(), 20, $page);
         } else {
             $properties = PropertyService::search($interpretation['filters']);
@@ -60,9 +79,12 @@ class NaturalLanguagePropertySearchService
         return [
             'query' => $text,
             'filters' => $interpretation['filters'],
-            'nearby_place' => $interpretation['nearby_place'] ?? null,
-            'proximity' => $proximity ?? null,
-            'unsupported_criteria' => $warnings,
+            'nearby_places' => $places,
+            //o primeiro critério, para quem consumia a resposta de antes da lista
+            'nearby_place' => $places[0] ?? null,
+            'proximity' => $proximity ?? [],
+            'unsupported_criteria' => $unsupported,
+            'notes' => $notes,
             ...$properties->toArray(),
         ];
     }
@@ -103,17 +125,26 @@ class NaturalLanguagePropertySearchService
                 'floor' => null, 'min_guest_capacity' => null,
                 'max_price_condominium' => null, 'amenities' => [],
             ],
-            'nearby_place' => [
-                'keyword' => 'posto de gasolina',
-                'type' => 'gas_station',
-                'radius' => 1000,
-                'osm_tags' => [['key' => 'amenity', 'value' => 'fuel']],
-                'name' => null,
+            'nearby_places' => [
+                [
+                    'keyword' => 'academia',
+                    'type' => 'gym',
+                    'radius' => 10000,
+                    'osm_tags' => [['key' => 'leisure', 'value' => 'fitness_centre']],
+                    'name' => null,
+                ],
+                [
+                    'keyword' => 'praia',
+                    'type' => 'beach',
+                    'radius' => 1000,
+                    'osm_tags' => [['key' => 'natural', 'value' => 'beach']],
+                    'name' => null,
+                ],
             ],
             'unsupported_criteria' => [],
         ], JSON_UNESCAPED_UNICODE);
 
-        return "Você é um extrator de filtros para busca de imóveis. Analise o texto em português e responda SOMENTE com JSON válido no formato abaixo. Não invente valores. Use null para filtros não mencionados e uma lista vazia para amenities e unsupported_criteria. Converta valores monetários em números sem símbolo de moeda ou separador de milhar. Quando o texto mencionar proximidade de um estabelecimento como 'perto de uma escola', 'próximo ao supermercado' ou 'a 500 metros de um hospital', extraia isso em 'nearby_place' com keyword, type e radius. Pode ser qualquer tipo de lugar. Em 'osm_tags' informe as etiquetas do OpenStreetMap que identificam esse tipo de lugar (ex.: posto de gasolina → amenity=fuel; cemitério → landuse=cemetery; pet shop → shop=pet; lago → natural=water). Se for um lugar com nome próprio (ex.: 'perto do Shopping Iguatemi', 'ao lado do Parque Ibirapuera'), coloque o nome em 'name'; senão, name=null. Sem proximidade no texto, nearby_place=null. Valores permitidos: status ["
+        return "Você é um extrator de filtros para busca de imóveis. Analise o texto em português e responda SOMENTE com JSON válido no formato abaixo. Não invente valores. Use null para filtros não mencionados e uma lista vazia para amenities e unsupported_criteria. Converta valores monetários em números sem símbolo de moeda ou separador de milhar. Quando o texto mencionar proximidade de um lugar como 'perto de uma escola', 'próximo ao supermercado' ou 'a 500 metros de um hospital', extraia isso em 'nearby_places': um item por lugar, com keyword, type e radius em metros (use 1000 quando a distância não for dita). Se houver vários lugares, todos entram na lista (ex.: 'com academia em até 10 km e praia perto' → dois itens: academia com radius 10000 e praia com radius 1000). Nunca coloque um critério de proximidade em unsupported_criteria. Pode ser qualquer tipo de lugar. Em 'osm_tags' informe as etiquetas do OpenStreetMap que identificam esse tipo de lugar (ex.: posto de gasolina → amenity=fuel; cemitério → landuse=cemetery; pet shop → shop=pet; lago → natural=water). Se for um lugar com nome próprio (ex.: 'perto do Shopping Iguatemi', 'ao lado do Parque Ibirapuera'), coloque o nome em 'name'; senão, name=null. Sem proximidade no texto, nearby_places=[]. Valores permitidos: status ["
             .implode(', ', array_column(AdvertisementStatus::cases(), 'value'))."], business_type ["
             .implode(', ', array_column(BusinessType::cases(), 'value'))."], property_type ["
             .implode(', ', array_column(PropertyType::cases(), 'value'))."], ambient_type ["
@@ -155,33 +186,46 @@ class NaturalLanguagePropertySearchService
             array_column(\App\Enum\Amenities::cases(), 'value')
         ));
 
-        $nearbyPlace = $data['nearby_place'] ?? null;
-        if ($nearbyPlace !== null && !is_array($nearbyPlace)) {
+        //lista (atual) ou objeto único (formato anterior, que a IA ainda pode devolver)
+        $raw = $data['nearby_places'] ?? (isset($data['nearby_place']) ? [$data['nearby_place']] : []);
+        if (!is_array($raw)) {
             throw new RuntimeException('Não foi possível interpretar a proximidade. Reformule a busca.');
         }
 
-        if (is_array($nearbyPlace)) {
-            if (!is_string($nearbyPlace['keyword'] ?? '') || !is_string($nearbyPlace['type'] ?? '') || !is_numeric($nearbyPlace['radius'] ?? 1000)) {
-                throw new RuntimeException('Não foi possível interpretar a proximidade. Reformule a busca.');
-            }
-            $nearbyPlace = [
-                'keyword' => (string) ($nearbyPlace['keyword'] ?? ''),
-                'type' => (string) ($nearbyPlace['type'] ?? ''),
-                'radius' => min(50000, max(1, (int) ($nearbyPlace['radius'] ?? 1000))),
-                //validados em NearbyCategory::fromAi antes de irem ao mapa
-                'osm_tags' => is_array($nearbyPlace['osm_tags'] ?? null) ? $nearbyPlace['osm_tags'] : [],
-                'name' => is_string($nearbyPlace['name'] ?? null) ? $nearbyPlace['name'] : null,
-            ];
-
-            if ($nearbyPlace['keyword'] === '') {
-                $nearbyPlace = null;
+        $nearbyPlaces = [];
+        foreach (array_slice(array_values(array_filter($raw, fn ($place) => $place !== null)), 0, self::MAX_NEARBY_PLACES) as $place) {
+            $normalized = $this->normalizeNearbyPlace($place);
+            if ($normalized !== null) {
+                $nearbyPlaces[] = $normalized;
             }
         }
 
         return [
             'filters' => $filters,
-            'nearby_place' => $nearbyPlace,
+            'nearby_places' => $nearbyPlaces,
+            'nearby_place' => $nearbyPlaces[0] ?? null,
             'unsupported_criteria' => array_values(array_filter($data['unsupported_criteria'] ?? [], 'is_string')),
+        ];
+    }
+
+    private function normalizeNearbyPlace(mixed $place): ?array
+    {
+        if (!is_array($place) || !is_string($place['keyword'] ?? '') || !is_string($place['type'] ?? '') || !is_numeric($place['radius'] ?? 1000)) {
+            throw new RuntimeException('Não foi possível interpretar a proximidade. Reformule a busca.');
+        }
+
+        $keyword = trim((string) ($place['keyword'] ?? ''));
+        if ($keyword === '') {
+            return null;
+        }
+
+        return [
+            'keyword' => $keyword,
+            'type' => (string) ($place['type'] ?? ''),
+            'radius' => min(50000, max(1, (int) ($place['radius'] ?? 1000))),
+            //validados em NearbyCategory::fromAi antes de irem ao mapa
+            'osm_tags' => is_array($place['osm_tags'] ?? null) ? $place['osm_tags'] : [],
+            'name' => is_string($place['name'] ?? null) ? $place['name'] : null,
         ];
     }
 
