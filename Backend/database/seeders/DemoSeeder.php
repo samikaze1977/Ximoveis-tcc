@@ -3,7 +3,11 @@
 namespace Database\Seeders;
 
 use App\Enum\AdvertisementStatus;
+use App\Enum\AdvertisementType;
 use App\Enum\AmbientType;
+use App\Enum\MediaType;
+use App\Models\Media;
+use Illuminate\Support\Facades\Storage;
 use App\Enum\BusinessType;
 use App\Enum\PropertyType;
 use App\Enum\ReportStatus;
@@ -34,7 +38,9 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         if (User::where('email', 'demo@homelink.test')->exists()) {
-            $this->command?->info('Dados de demonstração já existem.');
+            //bancos semeados antes das fotos existirem só ganham as fotos
+            $added = $this->attachMissingPhotos();
+            $this->command?->info("Dados de demonstração já existem. Fotos adicionadas: {$added}.");
 
             return;
         }
@@ -124,7 +130,61 @@ class DemoSeeder extends Seeder
             ]);
         }
 
+        $this->attachMissingPhotos();
+
         $this->command?->info('Demonstração: '.Advertisement::count().' anúncios, '.Report::count().' denúncias. Senha das contas demo: '.self::PASSWORD);
+    }
+
+    /**
+     * Duas imagens por anúncio de demonstração sem foto: fachada e ambiente.
+     * Ilustrações geradas aqui (GD), e não fotos baixadas: funcionam sem
+     * internet e sem questão de licença. Gravadas como o upload real grava
+     * (disco public, /storage/advertisements/...), então passam pelo mesmo
+     * caminho que as fotos enviadas pelos anunciantes.
+     */
+    private function attachMissingPhotos(): int
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            $this->command?->warn('Extensão GD do PHP ausente: anúncios de demonstração ficam sem foto.');
+
+            return 0;
+        }
+
+        $demoUsers = User::whereIn('email', ['demo@homelink.test', 'joao@homelink.test', 'ana@homelink.test'])->pluck('id');
+        $ads = Advertisement::whereIn('created_by', $demoUsers)
+            ->whereDoesntHave('medias', fn ($query) => $query->where('media_type', MediaType::IMAGE))
+            ->with('property')
+            ->get();
+
+        foreach ($ads as $ad) {
+            $scene = $this->sceneFor($ad);
+            foreach ([$scene, 'interior'] as $order => $kind) {
+                $path = "advertisements/demo-{$ad->id}-{$order}.jpg";
+                Storage::disk('public')->put($path, DemoPhoto::render($kind, $ad->id));
+                Media::create([
+                    'advertisement_id' => $ad->id,
+                    'media_type' => MediaType::IMAGE,
+                    'url' => '/storage/'.$path,
+                    'order' => $order,
+                ]);
+            }
+        }
+
+        return $ads->count();
+    }
+
+    private function sceneFor(Advertisement $ad): string
+    {
+        if ($ad->type === AdvertisementType::SERVICE) {
+            return 'service';
+        }
+
+        //palavra inteira: "mármore" não é mar
+        if (preg_match('/\b(praia|mar|orla)\b/iu', $ad->title.' '.$ad->description)) {
+            return 'beach';
+        }
+
+        return $ad->property?->property_type === PropertyType::APARTMENT ? 'building' : 'house';
     }
 
     private function user(string $name, string $email): User

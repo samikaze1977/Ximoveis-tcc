@@ -211,6 +211,15 @@ AI_API_KEY=sua_chave
 AI_MODEL=mimo-v2-flash
 ```
 
+**Servidor de IA local** (ex.: Ollama): aponte `AI_BASE_URL` para `http://127.0.0.1:<porta>/v1` e informe o executável — o `iniciar.bat` o liga junto com o sistema, numa janela "HomeLink - IA local":
+
+```ini
+AI_LOCAL_SERVER=C:\caminho\do\servidor.exe
+AI_LOCAL_SERVER_ARGS=
+```
+
+Escreva o caminho **sem aspas** (o Laravel trata `\` dentro de aspas duplas como escape e recusa o arquivo).
+
 Não precisa reiniciar: o `.env` é lido a cada requisição. Se aparecer "O limite de uso do assistente foi atingido", a cota gratuita da chave acabou — espere renovar ou use outra chave.
 
 ### Proximidade ("perto da praia", "perto de escola")

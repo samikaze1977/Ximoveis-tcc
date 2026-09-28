@@ -40,6 +40,32 @@ if (Test-Port 5173) {
         "`$Host.UI.RawUI.WindowTitle = 'HomeLink - Site (feche para desligar)'; ${pathPrefix}npm.cmd run dev"
 }
 
+# Servidor de IA local (opcional): quando o Backend\.env aponta AI_BASE_URL
+# para esta máquina e informa AI_LOCAL_SERVER (caminho do executável), ele
+# sobe junto. Roda na pasta do próprio executável, onde ele lê a configuração.
+$envFile = Join-Path $Backend '.env'
+$envValues = @{}
+if (Test-Path $envFile) {
+    foreach ($line in Get-Content $envFile) {
+        if ($line -match '^\s*([A-Z0-9_]+)\s*=\s*(.*)$') { $envValues[$Matches[1]] = $Matches[2].Trim().Trim('"', "'") }
+    }
+}
+$aiUrl = $envValues['AI_BASE_URL']
+if ($envValues['AI_PROVIDER'] -eq 'openai' -and $aiUrl -match '^https?://(127\.0\.0\.1|localhost)(:(\d+))?') {
+    $aiPort = if ($Matches[3]) { [int]$Matches[3] } else { 80 }
+    $aiServer = $envValues['AI_LOCAL_SERVER']
+    if (Test-Port $aiPort) {
+        Write-Host "Servidor de IA local já está no ar (porta $aiPort)."
+    } elseif ($aiServer -and (Test-Path $aiServer)) {
+        $aiArgs = $envValues['AI_LOCAL_SERVER_ARGS']
+        Start-Process powershell -WorkingDirectory (Split-Path $aiServer) -ArgumentList '-NoExit', '-Command',
+            "`$Host.UI.RawUI.WindowTitle = 'HomeLink - IA local (feche para desligar)'; & '$aiServer' $aiArgs"
+        Write-Host "Servidor de IA local iniciado: $aiServer"
+    } else {
+        Write-Host "A IA aponta para $aiUrl, mas nada responde na porta $aiPort. Ligue o servidor de IA ou informe AI_LOCAL_SERVER no Backend\.env." -ForegroundColor Yellow
+    }
+}
+
 Write-Host 'Aguardando os servidores...'
 $deadline = (Get-Date).AddSeconds(60)
 do {
