@@ -46,7 +46,7 @@ class NaturalLanguagePropertySearchService
             $warnings = array_merge($warnings, $filtered['notes']);
             $proximity = [
                 'label' => $filtered['label'],
-                'radius' => $interpretation['nearby_place']['radius'],
+                'radius' => $filtered['radius'],
                 'sources' => $filtered['sources'],
             ];
             $page = max(1, (int) request('page', 1));
@@ -104,14 +104,16 @@ class NaturalLanguagePropertySearchService
                 'max_price_condominium' => null, 'amenities' => [],
             ],
             'nearby_place' => [
-                'keyword' => 'escola',
-                'type' => 'school',
+                'keyword' => 'posto de gasolina',
+                'type' => 'gas_station',
                 'radius' => 1000,
+                'osm_tags' => [['key' => 'amenity', 'value' => 'fuel']],
+                'name' => null,
             ],
             'unsupported_criteria' => [],
         ], JSON_UNESCAPED_UNICODE);
 
-        return "Você é um extrator de filtros para busca de imóveis. Analise o texto em português e responda SOMENTE com JSON válido no formato abaixo. Não invente valores. Use null para filtros não mencionados e uma lista vazia para amenities e unsupported_criteria. Converta valores monetários em números sem símbolo de moeda ou separador de milhar. Quando o texto mencionar proximidade de um estabelecimento como 'perto de uma escola', 'próximo ao supermercado' ou 'a 500 metros de um hospital', extraia isso em 'nearby_place' com keyword, type e radius. Exemplo: {'keyword':'escola','type':'school','radius':1000}. Valores permitidos: status ["
+        return "Você é um extrator de filtros para busca de imóveis. Analise o texto em português e responda SOMENTE com JSON válido no formato abaixo. Não invente valores. Use null para filtros não mencionados e uma lista vazia para amenities e unsupported_criteria. Converta valores monetários em números sem símbolo de moeda ou separador de milhar. Quando o texto mencionar proximidade de um estabelecimento como 'perto de uma escola', 'próximo ao supermercado' ou 'a 500 metros de um hospital', extraia isso em 'nearby_place' com keyword, type e radius. Pode ser qualquer tipo de lugar. Em 'osm_tags' informe as etiquetas do OpenStreetMap que identificam esse tipo de lugar (ex.: posto de gasolina → amenity=fuel; cemitério → landuse=cemetery; pet shop → shop=pet; lago → natural=water). Se for um lugar com nome próprio (ex.: 'perto do Shopping Iguatemi', 'ao lado do Parque Ibirapuera'), coloque o nome em 'name'; senão, name=null. Sem proximidade no texto, nearby_place=null. Valores permitidos: status ["
             .implode(', ', array_column(AdvertisementStatus::cases(), 'value'))."], business_type ["
             .implode(', ', array_column(BusinessType::cases(), 'value'))."], property_type ["
             .implode(', ', array_column(PropertyType::cases(), 'value'))."], ambient_type ["
@@ -166,6 +168,9 @@ class NaturalLanguagePropertySearchService
                 'keyword' => (string) ($nearbyPlace['keyword'] ?? ''),
                 'type' => (string) ($nearbyPlace['type'] ?? ''),
                 'radius' => min(50000, max(1, (int) ($nearbyPlace['radius'] ?? 1000))),
+                //validados em NearbyCategory::fromAi antes de irem ao mapa
+                'osm_tags' => is_array($nearbyPlace['osm_tags'] ?? null) ? $nearbyPlace['osm_tags'] : [],
+                'name' => is_string($nearbyPlace['name'] ?? null) ? $nearbyPlace['name'] : null,
             ];
 
             if ($nearbyPlace['keyword'] === '') {

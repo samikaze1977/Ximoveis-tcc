@@ -31,7 +31,7 @@ class OverpassClient
      *                       contorno de centenas de escolas deixava a busca ~5x mais lenta
      * @return list<list<array{0: float, 1: float}>> cada item é a geometria de um lugar (ponto ou linha)
      */
-    public function placesNear(array $selectors, array $points, int $radius, bool $shape = false): array
+    public function placesNear(array $selectors, array $points, int $radius, bool $shape = false, ?string $name = null): array
     {
         if (! $this->isEnabled()) {
             throw new RuntimeException('Consulta ao mapa desativada.');
@@ -45,7 +45,11 @@ class OverpassClient
                 $query .= "{$selector}(around:{$radius},{$point});";
             }
         }
-        $query .= $shape ? ');out geom;' : ');out center;';
+        //nome num segundo passo, sobre o que o raio já recortou: com o nome no
+        //mesmo seletor o Overpass aplicava a expressão a todos os nomes do
+        //mundo antes do raio (~25 s contra ~7 s medidos no Parque Ibirapuera)
+        $query .= $name !== null ? ")->.near;nwr.near[\"name\"~\"{$name}\",i];" : ');';
+        $query .= $shape ? 'out geom;' : 'out center;';
 
         return Cache::remember('overpass:'.sha1($query), now()->addDay(), fn () => $this->fetch($query, $timeout));
     }

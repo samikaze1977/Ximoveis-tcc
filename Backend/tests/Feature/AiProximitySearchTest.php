@@ -112,6 +112,34 @@ class AiProximitySearchTest extends TestCase
         $this->assertStringContainsString('não respondeu', implode(' ', $response->json('unsupported_criteria')));
     }
 
+    public function test_places_outside_the_catalog_are_searched_with_the_ai_tags(): void
+    {
+        $near = $this->house('Casa tranquila', 'Rua sem saída.', [-23.5500, -46.6300]);
+        $this->house('Casa longe', 'Casa ampla.', [-22.8826, -46.9716]);
+
+        Http::fake([
+            self::GEMINI => Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode([
+                'filters' => ['property_type' => 'House'],
+                'nearby_place' => [
+                    'keyword' => 'cemitério', 'type' => 'cemetery', 'radius' => 500,
+                    'osm_tags' => [['key' => 'landuse', 'value' => 'cemetery']], 'name' => null,
+                ],
+                'unsupported_criteria' => [],
+            ])]]]]]]),
+            self::OVERPASS => Http::response(['elements' => [[
+                'type' => 'node', 'lat' => -23.5520, 'lon' => -46.6300,
+            ]]]),
+        ]);
+
+        $response = $this->postJson('/api/properties/ai-search', ['text' => 'casa perto de um cemitério'])->assertOk();
+
+        $this->assertSame([$near->id], array_column($response->json('advertisements'), 'id'));
+        $response->assertJsonPath('proximity.label', 'cemitério')
+            ->assertJsonPath('proximity.sources.'.$near->id, 'map');
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'overpass.test')
+            && str_contains($request['data'], 'nwr["landuse"="cemetery"](around:500,'));
+    }
+
     public function test_coordinates_and_address_never_leave_the_api(): void
     {
         $this->house('Casa perto da praia', 'Na orla.', [-23.9690, -46.3400]);

@@ -34,5 +34,7 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <!-- testes não consultam o OpenStreetMap real; quem precisa liga e usa Http::fake -->
         <env name="OVERPASS_ENABLED" value="false"/>
+        <!-- os testes simulam o Gemini; o .env local pode apontar outro provedor -->
+        <env name="AI_PROVIDER" value="gemini"/>
     </php>
 </phpunit>

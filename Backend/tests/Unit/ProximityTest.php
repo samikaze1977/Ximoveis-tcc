@@ -14,7 +14,60 @@ class ProximityTest extends TestCase
         $this->assertSame('beach', NearbyCategory::resolve('praias', '')?->key);
         $this->assertSame('school', NearbyCategory::resolve('colégio', '')?->key);
         $this->assertSame('school', NearbyCategory::resolve('', 'kindergarten')?->key);
-        $this->assertNull(NearbyCategory::resolve('igreja', 'church'));
+        $this->assertSame('fuel', NearbyCategory::resolve('posto de gasolina', 'gas_station')?->key);
+        $this->assertSame('fuel', NearbyCategory::resolve('posto de combustível', '')?->key);
+        $this->assertSame('church', NearbyCategory::resolve('igreja', 'church')?->key);
+        $this->assertSame('bakery', NearbyCategory::resolve('padarias', '')?->key);
+        $this->assertNull(NearbyCategory::resolve('cemitério', 'cemetery'));
+    }
+
+    public function test_anything_outside_the_catalog_uses_the_tags_suggested_by_the_ai(): void
+    {
+        $cemetery = NearbyCategory::fromAi('cemitério', [['key' => 'landuse', 'value' => 'cemetery']], null);
+
+        $this->assertSame(['nwr["landuse"="cemetery"]'], $cemetery->osmSelectors);
+        $this->assertTrue($cemetery->needsShape);
+        $this->assertSame('cemitério', $cemetery->label);
+        $this->assertTrue($cemetery->isMentionedIn('Casa em frente ao cemitério municipal'));
+    }
+
+    public function test_a_proper_name_searches_that_specific_place(): void
+    {
+        $mall = NearbyCategory::fromAi('shopping', [['key' => 'shop', 'value' => 'mall']], 'Shopping Iguatemi');
+
+        //o tipo recorta pelo raio; o nome filtra depois, só esse conjunto
+        $this->assertSame(['nwr["shop"="mall"]'], $mall->osmSelectors);
+        $this->assertSame('Shopping Iguatemi', $mall->osmName);
+        $this->assertSame('Shopping Iguatemi', $mall->label);
+
+        //sem tipo válido, vale qualquer lugar com nome
+        $unknown = NearbyCategory::fromAi('lugar', [], 'Casa de Pedra');
+        $this->assertSame(['nwr["name"]'], $unknown->osmSelectors);
+        $this->assertSame('Casa de Pedra', $unknown->osmName);
+    }
+
+    /** O que vem da IA não pode fechar aspas nem acrescentar comandos à consulta. */
+    public function test_ai_output_cannot_inject_into_the_map_query(): void
+    {
+        $category = NearbyCategory::fromAi('x', [
+            ['key' => 'amenity"];out;', 'value' => 'fuel'],
+            ['key' => 'amenity', 'value' => 'fuel"];node(1);'],
+            ['key' => 'password', 'value' => 'x'],
+            'lixo',
+        ], 'Iguatemi"];out body;');
+
+        $this->assertSame([], $category->osmSelectors);
+        $this->assertNull($category->osmName);
+        $this->assertSame('x', $category->label);
+    }
+
+    public function test_similar_names_do_not_fall_into_the_wrong_category(): void
+    {
+        //"posto" sozinho não decide: posto de saúde é saúde
+        $this->assertSame('health', NearbyCategory::resolve('posto de saúde', '')?->key);
+        //bombeiros não são estação de metrô
+        $this->assertNull(NearbyCategory::resolve('corpo de bombeiros', 'fire_station'));
+        $this->assertSame('police', NearbyCategory::resolve('delegacia', 'police_station')?->key);
     }
 
     public function test_description_matching_uses_whole_words_with_plural(): void
