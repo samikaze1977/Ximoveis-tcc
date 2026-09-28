@@ -1,3 +1,11 @@
+# HomeLink — TCC
+
+Plataforma de anúncios de imóveis e serviços (Laravel 12 em `Backend/`, React + Vite em `Front-end/`).
+
+**Para instalar e ativar em qualquer PC Windows, mesmo sem nada instalado, veja [INSTALACAO.md](INSTALACAO.md)** — ou dê dois cliques em `instalar.bat`.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
