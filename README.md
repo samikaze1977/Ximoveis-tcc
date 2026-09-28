@@ -2,7 +2,7 @@
 
 Plataforma de anúncios de imóveis e serviços (Laravel 12 em `Backend/`, React + Vite em `Front-end/`).
 
-**Para instalar e ativar em qualquer PC Windows, mesmo sem nada instalado, veja [INSTALACAO.md](INSTALACAO.md)** — ou dê dois cliques em `instalar.bat`.
+**Para instalar e ativar em qualquer PC Windows, mesmo sem nada instalado, veja [INSTALACAO.md](INSTALACAO.md)** — ou dê dois cliques em `instalar.bat`. O instalador também oferece a configuração guiada do proxy MiMo; para renovar somente os cookies depois, use `configurar-mimo.bat`.
 
 ---
 

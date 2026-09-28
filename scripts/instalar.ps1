@@ -17,11 +17,16 @@
 .PARAMETER Iniciar
   Ao final, sobe o sistema (API + site) e abre o navegador.
 
+.PARAMETER ConfigurarMimo
+  Abre um assistente para configurar o proxy local MiMo. O login acontece no
+  navegador e o usuário cola somente os três cookies solicitados.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1 -Demo -Iniciar
 #>
 param(
     [switch]$Demo,
+    [switch]$ConfigurarMimo,
     [switch]$Iniciar
 )
 
@@ -203,6 +208,12 @@ if (-not (Test-Path (Join-Path $Backend 'public\storage'))) {
 # ------------------------------------------------------------------- Front-end
 Step 'Dependências do front-end (npm ci)'
 Invoke-Native $npm @('ci', '--no-audit', '--no-fund') $Frontend
+
+# -------------------------------------------------------------- IA local MiMo
+if ($ConfigurarMimo) {
+    Step 'Configuração da IA local MiMo'
+    & (Join-Path $PSScriptRoot 'configurar-mimo.ps1')
+}
 
 Write-Host "`nInstalação concluída." -ForegroundColor Green
 Write-Host '  Iniciar o sistema: dê dois cliques em iniciar.bat (ou scripts\iniciar.ps1)'

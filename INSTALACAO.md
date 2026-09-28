@@ -195,6 +195,17 @@ Os dados de demonstração incluem casas perto de praias (Santos, Ubatuba, Flori
 
 Sem configurar, o sistema funciona normalmente; só a busca e a descrição com IA respondem "O assistente está indisponível no momento". Edite **`Backend\.env`** (o da pasta do projeto que está rodando) e escolha **uma** opção:
 
+**Proxy local MiMo (assistente guiado):** deixe a pasta que contém
+`mimo-proxy.exe` ao lado da pasta do HomeLink, com o nome `mimo-ai-proxy`, ou
+informe seu caminho quando solicitado. O `instalar.bat` abre a página da MiMo e
+orienta a cópia manual dos três cookies. Os valores ficam ocultos no terminal;
+o assistente cria o `.env` do proxy, configura `Backend\.env` e o
+`iniciar.bat` passa a ligar o proxy automaticamente.
+
+Para renovar cookies vencidos sem reinstalar o projeto, execute
+`configurar-mimo.bat`. O `SERVICE_TOKEN` dá acesso à conta Xiaomi: nunca envie
+o `.env` do proxy para outra pessoa nem o inclua no Git.
+
 **Gemini (padrão):** chave gratuita em https://aistudio.google.com/apikey
 
 ```ini
@@ -218,7 +229,9 @@ AI_LOCAL_SERVER=C:\caminho\do\servidor.exe
 AI_LOCAL_SERVER_ARGS=
 ```
 
-Escreva o caminho **sem aspas** (o Laravel trata `\` dentro de aspas duplas como escape e recusa o arquivo).
+Ao editar manualmente, prefira barras normais no caminho, por exemplo
+`AI_LOCAL_SERVER="C:/HomeLink/mimo-ai-proxy/mimo-proxy.exe"`. O assistente
+guiado já grava o caminho nesse formato.
 
 Não precisa reiniciar: o `.env` é lido a cada requisição. Se aparecer "O limite de uso do assistente foi atingido", a cota gratuita da chave acabou — espere renovar ou use outra chave.
 
@@ -246,6 +259,8 @@ Cada resultado mostra "confirmado no mapa" ou "segundo o anunciante".
 | `php artisan serve` → "Failed to listen" | Use o comando da seção 2.4 (ou o `iniciar.bat`). |
 | "O assistente demorou para responder" | PHP sem certificados HTTPS (veja `cacert.pem` na seção 2.1) ou sem internet. |
 | "O limite de uso do assistente foi atingido" | Cota da chave de IA esgotada. Espere ou troque a chave. |
+| O assistente MiMo diz que o proxy não foi encontrado | Extraia a pasta que contém `mimo-proxy.exe` ao lado do projeto ou informe o caminho completo quando solicitado. |
+| O MiMo parou de responder depois de alguns dias | Os cookies da Xiaomi venceram. Execute `configurar-mimo.bat`, faça login e copie os três valores novamente. |
 | "O mapa (OpenStreetMap) não respondeu" | O servidor público do OpenStreetMap estava lento. A busca usou a descrição; tente de novo em instantes. |
 | Mudei o `.env` e nada mudou | Confira se editou o `.env` **desta** pasta do projeto (`...\Backend\.env`), não o de outra cópia. |
 
