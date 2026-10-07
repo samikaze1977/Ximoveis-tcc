@@ -8,10 +8,11 @@ use App\Http\Requests\NaturalLanguagePropertySearchRequest;
 use App\Models\Property;
 use DB;
 use App\Http\Requests\PropertyStoreRequest;
-use App\Services\PropertyService;
 use App\Models\Advertisement;
-use Illuminate\Routing\Controller;
+use App\Services\AdvertisementService;
 use App\Services\NaturalLanguagePropertySearchService;
+use App\Services\PropertyService;
+use Illuminate\Routing\Controller;
 use RuntimeException;
 
 class PropertiesController extends Controller
@@ -60,9 +61,10 @@ class PropertiesController extends Controller
     {
         DB::transaction(function() use ($request) {
             $advertisement = propertyService::prepareAdvertisement($request);
-            $property = propertyService::prepareProperty($request, $advertisement->id);    
+            $property = propertyService::prepareProperty($request, $advertisement->id);
+            AdvertisementService::createContactsForAdvertisement($advertisement->id, $request->input('contacts', []));
+            AdvertisementService::createMediasForAdvertisement($advertisement->id, $request->file('medias', []));
         });
-        //$property->save();
 
         return response()->json([
             'message' => 'Propriedade criada com sucesso'

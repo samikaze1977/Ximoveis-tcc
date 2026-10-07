@@ -7,12 +7,15 @@ Este documento organiza as tarefas que precisam ser implementadas no código com
 - [x] Busca por linguagem natural em propriedades e serviços
 - [x] Extração de filtros estruturados a partir de texto em linguagem natural
 - [x] Integração com Gemini para interpretação do texto do usuário
-- [x] Busca por POIs próximos usando Mapbox Search API
-- [x] Geocodificação de endereço via Mapbox
+- [x] Busca por POIs próximos usando HERE Geocoding & Search API
+- [x] Geocodificação de endereço via HERE Geocoding & Search API
 - [x] Testes automatizados para busca natural e geocodificação
 - [x] Estrutura base de marketplace funcional com autenticação, anúncios, filtros e favoritos
 - [x] Busca textual e filtros tradicionais por propriedades e serviços
 - [x] Geração de descrição de anúncio com IA via endpoint protegido por autenticação Sanctum
+- [x] Contatos por anúncio com até 3 contatos e validação mínima obrigatória
+- [x] Mídia obrigatória em criação de anúncio com upload salvo no storage local da aplicação
+- [x] Validação de tipo MIME e tamanho para imagens e vídeos antes do armazenamento
 
 ---
 
@@ -63,10 +66,10 @@ Este documento organiza as tarefas que precisam ser implementadas no código com
 ## 3. Anúncios, imóveis e serviços
 
 ### 3.1 Regras de anúncio
-- [ ] Definir e validar obrigatoriedade de foto em anúncio.
-- [ ] Definir regra de contato por anúncio.
-- [ ] Implementar contatos por anúncio com até 3 contatos.
-- [ ] Garantir que o backend valide presença de contato e foto antes de publicar.
+- [x] Definir e validar obrigatoriedade de foto em anúncio.
+- [x] Definir regra de contato por anúncio.
+- [x] Implementar contatos por anúncio com até 3 contatos.
+- [x] Garantir que o backend valide presença de contato e foto antes de publicar.
 - [ ] Revisar regra de status: ativo, pausado e encerrado.
 - [ ] Garantir diferenciação clara entre encerrar e remover anúncio.
 
@@ -120,10 +123,10 @@ Este documento organiza as tarefas que precisam ser implementadas no código com
 - [ ] Garantir desempenho e carregamento adequado.
 
 ### 6.2 Mídia de anúncios
-- [ ] Ajustar validação para JPG/JPEG/PNG até 10 MB.
-- [ ] Implementar suporte a MP4 até 100 MB, se o requisito exigir.
-- [ ] Definir regras de upload de vídeo e imagem de forma consistente.
-- [ ] Validar tipos mime e tamanho por arquivo.
+- [x] Ajustar validação para JPG/JPEG/PNG até 10 MB.
+- [x] Implementar suporte a MP4 até 100 MB, se o requisito exigir.
+- [x] Definir regras de upload de vídeo e imagem de forma consistente.
+- [x] Validar tipos mime e tamanho por arquivo.
 - [ ] Garantir que o frontend use a URL correta do modelo 3D e da galeria.
 
 ---
@@ -220,20 +223,17 @@ Este documento organiza as tarefas que precisam ser implementadas no código com
 
 ### Fase 1 — Core do projeto
 - autenticação segura
-- anúncios
-- filtros e busca
-- contato por anúncio
-- foto obrigatória
+- status e encerramento de anúncios
 - paginação e perfil
+- revisão de autorização e privacidade
 
 ### Fase 2 — Inteligência e geolocalização
-- IA para busca natural
-- geração de descrição
-- geocodificação
-- mapa e POIs
+- IA para recomendação personalizada
+- proteção e auditoria de prompt e geração
+- geolocalização avançada e filtros de região
 
 ### Fase 3 — Diferenciais visuais e multimídia
-- Street View
+- Street View real
 - 3D
 - vídeo e galerias avançadas
 
@@ -248,7 +248,6 @@ Este documento organiza as tarefas que precisam ser implementadas no código com
 
 ## Futuro / trabalho adicional
 
-- [x] Implementar geração de descrição assistida por IA
 - [ ] Implementar recomendação personalizada
 - [ ] Implementar Street View real
 - [ ] Implementar visualização 3D real

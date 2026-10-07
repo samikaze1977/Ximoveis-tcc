@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enum\AdvertisementStatus;
+use App\Enum\ContactType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Enum\AdvertisementType;
@@ -30,7 +31,12 @@ class AdvertisementStoreRequest extends FormRequest
             'title' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'status' => ['required', 'in:'.implode(',', array_column(AdvertisementStatus::cases(), 'value'))],
-            'type' => ['required', 'in:'.implode(',', array_column(AdvertisementType::cases(), 'value'))]
+            'type' => ['required', 'in:'.implode(',', array_column(AdvertisementType::cases(), 'value'))],
+            'contacts' => ['required', 'array', 'min:1', 'max:3'],
+            'contacts.*.contact_type' => ['required', 'string', 'in:'.implode(',', array_column(ContactType::cases(), 'value'))],
+            'contacts.*.contact_name' => ['required', 'string', 'max:80'],
+            'contacts.*.contact_value' => ['required', 'string', 'max:100'],
+            'contacts.*.order' => ['sometimes', 'integer', 'min:1', 'max:3'],
         ];
     }
 
@@ -55,6 +61,11 @@ class AdvertisementStoreRequest extends FormRequest
             'description' => 'Descrição',
             'status' => 'Status',
             'type' => 'Tipo',
+            'contacts' => 'contatos',
+            'contacts.*.contact_type' => 'tipo do contato',
+            'contacts.*.contact_name' => 'nome do contato',
+            'contacts.*.contact_value' => 'valor do contato',
+            'contacts.*.order' => 'ordem do contato',
         ];
     }
 }

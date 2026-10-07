@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\NearbyPlacesRequest;
-use App\Services\MapboxPlacesService;
+use App\Services\HerePlacesService;
 use Illuminate\Routing\Controller;
 use RuntimeException;
 
 class PlacesController extends Controller
 {
-    public function nearby(NearbyPlacesRequest $request, MapboxPlacesService $service)
+    public function nearby(NearbyPlacesRequest $request, HerePlacesService $service)
     {
         try {
             return response()->json($service->searchNearby(

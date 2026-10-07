@@ -4,20 +4,137 @@ namespace App\Services;
 
 use App\Http\Requests\AdvertisementStoreRequest;
 use App\Models\Advertisement;
+use App\Models\Contact;
+use App\Models\Media;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class AdvertisementService
 {
     public static function prepareAdvertisement(AdvertisementStoreRequest $request)
     {
-        $advertisementData = $request->validated();
+        $advertisementData = array_diff_key($request->validated(), array_flip(['contacts']));
 
         $advertisement = new Advertisement($advertisementData);
         $advertisement->created_by = auth()->user()->id;
 
         return $advertisement;
+    }
+
+    public static function createContactsForAdvertisement(int $advertisementId, array $contacts): void
+    {
+        foreach (array_values(array_slice($contacts, 0, 3)) as $index => $contact) {
+            Contact::create([
+                'advertisement_id' => $advertisementId,
+                'contact_type' => $contact['contact_type'],
+                'contact_name' => $contact['contact_name'],
+                'contact_value' => $contact['contact_value'],
+                'order' => $contact['order'] ?? ($index + 1),
+            ]);
+        }
+    }
+
+    public static function createMediasForAdvertisement(int $advertisementId, array $medias): void
+    {
+        foreach (array_values($medias) as $index => $media) {
+            $uploadedFile = null;
+            $mediaType = null;
+            $url = null;
+
+            if ($media instanceof UploadedFile) {
+                $uploadedFile = $media;
+                $mediaType = self::resolveMediaTypeFromUploadedFile($uploadedFile);
+                $url = self::storeUploadedMedia($advertisementId, $uploadedFile);
+            } elseif (is_array($media)) {
+                if (isset($media['file']) && $media['file'] instanceof UploadedFile) {
+                    $uploadedFile = $media['file'];
+                    $mediaType = $media['media_type'] ?? self::resolveMediaTypeFromUploadedFile($uploadedFile);
+                    $url = self::storeUploadedMedia($advertisementId, $uploadedFile);
+                } elseif (!empty($media['url'])) {
+                    $mediaType = $media['media_type'] ?? 'Image';
+                    $url = $media['url'];
+                }
+            }
+
+            if ($url === null) {
+                continue;
+            }
+
+            $order = is_array($media) ? ($media['order'] ?? ($index + 1)) : ($index + 1);
+
+            Media::create([
+                'advertisement_id' => $advertisementId,
+                'media_type' => $mediaType,
+                'url' => $url,
+                'order' => $order,
+            ]);
+        }
+    }
+
+    private static function resolveMediaTypeFromUploadedFile(UploadedFile $file): string
+    {
+        $mimeType = strtolower($file->getMimeType() ?? '');
+
+        if (str_starts_with($mimeType, 'image/')) {
+            return 'Image';
+        }
+
+        if (str_starts_with($mimeType, 'video/')) {
+            return 'Video';
+        }
+
+        throw ValidationException::withMessages([
+            'medias' => ['Formato de arquivo incompatível. Envie apenas imagens ou vídeos válidos.'],
+        ]);
+    }
+
+    private static function storeUploadedMedia(int $advertisementId, UploadedFile $file): string
+    {
+        $mimeType = strtolower($file->getMimeType() ?? '');
+
+        if (str_starts_with($mimeType, 'image/')) {
+            $maxSize = 10 * 1024 * 1024;
+        } elseif (str_starts_with($mimeType, 'video/')) {
+            $maxSize = 100 * 1024 * 1024;
+        } else {
+            throw ValidationException::withMessages([
+                'medias' => ['Formato de arquivo incompatível. Envie apenas imagens ou vídeos válidos.'],
+            ]);
+        }
+
+        if ($file->getSize() > $maxSize) {
+            throw ValidationException::withMessages([
+                'medias' => ['A mídia enviada excede o tamanho permitido. Imagens até 10 MB e vídeos até 100 MB.'],
+            ]);
+        }
+
+        $extension = $file->getClientOriginalExtension() ?: pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION);
+        $directory = 'advertisements/' . $advertisementId;
+        $filename = Str::uuid() . '.' . $extension;
+        $path = $file->storeAs($directory, $filename, 'public');
+
+        return self::normalizeStorageUrl(Storage::disk('public')->url($path));
+    }
+
+    public static function normalizeStorageUrl(string $url): string
+    {
+        $normalized = trim($url);
+        $baseUrl = rtrim((string) config('app.url'), '/');
+
+        if ($baseUrl !== '' && str_starts_with($normalized, $baseUrl . '/storage/')) {
+            return str_replace($baseUrl, '', $normalized);
+        }
+
+        if (str_starts_with($normalized, '/storage/')) {
+            return $normalized;
+        }
+
+        return '';
     }
 
     public static function generateDescription(array $advertisementData): string
@@ -29,6 +146,7 @@ class AdvertisementService
         }
 
         $prompt = self::buildDescriptionPrompt($advertisementData);
+        AiSafetyService::validatePrompt($prompt);
 
         try {
             $response = Http::timeout(config('services.google_gemini.timeout', 30))
@@ -50,8 +168,7 @@ class AdvertisementService
         }
 
         $content = $response->json('candidates.0.content.parts.0.text');
-        $description = trim((string) $content);
-        $description = preg_replace('/^```(?:json|text)?\s*|\s*```$/i', '', $description) ?? $description;
+        $description = AiSafetyService::validateGeneratedText((string) $content);
 
         if ($description === '') {
             throw new RuntimeException('O Gemini não retornou uma descrição válida para o anúncio.');

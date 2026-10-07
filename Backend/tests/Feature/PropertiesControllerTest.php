@@ -7,12 +7,15 @@ use App\Enum\AdvertisementType;
 use App\Enum\AmbientType;
 use App\Enum\BusinessType;
 use App\Enum\PropertyType;
+use App\Enum\ContactType;
 use App\Models\Advertisement;
 use App\Models\City;
+use App\Models\Contact;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\PropertyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -55,6 +58,15 @@ class PropertiesControllerTest extends TestCase
             'guest_capacity' => 4,
             'price_condominium' => 500.00,
             'price_urban_property_tax' => 300.00,
+            'contacts' => [[
+                'contact_type' => ContactType::WHATSAPP->value,
+                'contact_name' => 'Corretor',
+                'contact_value' => '+55 31 99999-1234',
+                'order' => 1,
+            ]],
+            'medias' => [
+                UploadedFile::fake()->create('apartamento-destaque.jpg', 1024, 'image/jpeg'),
+            ],
         ];
 
         $response = $this->postJson('/api/properties', $payload);
@@ -74,6 +86,16 @@ class PropertiesControllerTest extends TestCase
             'price' => '350000.00',
             'address' => 'Rua das Flores, 123',
         ]);
+
+        $advertisement = Advertisement::where('title', 'Apartamento em destaque')->first();
+        $this->assertNotNull($advertisement);
+        $this->assertDatabaseHas('contacts', [
+            'advertisement_id' => $advertisement->id,
+            'contact_type' => ContactType::WHATSAPP->value,
+            'contact_name' => 'Corretor',
+            'contact_value' => '+55 31 99999-1234',
+        ]);
+        $this->assertEquals(1, Contact::where('advertisement_id', $advertisement->id)->count());
     }
 
     public function test_it_updates_a_property_and_its_advertisement_for_the_owner(): void
@@ -304,10 +326,10 @@ class PropertiesControllerTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), 'generativelanguage.googleapis.com'));
     }
 
-    public function test_it_searches_properties_nearby_places_using_mapbox_search_and_natural_language(): void
+    public function test_it_searches_properties_nearby_places_using_here_search_and_natural_language(): void
     {
         config()->set('services.google_gemini.key', 'test-gemini-key');
-        config()->set('services.mapbox.access_token', 'test-mapbox-token');
+        config()->set('services.here.api_key', 'test-here-key');
 
         $city = City::create([
             'name' => 'Belo Horizonte',
@@ -380,15 +402,13 @@ class PropertiesControllerTest extends TestCase
                     ],
                 ]],
             ], 200),
-            'https://api.mapbox.com/search/searchbox/v1/nearby*' => Http::response([
-                'features' => [
+            'https://discover.search.hereapi.com/v1/discover*' => Http::response([
+                'items' => [
                     [
-                        'properties' => [
-                            'name' => 'Escola Municipal',
-                            'category' => 'school',
-                        ],
-                        'geometry' => [
-                            'coordinates' => [-43.9345, -19.9167],
+                        'title' => 'Escola Municipal',
+                        'position' => [
+                            'lat' => -19.9167,
+                            'lng' => -43.9345,
                         ],
                     ],
                 ],
@@ -404,7 +424,7 @@ class PropertiesControllerTest extends TestCase
             ->assertJsonPath('nearby_place.type', 'school')
             ->assertJsonPath('data.0.id', $matchingProperty->id);
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.mapbox.com/search/searchbox/v1/nearby'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'discover.search.hereapi.com/v1/discover'));
     }
 
     public function test_it_searches_properties_using_real_gemini_api(): void
@@ -463,7 +483,21 @@ class PropertiesControllerTest extends TestCase
         $this->assertContains($property->id, array_column($response->json('data'), 'id'));
     }
 
-    public function test_geocoding_api(){
+    public function test_geocoding_api(): void
+    {
+        config()->set('services.here.api_key', 'test-here-key');
+
+        Http::fake([
+            'https://geocode.search.hereapi.com/v1/geocode*' => Http::response([
+                'items' => [[
+                    'position' => [
+                        'lat' => -19.9167,
+                        'lng' => -43.9345,
+                    ],
+                ]],
+            ], 200),
+        ]);
+
         $coordinates = PropertyService::getCoordinates('rua frederico trentini,299');
 
         $this->assertIsArray($coordinates);
@@ -472,5 +506,13 @@ class PropertiesControllerTest extends TestCase
         $this->assertLessThanOrEqual(90, (float) $coordinates[0]);
         $this->assertGreaterThanOrEqual(-180, (float) $coordinates[1]);
         $this->assertLessThanOrEqual(180, (float) $coordinates[1]);
+
+        Http::assertSent(function ($request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return str_contains($request->url(), 'geocode.search.hereapi.com/v1/geocode')
+                && ($query['q'] ?? null) === 'rua frederico trentini,299'
+                && ($query['apiKey'] ?? null) === 'test-here-key';
+        });
     }
 }

@@ -13,8 +13,10 @@ class PropertyService
 {
     public static function prepareProperty(PropertyStoreRequest $request, string $id)
     {
+        $propertyData = array_diff_key($request->validated(), array_flip(['contacts']));
+
         return Property::create(array_merge(
-            $request->validated(),
+            $propertyData,
             ['created_by' => auth()->user()->id],
             ['advertisement_id' => $id],
             ['coordinates' => PropertyService::getCoordinates($request->address)]
@@ -23,7 +25,7 @@ class PropertyService
 
     public static function prepareAdvertisement(PropertyStoreRequest $request)
     {
-        $advertisementData = $request->validated();
+        $advertisementData = array_diff_key($request->validated(), array_flip(['contacts']));
 
         return Advertisement::create(array_merge(
             $advertisementData,
@@ -185,13 +187,6 @@ class PropertyService
     }
 
     public static function getCoordinates(string $address){
-        $url = 'https://api.mapbox.com/search/geocode/v6/forward?q='.$address.'&limit=1&access_token='.env('COORDINATES_API_TOKEN');
-        $response = http::timeout(60)->get($url);
-
-        if($response->failed() || empty($response['features'])){
-            return null;
-        }
-
-        return $coordinates = array_reverse($response['features'][0]['geometry']['coordinates']);
+        return app(HerePlacesService::class)->geocodeAddress($address);
     }
 }

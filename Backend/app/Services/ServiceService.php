@@ -13,7 +13,7 @@ class ServiceService
 {
     public static function prepareAdvertisement(ServiceStoreRequest|ServiceUpdateRequest $request): Advertisement
     {
-        $advertisement = $request->validated();
+        $advertisement = array_diff_key($request->validated(), array_flip(['contacts']));
 
         $advertisement['created_by'] = auth()->user()->id;
         $advertisement['type'] = AdvertisementType::SERVICE->value;

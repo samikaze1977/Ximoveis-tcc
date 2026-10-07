@@ -11,6 +11,7 @@ use App\Http\Controllers\FavoritesController;
 use App\Http\Controllers\MediasController;
 use App\Http\Controllers\PlacesController;
 use App\Http\Controllers\PropertiesController;
+use App\Http\Controllers\RecommendationsController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReviewsController;
 use App\Http\Controllers\ServicesController;
@@ -46,6 +47,11 @@ Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)
 Route::get('/advertisements/all/{id}', [AdvertisementsController::class, 'getAllFromUser']);
 Route::get('/advertisements/properties/{id}', [AdvertisementsController::class, 'getAllPropertiesFromUser']);
 Route::get('/advertisements/services/{id}', [AdvertisementsController::class, 'getAllServicesFromUser']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/advertisements/{advertisementId}/click', [RecommendationsController::class, 'trackAdvertisementClick']);
+    Route::get('/recommendations/properties', [RecommendationsController::class, 'properties']);
+    Route::get('/recommendations/services', [RecommendationsController::class, 'services']);
+});
 
 
 

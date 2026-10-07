@@ -25,6 +25,13 @@ class NaturalLanguageServiceSearchService
 
     private function interpret(string $text): array
     {
+        AiSafetyService::validatePrompt($text);
+        $safeText = AiSafetyService::sanitizePromptText($text);
+
+        if ($safeText === '') {
+            throw new RuntimeException('A consulta enviada à IA está vazia depois da validação de segurança.');
+        }
+
         $apiKey = config('services.google_gemini.key');
 
         if (empty($apiKey)) {
@@ -38,7 +45,7 @@ class NaturalLanguageServiceSearchService
                 ->post($this->endpoint($apiKey), [
                     'contents' => [[
                         'role' => 'user',
-                        'parts' => [['text' => $this->prompt($text)]],
+                        'parts' => [['text' => $this->prompt($safeText)]],
                     ]],
                     'generationConfig' => [
                         'temperature' => 0,
@@ -51,7 +58,8 @@ class NaturalLanguageServiceSearchService
         }
 
         $content = $response->json('candidates.0.content.parts.0.text');
-        $decoded = json_decode($this->cleanJson((string) $content), true);
+        $cleanedContent = AiSafetyService::validateGeneratedText((string) $content);
+        $decoded = json_decode($this->cleanJson($cleanedContent), true);
 
         if (!is_array($decoded)) {
             throw new RuntimeException('O Gemini retornou uma resposta inválida para a busca de serviços.');

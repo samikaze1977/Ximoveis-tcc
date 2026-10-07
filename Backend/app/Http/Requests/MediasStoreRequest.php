@@ -16,8 +16,9 @@ class MediasStoreRequest extends FormRequest
     {
         return [
             'advertisement_id' => ['required', 'integer', 'exists:advertisements,id'],
-            'media_type' => ['required', 'string', 'in:'.implode(',', array_column(MediaType::cases(), 'value'))],
-            'url' => ['required', 'string', 'max:500'],
+            'file' => ['required_without:url', 'nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo', 'max:102400'],
+            'url' => ['required_without:file', 'nullable', 'string', 'max:500', 'regex:/^(\/storage\/|https?:\/\/.*\/storage\/)/i'],
+            'media_type' => ['nullable', 'string', 'in:'.implode(',', array_column(MediaType::cases(), 'value'))],
             'order' => ['sometimes', 'integer'],
         ];
     }
@@ -40,7 +41,7 @@ class MediasStoreRequest extends FormRequest
         return [
             'advertisement_id' => 'ID do anúncio',
             'media_type' => 'Tipo da mídia',
-            'url' => 'URL',
+            'file' => 'arquivo',
             'order' => 'Ordem',
         ];
     }

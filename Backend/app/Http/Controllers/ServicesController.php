@@ -7,6 +7,7 @@ use App\Http\Requests\ServiceUpdateRequest;
 use App\Http\Requests\ServiceSearchRequest;
 use App\Models\Advertisement;
 use App\Models\Service;
+use App\Services\AdvertisementService;
 use App\Services\ServiceService;
 use App\Services\UserService;
 use DB;
@@ -51,6 +52,8 @@ class ServicesController extends Controller
         DB::transaction(function() use ($request) {
             $advertisement = ServiceService::prepareAdvertisement($request);
             $service = ServiceService::prepareService($request, $advertisement->id);
+            AdvertisementService::createContactsForAdvertisement($advertisement->id, $request->input('contacts', []));
+            AdvertisementService::createMediasForAdvertisement($advertisement->id, $request->file('medias', []));
         });
 
         return response()->json([

@@ -4,12 +4,17 @@ namespace Tests\Feature;
 
 use App\Enum\AdvertisementStatus;
 use App\Enum\AdvertisementType;
+use App\Enum\ContactType;
+use App\Enum\MediaType;
 use App\Enum\PriceType;
 use App\Models\Advertisement;
 use App\Models\City;
+use App\Models\Contact;
+use App\Models\Media;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -37,6 +42,15 @@ class ServicesControllerTest extends TestCase
             'category' => 'Limpeza',
             'price' => 180.50,
             'price_type' => PriceType::FIXED->value,
+            'contacts' => [[
+                'contact_type' => ContactType::PHONE->value,
+                'contact_name' => 'Atendimento',
+                'contact_value' => '(11) 3333-4444',
+                'order' => 1,
+            ]],
+            'medias' => [
+                UploadedFile::fake()->create('servico-limpeza.jpg', 1024, 'image/jpeg'),
+            ],
         ];
 
         $response = $this->postJson('/api/services', $payload);
@@ -54,6 +68,22 @@ class ServicesControllerTest extends TestCase
             'category' => 'Limpeza',
             'price' => '180.50',
         ]);
+
+        $advertisement = Advertisement::where('title', 'Serviço de limpeza')->first();
+        $this->assertNotNull($advertisement);
+        $this->assertDatabaseHas('contacts', [
+            'advertisement_id' => $advertisement->id,
+            'contact_type' => ContactType::PHONE->value,
+            'contact_name' => 'Atendimento',
+            'contact_value' => '(11) 3333-4444',
+        ]);
+        $this->assertEquals(1, Contact::where('advertisement_id', $advertisement->id)->count());
+        $this->assertDatabaseHas('medias', [
+            'advertisement_id' => $advertisement->id,
+            'media_type' => MediaType::IMAGE->value,
+        ]);
+        $this->assertEquals(1, Media::where('advertisement_id', $advertisement->id)->count());
+        $this->assertStringContainsString('/storage/', Media::where('advertisement_id', $advertisement->id)->first()->url);
     }
 
     public function test_it_updates_a_service_and_its_advertisement_for_the_owner(): void

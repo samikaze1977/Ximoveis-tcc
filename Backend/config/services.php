@@ -41,9 +41,9 @@ return [
         'timeout' => (int) env('GOOGLE_GEMINI_TIMEOUT', 30),
     ],
 
-    'mapbox' => [
-        'access_token' => env('COORDINATES_API_TOKEN'),
-        'timeout' => (int) env('MAPBOX_TIMEOUT', 30),
+    'here' => [
+        'api_key' => env('HERE_API_KEY', env('COORDINATES_API_TOKEN')),
+        'timeout' => (int) env('HERE_TIMEOUT', env('MAPBOX_TIMEOUT', 30)),
     ],
 
     'google_places' => [

@@ -2,6 +2,6 @@
 
 namespace App\Services;
 
-class GooglePlacesService extends MapboxPlacesService
+class GooglePlacesService extends HerePlacesService
 {
 }

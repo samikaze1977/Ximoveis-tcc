@@ -6,6 +6,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Enum\BusinessType;
 use App\Enum\AdvertisementStatus;
+use App\Enum\ContactType;
 use App\Enum\PropertyType;
 use App\Enum\AmbientType;
 use App\Enum\Amenities;
@@ -50,6 +51,12 @@ class PropertyStoreRequest extends FormRequest
             'price_condominium' => ['nullable', 'numeric', 'min:0'],
             'price_urban_property_tax' => ['nullable', 'numeric', 'min:0'],
             'amenities' => ['nullable', 'array', 'in:'.implode(',', array_column(Amenities::cases(), 'value'))],
+            'contacts' => ['required', 'array', 'min:1', 'max:3'],
+            'contacts.*.contact_type' => ['required', 'string', 'in:'.implode(',', array_column(ContactType::cases(), 'value'))],
+            'contacts.*.contact_name' => ['required', 'string', 'max:80'],
+            'contacts.*.contact_value' => ['required', 'string', 'max:100'],
+            'contacts.*.order' => ['sometimes', 'integer', 'min:1', 'max:3'],
+            'medias' => ['required', 'array', 'min:1'],
         ];
     }
 
@@ -91,7 +98,12 @@ class PropertyStoreRequest extends FormRequest
             'guest_capacity' => 'capacidade de hóspedes',
             'price_condominium' => 'preço do condomínio',
             'price_urban_property_tax' => 'preço do IPTU',
-            'amenities' => 'comodidades'
+            'amenities' => 'comodidades',
+            'contacts' => 'contatos',
+            'contacts.*.contact_type' => 'tipo do contato',
+            'contacts.*.contact_name' => 'nome do contato',
+            'contacts.*.contact_value' => 'valor do contato',
+            'contacts.*.order' => 'ordem do contato',
         ];
     }
 }

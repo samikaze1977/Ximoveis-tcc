@@ -130,26 +130,26 @@ class CrudControllersSmokeTest extends TestCase
         $create = $this->postJson('/api/medias', [
             'advertisement_id' => $advertisement->id,
             'media_type' => MediaType::IMAGE->value,
-            'url' => 'https://example.com/upload.png',
+            'url' => '/storage/upload.png',
             'order' => 1,
         ]);
 
         $create->assertStatus(201)
-            ->assertJsonPath('url', 'https://example.com/upload.png');
+            ->assertJsonPath('url', '/storage/upload.png');
 
-        $media = Media::where('url', 'https://example.com/upload.png')->first();
-        $this->assertDatabaseHas('medias', ['id' => $media->id, 'url' => 'https://example.com/upload.png']);
+        $media = Media::where('url', '/storage/upload.png')->first();
+        $this->assertDatabaseHas('medias', ['id' => $media->id, 'url' => '/storage/upload.png']);
 
         $list = $this->getJson('/api/medias');
         $list->assertStatus(200);
 
         $show = $this->getJson('/api/medias/' . $media->id);
         $show->assertStatus(200)
-            ->assertJsonPath('url', 'https://example.com/upload.png');
+            ->assertJsonPath('url', '/storage/upload.png');
 
-        $update = $this->putJson('/api/medias/' . $media->id, ['url' => 'https://example.com/upload-2.png']);
+        $update = $this->putJson('/api/medias/' . $media->id, ['url' => '/storage/upload-2.png']);
         $update->assertStatus(200)
-            ->assertJsonPath('url', 'https://example.com/upload-2.png');
+            ->assertJsonPath('url', '/storage/upload-2.png');
 
         $delete = $this->deleteJson('/api/medias/' . $media->id);
         $delete->assertStatus(200);

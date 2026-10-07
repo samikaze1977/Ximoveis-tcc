@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Enum\AdvertisementStatus;
 use App\Enum\AdvertisementType;
+use App\Enum\ContactType;
+use App\Enum\MediaType;
 use App\Enum\PriceType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,6 +36,12 @@ class ServiceStoreRequest extends FormRequest
             'price' => ['required', 'numeric', 'min:0'],
             'price_type' => ['nullable', 'string', 'in:' . implode(',', array_column(PriceType::cases(), 'value'))],
             'price_type_custom' => ['nullable', 'string', 'max:60', 'required_if:price_type,Other'],
+            'contacts' => ['required', 'array', 'min:1', 'max:3'],
+            'contacts.*.contact_type' => ['required', 'string', 'in:' . implode(',', array_column(ContactType::cases(), 'value'))],
+            'contacts.*.contact_name' => ['required', 'string', 'max:80'],
+            'contacts.*.contact_value' => ['required', 'string', 'max:100'],
+            'contacts.*.order' => ['sometimes', 'integer', 'min:1', 'max:3'],
+            'medias' => ['required', 'array', 'min:1'],
         ];
     }
 
@@ -64,6 +72,15 @@ class ServiceStoreRequest extends FormRequest
             'price' => 'preço',
             'price_type' => 'tipo de preço',
             'price_type_custom' => 'tipo de preço personalizado',
+            'contacts' => 'contatos',
+            'contacts.*.contact_type' => 'tipo do contato',
+            'contacts.*.contact_name' => 'nome do contato',
+            'contacts.*.contact_value' => 'valor do contato',
+            'contacts.*.order' => 'ordem do contato',
+            'medias' => 'mídias',
+            'medias.*.media_type' => 'tipo da mídia',
+            'medias.*.url' => 'URL da imagem',
+            'medias.*.order' => 'ordem da mídia',
         ];
     }
 }
