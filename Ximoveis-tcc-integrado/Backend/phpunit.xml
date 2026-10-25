@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="DB_URL" value=""/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- testes não consultam o OpenStreetMap real; quem precisa liga e usa Http::fake -->
+        <env name="OVERPASS_ENABLED" value="false"/>
+        <!-- os testes simulam o Gemini; o .env local pode apontar outro provedor -->
+        <env name="AI_PROVIDER" value="gemini"/>
+        <!-- Google Maps só nos testes que o ligam com Http::fake -->
+        <env name="GOOGLE_PLACES_API_KEY" value=""/>
+        <!-- sem e-mail o geocodificador não sai para a rede; os testes dele ligam -->
+        <env name="NOMINATIM_EMAIL" value=""/>
+        <!-- os testes não chamam o Node; os da otimização a ligam com Process::fake -->
+        <env name="GLTF_OPTIMIZE" value="false"/>
+        <env name="MODEL_3D_MAX_MB" value="50"/>
+    </php>
+</phpunit>
