@@ -1,0 +1,201 @@
+/* O formulário toma emprestado o esqueleto de AdForm.module.css — mesmos
+   fieldsets, mesmos campos, mesmo botão de salvar. Aqui ficam só o cabeçalho da
+   página, o resumo da conta e a faixa da foto. */
+
+.page {
+  /* O cabeçalho é fixo; sem o respiro o título nasce embaixo dele. */
+  padding: calc(var(--header-height) + 48px) 0 72px;
+}
+
+.header {
+  margin-bottom: 28px;
+  animation: headerIn 0.5s ease-out both;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.gate {
+  margin: 48px 0;
+  text-align: center;
+  font-size: 0.98rem;
+  color: var(--color-text-secondary);
+}
+
+/* --- resumo da conta --- */
+
+.summary {
+  margin-bottom: 32px;
+}
+
+.summaryTitle {
+  margin: 0 0 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.summaryState {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-error);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  text-decoration: none;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-elevated);
+}
+
+.tileIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.14);
+  color: var(--color-primary);
+}
+
+.tileIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tileBody {
+  display: flex;
+  flex-direction: column;
+}
+
+.tileValue {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.tileLabel {
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+/* --- foto de perfil --- */
+
+/* A foto ao lado do seletor: o avatar redondo mostra como a conta vai aparecer
+   no cabeçalho, que é o lugar onde o usuário realmente a vê. */
+.avatarRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.avatarPreview {
+  flex-shrink: 0;
+}
+
+.avatarImage,
+.avatarFallback {
+  display: block;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+}
+
+.avatarImage {
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+}
+
+.avatarFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(140deg, var(--color-primary-hover), var(--color-primary-active));
+  color: var(--color-on-primary);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.avatarIcon {
+  width: 40px;
+  height: 40px;
+}
+
+.avatarPicker {
+  /* Sem base zero o seletor não encolhe e a faixa quebra antes da hora. */
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.avatarActionButton {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.avatarActionButton:hover {
+  color: var(--color-primary);
+}
+
+.avatarNote {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  color: var(--color-text-secondary);
+}
+
+@keyframes headerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header {
+    animation: none;
+  }
+}

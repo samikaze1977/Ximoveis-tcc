@@ -1,0 +1,182 @@
+/*
+ * Barra de filtros das vitrines. Fica sobre o fundo da página, e não sobre a
+ * foto do herói: superfície sólida aqui, ao contrário do cartão de vidro da
+ * tela inicial.
+ */
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 28px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.searchRow {
+  display: flex;
+  gap: 10px;
+}
+
+.searchField {
+  flex: 1;
+  /* Sem base zero o campo não encolhe e o botão é empurrado para fora. */
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.searchField:hover {
+  border-color: rgba(245, 166, 35, 0.4);
+}
+
+/* O campo inteiro reage ao foco do input que mora dentro dele. */
+.searchField:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.16);
+}
+
+.searchIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  transition: color 0.25s ease;
+}
+
+.searchField:focus-within .searchIcon {
+  color: var(--color-primary);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--color-placeholder);
+}
+
+.searchButton {
+  padding: 0 26px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary));
+  color: var(--color-on-primary);
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(245, 166, 35, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.searchButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(245, 166, 35, 0.35);
+  filter: brightness(1.05);
+}
+
+.searchButton:active {
+  transform: translateY(0);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.control {
+  display: inline-flex;
+}
+
+/* O seletor imita a pílula dos filtros da tela inicial, mas continua um
+   <select> de verdade — é ele que o teclado e o leitor de tela entendem. */
+.select {
+  appearance: none;
+  padding: 9px 34px 9px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-input-bg);
+  /* Seta desenhada no próprio fundo: o appearance:none apaga a nativa. */
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5a623' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.2s ease;
+}
+
+.select:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.select:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.16);
+}
+
+/* As opções abrem numa camada do sistema, fora do CSS da página: sem cor
+   explícita elas nascem com o padrão claro do navegador, ilegível aqui. */
+.select option {
+  background: var(--color-bg-alt);
+  color: var(--color-text-primary);
+}
+
+.clearButton {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.clearButton:hover {
+  color: var(--color-primary);
+}
+
+.count {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+@media (max-width: 560px) {
+  .searchRow {
+    flex-direction: column;
+  }
+
+  .searchButton {
+    padding: 13px 26px;
+  }
+
+  .clearButton {
+    margin-left: 0;
+  }
+}

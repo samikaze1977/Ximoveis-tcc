@@ -1,0 +1,541 @@
+.header {
+  background: linear-gradient(135deg, #3a2013 0%, #1a0f0a 100%);
+  /* O cabeçalho do site é fixo: sem o desconto da altura dele, a linha de
+     Voltar/Favoritar/Denunciar nasce por baixo e fica inclicável. */
+  padding: calc(var(--header-height) + 32px) 0 32px;
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0;
+}
+
+.backButton:hover {
+  color: var(--color-text-primary);
+}
+
+.backIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-soft);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.actionButton:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.actionButtonActive {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: #fff;
+}
+
+.actionButtonReport {
+  background: rgba(255, 107, 107, 0.14);
+  border-color: rgba(255, 107, 107, 0.3);
+}
+
+.actionButtonReport:hover {
+  background: rgba(255, 107, 107, 0.22);
+}
+
+.actionButtonDelete {
+  background: rgba(255, 107, 107, 0.16);
+  border-color: rgba(255, 107, 107, 0.32);
+}
+
+.actionButtonDelete:hover {
+  background: rgba(255, 107, 107, 0.26);
+}
+
+.actionIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.badgeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.typeBadge {
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.typeBadgeVenda {
+  background: #7a2e22;
+}
+
+.typeBadgeAluguel {
+  background: #2f7a4f;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin-bottom: 8px;
+}
+
+.address {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}
+
+.addressIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.content {
+  padding: 40px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.sectionCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  padding: 24px;
+}
+
+.sectionTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.description {
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.specsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.specItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.specIconWrap {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 166, 35, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.specIcon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary);
+}
+
+.specLabel {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 2px;
+}
+
+.specValue {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.placeholderBox {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-soft);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(245, 166, 35, 0.08), rgba(245, 166, 35, 0.02));
+}
+
+.placeholderIconWrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.placeholderIcon {
+  width: 26px;
+  height: 26px;
+  color: var(--color-primary);
+}
+
+.placeholderTitle {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.placeholderText {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+.streetViewBox {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--color-border-soft);
+  background: linear-gradient(180deg, #2a3a2a 0%, #16241c 60%, #101a14 100%);
+}
+
+.streetViewOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: rgba(16, 10, 6, 0.35);
+  backdrop-filter: blur(1px);
+}
+
+.streetViewCard {
+  background: rgba(26, 15, 10, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  padding: 22px 28px;
+  max-width: 280px;
+  box-shadow: var(--shadow-elevated);
+}
+
+.streetViewIconWrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.16);
+  border: 1px solid rgba(245, 166, 35, 0.3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+}
+
+.streetViewIcon {
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary);
+}
+
+.streetViewAddress {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--color-text-primary);
+  margin-bottom: 2px;
+}
+
+.streetViewNeighborhood {
+  font-size: 0.76rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 12px;
+}
+
+.streetViewSoon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.streetViewSoonIcon {
+  width: 13px;
+  height: 13px;
+}
+
+.streetViewBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--color-text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.streetViewBadgeIcon {
+  width: 12px;
+  height: 12px;
+}
+
+.streetViewCaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.76rem;
+  color: var(--color-text-secondary);
+}
+
+.streetViewCaptionIcon {
+  width: 14px;
+  height: 14px;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.sidebar {
+  position: sticky;
+  top: calc(var(--header-height) + 24px);
+}
+
+.priceBlock {
+  text-align: center;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.priceLabel {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 4px;
+}
+
+.priceValue {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.contactTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.contactList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contactItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-input-bg);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.15s ease;
+}
+
+.contactItem:hover {
+  background: rgba(245, 166, 35, 0.1);
+}
+
+.contactItemWhatsapp {
+  background: rgba(47, 122, 79, 0.14);
+  border: 1px solid rgba(47, 122, 79, 0.28);
+}
+
+.contactItemWhatsapp:hover {
+  background: rgba(47, 122, 79, 0.24);
+}
+
+.contactIconWrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.contactIconWrapWhatsapp {
+  background: rgba(47, 122, 79, 0.22);
+}
+
+.contactIcon {
+  width: 16px;
+  height: 16px;
+  color: var(--color-primary);
+}
+
+.contactIconWhatsapp {
+  color: #4fbf78;
+}
+
+.contactLabel {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 1px;
+}
+
+.contactValue {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+  }
+
+  .specsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Contato bloqueado para visitante anônimo: a API não devolve telefone e
+   e-mail sem sessão, então o cartão convida a entrar em vez de mostrar vazio. */
+.contactGate {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 18px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contactGate:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Ficha do serviço: ocupa o lugar de quartos/banheiros/área, que não existem. */
+.serviceFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+
+.amenityList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amenityItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  color: var(--color-text-secondary);
+}
+
+.amenityDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  flex-shrink: 0;
+}

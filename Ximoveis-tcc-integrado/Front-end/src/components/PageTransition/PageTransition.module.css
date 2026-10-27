@@ -1,0 +1,30 @@
+/*
+ * Cada rota entra com um deslize curto. O corte seco entre páginas não dá
+ * pista de que algo mudou; meio segundo de movimento resolve isso sem virar
+ * espera.
+ */
+/*
+ * `backwards`, e não `both`: com `both` o transform do fim da animação ficava
+ * aplicado para sempre, e um transform num ancestral faz `position: fixed` se
+ * posicionar pela página em vez da tela (quebrava o Street View expandido).
+ */
+.page {
+  animation: pageIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    animation: none;
+  }
+}

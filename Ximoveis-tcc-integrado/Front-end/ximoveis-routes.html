@@ -1,0 +1,449 @@
+<title>Ximóveis API — Route Map</title>
+<style>
+@font-face {
+  font-family: 'Sono';
+  src: local('Consolas');
+}
+
+:root {
+  --bg: #f7f5f0;
+  --bg-raised: #ffffff;
+  --ink: #201d18;
+  --ink-soft: #5a5548;
+  --line: #e2ddd0;
+  --accent: #1f5f4f;
+  --accent-soft: #e5efe9;
+  --live: #1f5f4f;
+  --live-bg: #e5efe9;
+  --stub: #8a8272;
+  --stub-bg: #eeeae1;
+  --bug: #a13d2e;
+  --bug-bg: #f7e8e3;
+  --code-bg: #efece3;
+  --shadow: 0 1px 2px rgba(32,29,24,0.06), 0 8px 24px rgba(32,29,24,0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181a;
+    --bg-raised: #1e2124;
+    --ink: #e9e6de;
+    --ink-soft: #a5a093;
+    --line: #33362f;
+    --accent: #5fb99a;
+    --accent-soft: #1d2b26;
+    --live: #5fb99a;
+    --live-bg: #1d2b26;
+    --stub: #96907e;
+    --stub-bg: #262822;
+    --bug: #e2887a;
+    --bug-bg: #2e201c;
+    --code-bg: #24211c;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #16181a;
+  --bg-raised: #1e2124;
+  --ink: #e9e6de;
+  --ink-soft: #a5a093;
+  --line: #33362f;
+  --accent: #5fb99a;
+  --accent-soft: #1d2b26;
+  --live: #5fb99a;
+  --live-bg: #1d2b26;
+  --stub: #96907e;
+  --stub-bg: #262822;
+  --bug: #e2887a;
+  --bug-bg: #2e201c;
+  --code-bg: #24211c;
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+}
+:root[data-theme="light"] {
+  --bg: #f7f5f0;
+  --bg-raised: #ffffff;
+  --ink: #201d18;
+  --ink-soft: #5a5548;
+  --line: #e2ddd0;
+  --accent: #1f5f4f;
+  --accent-soft: #e5efe9;
+  --live: #1f5f4f;
+  --live-bg: #e5efe9;
+  --stub: #8a8272;
+  --stub-bg: #eeeae1;
+  --bug: #a13d2e;
+  --bug-bg: #f7e8e3;
+  --code-bg: #efece3;
+  --shadow: 0 1px 2px rgba(32,29,24,0.06), 0 8px 24px rgba(32,29,24,0.06);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  line-height: 1.55;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 4rem 1.75rem 6rem;
+}
+
+header.top {
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 0.9rem;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  margin: 0 0 0.6rem;
+  text-wrap: balance;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dek {
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  max-width: 62ch;
+  margin: 0;
+}
+
+.stat-row {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.stat {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.78rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  background: var(--bg-raised);
+}
+.stat b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+section.block { margin-bottom: 3.2rem; }
+
+h2 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin: 0 0 0.3rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+h2 .path {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.95rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  margin: 0 0 1.1rem;
+  max-width: 68ch;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.badge.live { background: var(--live-bg); color: var(--live); }
+.badge.stub { background: var(--stub-bg); color: var(--stub); }
+.badge.bug  { background: var(--bug-bg); color: var(--bug); }
+
+table.routes {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  font-size: 0.92rem;
+}
+
+.table-scroll { overflow-x: auto; }
+
+table.routes th {
+  text-align: left;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+table.routes td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+table.routes tr:last-child td { border-bottom: none; }
+
+.verb {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.verb.get { background: var(--accent-soft); color: var(--accent); }
+.verb.post { background: #e8e4d0; color: #8a6d1f; }
+.verb.put { background: #e0e6f0; color: #3a568a; }
+.verb.delete { background: var(--bug-bg); color: var(--bug); }
+
+@media (prefers-color-scheme: dark) {
+  .verb.post { background: #2c2a1c; color: #d1ab4a; }
+  .verb.put { background: #1e2530; color: #8fa8d6; }
+}
+:root[data-theme="dark"] .verb.post { background: #2c2a1c; color: #d1ab4a; }
+:root[data-theme="dark"] .verb.put { background: #1e2530; color: #8fa8d6; }
+
+.route-path {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  color: var(--ink);
+}
+
+.aux {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.aux code {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  background: var(--code-bg);
+  padding: 0.05rem 0.35rem;
+  border-radius: 3px;
+  font-size: 0.83rem;
+}
+
+.stub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.7rem;
+}
+
+.stub-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+}
+.stub-card .name {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.stub-card .desc {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: 0.3rem;
+}
+
+.callout {
+  background: var(--bug-bg);
+  border: 1px solid color-mix(in srgb, var(--bug) 30%, transparent);
+  border-radius: 8px;
+  padding: 1.1rem 1.3rem;
+  margin-top: 1.2rem;
+}
+.callout .lbl {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bug);
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+.callout ul { margin: 0; padding-left: 1.1rem; }
+.callout li { margin-bottom: 0.4rem; font-size: 0.92rem; }
+.callout li:last-child { margin-bottom: 0; }
+
+footer {
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Ximóveis · backend audit</p>
+  <h1>O que o back realmente expõe hoje</h1>
+  <p class="dek">Mapa das rotas de <code style="font-family:'SFMono-Regular',Consolas,monospace">routes/api.php</code> no projeto Laravel, para orientar a integração com o front. Poucas rotas estão de fato ligadas — o resto é scaffolding.</p>
+  <div class="stat-row">
+    <span class="stat"><b>3</b> grupos de rota ativos</span>
+    <span class="stat"><b>16</b> controllers no projeto</span>
+    <span class="stat"><b>11</b> controllers sem nenhuma rota registrada</span>
+    <span class="stat"><b>0</b> rotas em web.php</span>
+  </div>
+</header>
+
+<section class="block">
+  <h2>Base <span class="path">/api</span></h2>
+  <p class="note">Prefixo <code style="font-family:'SFMono-Regular',Consolas,monospace">/api</code> é aplicado automaticamente pelo Laravel via <code style="font-family:'SFMono-Regular',Consolas,monospace">bootstrap/app.php</code> (<code style="font-family:'SFMono-Regular',Consolas,monospace">withRouting(api: 'routes/api.php')</code>). Não há <code style="font-family:'SFMono-Regular',Consolas,monospace">config/cors.php</code> publicado no projeto — se o front rodar em outra origem, isso vai precisar ser configurado antes de qualquer chamada funcionar.</p>
+</section>
+
+<section class="block">
+  <h2>Auth <span class="badge live">live</span></h2>
+  <p class="note">Login público, emite token Sanctum. Cadastro fica dentro do controller de usuários.</p>
+  <div class="table-scroll">
+  <table class="routes">
+    <tr><th>Verbo</th><th>Rota</th><th>Body</th><th>Retorno</th></tr>
+    <tr>
+      <td><span class="verb post">POST</span></td>
+      <td class="route-path">/api/users/login</td>
+      <td class="aux"><code>email</code> ou <code>cpf</code> (11 dígitos) + <code>password</code></td>
+      <td class="aux"><code>{message, access_token, admin_token, token_type}</code></td>
+    </tr>
+  </table>
+  </div>
+  <p class="note" style="margin-top:0.8rem">Logout existe no <code style="font-family:'SFMono-Regular',Consolas,monospace">AuthController</code> mas <strong>não tem rota registrada</strong> — precisa ser adicionado no <code style="font-family:'SFMono-Regular',Consolas,monospace">api.php</code> antes de o front conseguir chamá-lo.</p>
+</section>
+
+<section class="block">
+  <h2>Usuários <span class="path">/api/users</span> <span class="badge live">live</span></h2>
+  <p class="note">Resource completo via <code style="font-family:'SFMono-Regular',Consolas,monospace">apiResource</code>. Protegido por Sanctum (<code style="font-family:'SFMono-Regular',Consolas,monospace">auth_token</code> ou <code style="font-family:'SFMono-Regular',Consolas,monospace">admin_token</code>), exceto o cadastro.</p>
+  <div class="table-scroll">
+  <table class="routes">
+    <tr><th>Verbo</th><th>Rota</th><th>Auth</th><th>Body / params</th><th>Retorno</th></tr>
+    <tr>
+      <td><span class="verb post">POST</span></td>
+      <td class="route-path">/api/users</td>
+      <td class="aux">público</td>
+      <td class="aux"><code>name, email, password, password_confirmation, phone_number, cpf</code></td>
+      <td class="aux">cria, auto-loga, envia e-mail de verificação</td>
+    </tr>
+    <tr>
+      <td><span class="verb get">GET</span></td>
+      <td class="route-path">/api/users</td>
+      <td class="aux">requer <code>admin_token</code></td>
+      <td class="aux">—</td>
+      <td class="aux">lista paginada (20/página)</td>
+    </tr>
+    <tr>
+      <td><span class="verb get">GET</span></td>
+      <td class="route-path">/api/users/{id}</td>
+      <td class="aux">dono ou admin</td>
+      <td class="aux">—</td>
+      <td class="aux">usuário único</td>
+    </tr>
+    <tr>
+      <td><span class="verb put">PUT/PATCH</span></td>
+      <td class="route-path">/api/users/{id}</td>
+      <td class="aux">dono ou admin</td>
+      <td class="aux">campos opcionais: <code>name, email, password, phone_number, cpf</code></td>
+      <td class="aux"><code>{message}</code></td>
+    </tr>
+    <tr>
+      <td><span class="verb delete">DELETE</span></td>
+      <td class="route-path">/api/users/{id}</td>
+      <td class="aux">dono ou admin</td>
+      <td class="aux">—</td>
+      <td class="aux"><code>{message}</code></td>
+    </tr>
+  </table>
+  </div>
+  <div class="callout">
+    <span class="lbl">Atenção ao integrar</span>
+    <ul>
+      <li>A regra de validação de <code>phone_number</code> no update exige exatamente 20 caracteres (min e max iguais) — provável bug do backend, vale confirmar antes de formatar o campo no front.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="block">
+  <h2>Admins <span class="path">/api/admins</span> <span class="badge live">live</span></h2>
+  <p class="note">Resource completo, mas toda a classe exige <code style="font-family:'SFMono-Regular',Consolas,monospace">ability:admin_token</code> — inclusive o cadastro de novos admins.</p>
+  <div class="table-scroll">
+  <table class="routes">
+    <tr><th>Verbo</th><th>Rota</th><th>Body / params</th><th>Retorno</th></tr>
+    <tr><td><span class="verb get">GET</span></td><td class="route-path">/api/admins</td><td class="aux">—</td><td class="aux">lista</td></tr>
+    <tr><td><span class="verb post">POST</span></td><td class="route-path">/api/admins</td><td class="aux"><code>user_id</code></td><td class="aux"><code>{message}</code></td></tr>
+    <tr><td><span class="verb get">GET</span></td><td class="route-path">/api/admins/{id}</td><td class="aux">—</td><td class="aux">registro único</td></tr>
+    <tr><td><span class="verb put">PUT/PATCH</span></td><td class="route-path">/api/admins/{id}</td><td class="aux"><code>user_id</code></td><td class="aux"><code>{message}</code></td></tr>
+    <tr><td><span class="verb delete">DELETE</span></td><td class="route-path">/api/admins/{id}</td><td class="aux">—</td><td class="aux"><code>{message}</code></td></tr>
+  </table>
+  </div>
+  <div class="callout">
+    <span class="lbl">Não vai funcionar ainda</span>
+    <ul>
+      <li><b>GET /api/admins</b> chama <code>->paginate()</code> em cima de uma Collection já carregada por <code>all()</code> — isso quebra em runtime, não em uma coleção paginável.</li>
+      <li><b>PUT /api/admins/{id}</b> usa um <code>FormRequest</code> cujo <code>authorize()</code> retorna <code>false</code> sempre — o endpoint vai devolver 403 independente de quem chamar.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="block">
+  <h2>Anúncios (Advertisements) <span class="badge stub">sem rota</span></h2>
+  <p class="note">O controller existe e tem parte da lógica implementada, mas <strong>nenhuma rota está registrada</strong> em <code style="font-family:'SFMono-Regular',Consolas,monospace">api.php</code> — nada aqui é chamável pelo front até isso ser adicionado. Além disso o controller referencia campos (<code>user_id</code>, <code>price</code>) que não existem na migration de <code>advertisements</code> (que tem <code>created_by</code>, <code>city_id</code>, <code>status</code>, <code>type</code>) — schema e controller estão dessincronizados.</p>
+</section>
+
+<section class="block">
+  <h2>Demais recursos <span class="badge stub">scaffolding</span></h2>
+  <p class="note">Estes controllers só têm métodos vazios (<code style="font-family:'SFMono-Regular',Consolas,monospace">index/store/show/update/destroy</code> com um comentário no corpo) e nenhuma rota registrada. O front não tem nada para consumir aqui ainda — é trabalho do backend antes de qualquer integração.</p>
+  <div class="stub-grid">
+    <div class="stub-card"><div class="name">Propertys</div><div class="desc">imóveis: tipo, preço, área, cômodos, coordenadas</div></div>
+    <div class="stub-card"><div class="name">Medias</div><div class="desc">fotos/vídeos por anúncio</div></div>
+    <div class="stub-card"><div class="name">Tags / AdvertisementTags</div><div class="desc">marcação de anúncios</div></div>
+    <div class="stub-card"><div class="name">Reviews</div><div class="desc">nota + comentário por anúncio</div></div>
+    <div class="stub-card"><div class="name">Reports</div><div class="desc">denúncia de anúncio</div></div>
+    <div class="stub-card"><div class="name">Favorites</div><div class="desc">favoritar anúncio</div></div>
+    <div class="stub-card"><div class="name">Contacts</div><div class="desc">canais de contato do anúncio</div></div>
+    <div class="stub-card"><div class="name">Citys</div><div class="desc">cidade + estado + sigla</div></div>
+    <div class="stub-card"><div class="name">Services</div><div class="desc">categoria + preço</div></div>
+    <div class="stub-card"><div class="name">UserPreferences</div><div class="desc">preferências de busca do usuário</div></div>
+  </div>
+  <div class="callout">
+    <span class="lbl">Migrations com FK suspeita</span>
+    <ul>
+      <li><code>medias</code>, <code>favorites</code>, <code>contacts</code> e <code>advertisement_tags</code> referenciam tabelas no singular (<code>advertisement</code>, <code>user</code>) em vez de <code>advertisements</code>/<code>users</code> — isso quebra a migration a menos que essas tabelas singulares também existam. Vale confirmar com o backend antes de depender desses relacionamentos.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  Levantamento feito lendo <code style="font-family:'SFMono-Regular',Consolas,monospace">routes/api.php</code>, <code style="font-family:'SFMono-Regular',Consolas,monospace">routes/web.php</code>, os 16 controllers em <code style="font-family:'SFMono-Regular',Consolas,monospace">app/Http/Controllers</code> e as migrations correspondentes. Nenhum arquivo foi alterado.
+</footer>
+
+</div>

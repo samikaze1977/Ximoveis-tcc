@@ -1,0 +1,268 @@
+.container {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-soft);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text-primary);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease,
+    transform 0.2s ease;
+}
+
+.trigger:hover {
+  border-color: rgba(245, 166, 35, 0.6);
+  background: rgba(245, 166, 35, 0.1);
+  box-shadow: 0 6px 18px rgba(245, 166, 35, 0.18);
+  transform: translateY(-1px);
+}
+
+.trigger:active {
+  transform: translateY(0);
+}
+
+/* Aberto, o gatilho fica aceso: assim se vê de onde o painel saiu. */
+.triggerOpen {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.14);
+}
+
+.avatarImage,
+.avatarFallback {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.avatarImage {
+  object-fit: cover;
+}
+
+.avatarFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(140deg, var(--color-primary-hover), var(--color-primary-active));
+  color: var(--color-on-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.trigger:hover .avatarFallback,
+.trigger:hover .avatarImage {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.22);
+}
+
+.avatarImage {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.avatarIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/*
+ * O painel desce a partir do gatilho: a origem no canto superior direito faz o
+ * crescimento parecer sair do avatar, e não surgir do nada no meio da tela.
+ */
+.dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  min-width: 252px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(46, 28, 20, 0.72);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    var(--shadow-elevated),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transform-origin: top right;
+  animation: dropdownIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Cada item entra logo atrás do painel, de cima para baixo. */
+.list > li {
+  animation: itemIn 0.26s ease-out both;
+}
+
+.list > li:nth-child(1) { animation-delay: 0.05s; }
+.list > li:nth-child(2) { animation-delay: 0.08s; }
+.list > li:nth-child(3) { animation-delay: 0.11s; }
+.list > li:nth-child(4) { animation-delay: 0.14s; }
+.list > li:nth-child(5) { animation-delay: 0.17s; }
+
+@keyframes itemIn {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.identity {
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.name {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.email {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  /* E-mails longos não podem alargar o menu nem vazar da caixa. */
+  overflow-wrap: anywhere;
+}
+
+.list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  transition: background 0.2s ease, color 0.2s ease, padding-left 0.2s ease;
+}
+
+/* O item desliza um pouco para a direita no hover, junto com o ícone. */
+.item:hover {
+  background: rgba(245, 166, 35, 0.12);
+  color: var(--color-primary);
+  padding-left: 16px;
+}
+
+.itemIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.item:hover .itemIcon {
+  transform: scale(1.12);
+}
+
+.itemDanger {
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border-soft);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  padding-top: 12px;
+}
+
+.itemDanger:hover {
+  background: rgba(255, 107, 107, 0.12);
+  color: var(--color-error);
+}
+
+/*
+ * No painel mobile o cabeçalho vira uma coluna: a sobreposição absoluta não faz
+ * sentido ali, o menu passa a ocupar a largura toda e empurrar o conteúdo.
+ */
+@media (max-width: 899px) {
+  .container {
+    width: 100%;
+  }
+
+  .trigger {
+    width: 100%;
+    justify-content: space-between;
+    padding: 8px 12px;
+  }
+
+  .dropdown {
+    position: static;
+    min-width: 0;
+    width: 100%;
+    margin-top: 10px;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown,
+  .list > li {
+    animation: none;
+  }
+
+  .trigger,
+  .item,
+  .itemIcon,
+  .avatarFallback,
+  .avatarImage,
+  .chevron {
+    transition: none;
+  }
+
+  .trigger:hover,
+  .trigger:hover .avatarFallback,
+  .trigger:hover .avatarImage,
+  .item:hover .itemIcon {
+    transform: none;
+  }
+
+  .item:hover {
+    padding-left: 12px;
+  }
+}

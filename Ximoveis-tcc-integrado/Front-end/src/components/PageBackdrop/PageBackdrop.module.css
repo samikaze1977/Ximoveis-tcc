@@ -1,0 +1,59 @@
+/*
+ * Fundo das páginas internas: a mesma foto da tela inicial, mas desfocada e
+ * escurecida até virar textura. Fica fixo — rolar a página não move a imagem,
+ * o que dá profundidade sem competir com o conteúdo.
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--color-bg);
+  pointer-events: none;
+}
+
+.image {
+  position: absolute;
+  /* O desfoque esmaece as bordas; a imagem sai um pouco maior que a tela para
+     que essa franja translúcida fique fora do quadro. */
+  inset: -40px;
+  background-image: var(--backdrop-image);
+  background-size: cover;
+  background-position: center;
+  filter: blur(14px) saturate(120%);
+  transform: scale(1.08);
+  opacity: 0.9;
+  animation: backdropIn 1.2s ease-out both;
+}
+
+/* Duas camadas por cima: um véu escuro que garante o contraste do texto e um
+   brilho quente no topo, na cor da marca. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(245, 166, 35, 0.16) 0%, transparent 62%),
+    linear-gradient(
+      180deg,
+      rgba(26, 15, 10, 0.58) 0%,
+      rgba(26, 15, 10, 0.74) 45%,
+      rgba(26, 15, 10, 0.88) 100%
+    );
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image {
+    animation: none;
+  }
+}
