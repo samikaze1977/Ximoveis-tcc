@@ -7,8 +7,6 @@ use App\Enum\AmbientType;
 use App\Enum\BusinessType;
 use App\Enum\PropertyType;
 use App\Services\Proximity\ProximityFilter;
-use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class NaturalLanguagePropertySearchService
@@ -29,29 +27,9 @@ class NaturalLanguagePropertySearchService
         $places = $interpretation['nearby_places']
             ?? (empty($interpretation['nearby_place']) ? [] : [$interpretation['nearby_place']]);
 
-        if (count($places) === 1 && config('services.mapbox.nearby_enabled')) {
-            $query = PropertyService::search($interpretation['filters'], false);
-            if ($query->count() > 20) {
-                throw new RuntimeException('Para pesquisar proximidade, refine a cidade, o bairro ou o preço até obter no máximo 20 imóveis.');
-            }
-            $candidates = $query->get();
-            $matches = $candidates->filter(function ($property) use ($places) {
-                if ($property->latitude === null || $property->longitude === null) {
-                    return false;
-                }
-                $nearby = $places[0];
-                $found = app(MapboxPlacesService::class)->searchNearby((float) $property->latitude, (float) $property->longitude, $nearby['keyword'], $nearby['radius'], $nearby['type']);
-                return !empty($found['results']);
-            });
-            if ($candidates->contains(fn ($property) => $property->latitude === null)) {
-                $notes[] = 'Imóveis sem coordenadas cadastradas não entram no filtro de proximidade.';
-            }
-            $page = max(1, (int) request('page', 1));
-            $properties = new \Illuminate\Pagination\LengthAwarePaginator($matches->forPage($page, 20)->values(), $matches->count(), 20, $page);
-        } elseif ($places !== []) {
-            //sem Mapbox: mapa para quem tem coordenadas, e a descrição do anúncio
-            //para o resto — ver ProximityFilter. "Academia até 10 km E praia
-            //perto": cada critério filtra o que sobrou do anterior
+        if ($places !== []) {
+            //Cada critério filtra os resultados anteriores; a HERE confirma
+            //proximidade e a descrição pode confirmar o que o anunciante declarou.
             $matches = PropertyService::search($interpretation['filters'], false)->with('advertisement')->get();
             $proximity = [];
             foreach ($places as $place) {
@@ -129,21 +107,19 @@ class NaturalLanguagePropertySearchService
                     'keyword' => 'academia',
                     'type' => 'gym',
                     'radius' => 10000,
-                    'osm_tags' => [['key' => 'leisure', 'value' => 'fitness_centre']],
                     'name' => null,
                 ],
                 [
                     'keyword' => 'praia',
                     'type' => 'beach',
                     'radius' => 1000,
-                    'osm_tags' => [['key' => 'natural', 'value' => 'beach']],
                     'name' => null,
                 ],
             ],
             'unsupported_criteria' => [],
         ], JSON_UNESCAPED_UNICODE);
 
-        return "Você é um extrator de filtros para busca de imóveis. Analise o texto em português e responda SOMENTE com JSON válido no formato abaixo. Não invente valores. Use null para filtros não mencionados e uma lista vazia para amenities e unsupported_criteria. Converta valores monetários em números sem símbolo de moeda ou separador de milhar. Quando o texto mencionar proximidade de um lugar como 'perto de uma escola', 'próximo ao supermercado' ou 'a 500 metros de um hospital', extraia isso em 'nearby_places': um item por lugar, com keyword, type e radius em metros (use 1000 quando a distância não for dita). Se houver vários lugares, todos entram na lista (ex.: 'com academia em até 10 km e praia perto' → dois itens: academia com radius 10000 e praia com radius 1000). Nunca coloque um critério de proximidade em unsupported_criteria. Pode ser qualquer tipo de lugar. Em 'osm_tags' informe as etiquetas do OpenStreetMap que identificam esse tipo de lugar (ex.: posto de gasolina → amenity=fuel; cemitério → landuse=cemetery; pet shop → shop=pet; lago → natural=water). Se for um lugar com nome próprio (ex.: 'perto do Shopping Iguatemi', 'ao lado do Parque Ibirapuera'), coloque o nome em 'name'; senão, name=null. Sem proximidade no texto, nearby_places=[]. Valores permitidos: status ["
+        return "Você é um extrator de filtros para busca de imóveis. Analise o texto em português e responda SOMENTE com JSON válido no formato abaixo. Não invente valores. Use null para filtros não mencionados e uma lista vazia para amenities e unsupported_criteria. Converta valores monetários em números sem símbolo de moeda ou separador de milhar. Quando o texto mencionar proximidade de um lugar como 'perto de uma escola', 'próximo ao supermercado' ou 'a 500 metros de um hospital', extraia isso em 'nearby_places': um item por lugar, com keyword, type e radius em metros (use 1000 quando a distância não for dita). Se houver vários lugares, todos entram na lista (ex.: 'com academia em até 10 km e praia perto' → dois itens: academia com radius 10000 e praia com radius 1000). Nunca coloque um critério de proximidade em unsupported_criteria. Pode ser qualquer tipo de lugar. Para um lugar com nome próprio (ex.: 'perto do Shopping Iguatemi', 'ao lado do Parque Ibirapuera'), informe o nome em 'name'; senão, name=null. Sem proximidade no texto, nearby_places=[]. Valores permitidos: status ["
             .implode(', ', array_column(AdvertisementStatus::cases(), 'value'))."], business_type ["
             .implode(', ', array_column(BusinessType::cases(), 'value'))."], property_type ["
             .implode(', ', array_column(PropertyType::cases(), 'value'))."], ambient_type ["
@@ -228,36 +204,4 @@ class NaturalLanguagePropertySearchService
         ];
     }
 
-    private function filterByNearbyPlace($properties, array $nearbyPlace)
-    {
-        $keyword = trim((string) ($nearbyPlace['keyword'] ?? ''));
-        $type = trim((string) ($nearbyPlace['type'] ?? ''));
-        $radius = (int) ($nearbyPlace['radius'] ?? 1000);
-
-        if ($keyword === '') {
-            return $properties;
-        }
-
-        $filtered = collect($properties->items())->filter(function ($property) use ($keyword, $type, $radius) {
-            if ($property->latitude === null || $property->longitude === null) {
-                return false;
-            }
-
-            $latitude = (float) $property->latitude;
-            $longitude = (float) $property->longitude;
-
-            $places = app(MapboxPlacesService::class)->searchNearby(
-                latitude: $latitude,
-                longitude: $longitude,
-                keyword: strtolower($keyword),
-                radius: $radius,
-                type: $type !== '' ? $type : null,
-                maxResults: 5,
-            );
-
-            return !empty($places['results']);
-        })->values();
-
-        return $properties->setCollection($filtered);
-    }
 }

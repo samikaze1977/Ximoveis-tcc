@@ -1,0 +1,475 @@
+/* Estilos compartilhados pelos formulários de criar e de editar anúncio. */
+
+/* A coluna é centrada: alinhada à esquerda, numa tela larga o formulário fica
+   espremido num canto com metade da página vazia. */
+.form {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/*
+ * Cartão de vidro: o fundo da página aparece por trás, desfocado pelo próprio
+ * cartão. O contraste vem de três camadas — o borrão, um branco muito diluído
+ * e uma borda clara — e não de uma cor sólida, que apagaria a imagem atrás.
+ *
+ * O `backdrop-filter` é o que faz o efeito; onde ele não existir, sobra o
+ * fundo translúcido, que continua legível.
+ */
+.fieldset {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg);
+  padding: 26px;
+  margin: 0;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  /* A sombra dá o descolamento; o realce interno superior imita a luz batendo
+     na quina de cima do vidro. */
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  animation: cardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* O grupo em foco acende de leve, indicando onde o preenchimento está. */
+.fieldset:focus-within {
+  border-color: rgba(245, 166, 35, 0.4);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(245, 166, 35, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Entrada em cascata: os grupos aparecem em sequência, de cima para baixo. */
+.fieldset:nth-of-type(1) { animation-delay: 0.04s; }
+.fieldset:nth-of-type(2) { animation-delay: 0.1s; }
+.fieldset:nth-of-type(3) { animation-delay: 0.16s; }
+.fieldset:nth-of-type(4) { animation-delay: 0.22s; }
+.fieldset:nth-of-type(5) { animation-delay: 0.28s; }
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.legend {
+  padding: 0 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.typeOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.typeOption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.typeOption:hover {
+  border-color: rgba(245, 166, 35, 0.5);
+  transform: translateY(-2px);
+}
+
+/* Brilho que atravessa a opção ao passar o mouse. */
+.typeOption::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.typeOption:hover::after {
+  transform: translateX(120%);
+}
+
+.typeOptionActive {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.14);
+  box-shadow: 0 0 0 1px rgba(245, 166, 35, 0.35), 0 8px 24px rgba(245, 166, 35, 0.14);
+}
+
+/* O foco pelo teclado precisa aparecer no cartão, já que o rádio está oculto. */
+.typeRadio:focus-visible + .typeLabel {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* O rádio some da tela, mas segue no DOM: é ele que dá o comportamento de
+   grupo, a navegação por setas e o anúncio do leitor de tela. */
+.typeRadio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.typeLabel {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.typeHint {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-sm);
+  /* Translúcido em vez de sólido, para o vidro do cartão continuar visível
+     através dos campos. */
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.94rem;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+  border-color: rgba(245, 166, 35, 0.35);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.16);
+}
+
+.textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.inputError {
+  border-color: var(--color-error);
+}
+
+.error {
+  font-size: 0.8rem;
+  color: var(--color-error);
+}
+
+.amenities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.amenity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.preview {
+  margin-top: 12px;
+  max-width: 240px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.submit {
+  padding: 14px 34px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary));
+  color: var(--color-on-primary);
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(245, 166, 35, 0.28);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(245, 166, 35, 0.38);
+  filter: brightness(1.04);
+}
+
+.submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.formError {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 0.9rem;
+}
+
+.success {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* --- galeria de fotos da edição --- */
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.photoImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A foto marcada continua visível, mas apagada: some só quando o usuário
+   salvar, e até lá a marcação pode ser desfeita. */
+.photoRemoved .photoImage {
+  opacity: 0.25;
+}
+
+.photoTag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-error);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.photoAction {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 5px 11px;
+  border: none;
+  border-radius: var(--radius-pill, 999px);
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photoAction:hover {
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.emptyGallery {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+/* A galeria da edição segue o mesmo vidro dos cartões. */
+.photo {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.photo:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-elevated);
+}
+
+/* Quem pediu menos movimento recebe as mesmas telas, sem a coreografia. */
+@media (prefers-reduced-motion: reduce) {
+  .fieldset,
+  .typeOption,
+  .typeOption::after,
+  .input,
+  .select,
+  .textarea,
+  .submit,
+  .photo {
+    animation: none;
+    transition: none;
+  }
+
+  .fieldset,
+  .typeOption:hover,
+  .submit:hover:not(:disabled),
+  .photo:hover {
+    transform: none;
+  }
+}
+
+/* --- orçamento e limite de fotos --- */
+
+/* No lugar do campo de valor quando a cobrança é "Fazer orçamento". */
+.quoteNote {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+/* Erro e aviso da área de fotos, embaixo do seletor. */
+.photosMessage {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+  color: var(--color-error);
+}
+.aiAssistant { margin-top: 12px; display: grid; gap: 12px; font-size: 0.9rem; }
+.aiAssistant p { white-space: pre-wrap; line-height: 1.5; }
+.aiButton { padding: 10px 14px; border: 1px solid var(--color-primary); border-radius: 8px; background: transparent; color: var(--color-text-primary); cursor: pointer; }
+.aiButton:disabled { opacity: 0.5; cursor: wait; }
+
+
+/* --- formulário reformado: opcional, CEP e "mais detalhes" --- */
+
+.optional {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+/* Nota no pé de um grupo de campos. */
+.fieldsetNote {
+  margin: 14px 0 0;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+/* CEP e o botão "Buscar" na mesma linha. */
+.cepRow {
+  display: flex;
+  gap: 8px;
+}
+
+.cepButton {
+  flex-shrink: 0;
+  padding: 0 16px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.cepButton:hover:not(:disabled) {
+  background: rgba(245, 166, 35, 0.12);
+}
+
+.cepButton:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Campos que poucos preenchem, recolhidos por padrão. */
+.more {
+  padding: 16px 20px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.moreSummary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.more[open] .moreSummary {
+  margin-bottom: 16px;
+}

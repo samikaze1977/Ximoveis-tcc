@@ -31,19 +31,24 @@ class OpenAiCompatibleClient implements TextGenerator
             throw new RuntimeException('O assistente está indisponível no momento.');
         }
 
+        $requestData = [
+            'model' => $model,
+            // sem response_format: nem todo provedor compatível aceita; o
+            // prompt da busca já exige JSON e a resposta é limpa abaixo
+            'messages' => [['role' => 'user', 'content' => $prompt]],
+        ];
+        $host = strtolower((string) parse_url($baseUrl, PHP_URL_HOST));
+        if ($json && in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true)) {
+            $requestData['enable_thinking'] = false;
+        }
+
         try {
             $response = Http::connectTimeout(5)
                 ->timeout(max(1, min(60, (int) config('services.ai.timeout', 30))))
                 ->withToken($key)->acceptJson()
                 ->retry([700, 1500], when: fn ($exception) => $exception instanceof RequestException
                     && $exception->response->status() === self::OVERLOADED, throw: false)
-                ->post($baseUrl.'/chat/completions', [
-                    'model' => $model,
-                    //sem response_format: nem todo provedor compatível aceita; o
-                    //prompt da busca já exige JSON e a resposta é limpa abaixo
-                    'messages' => [['role' => 'user', 'content' => $prompt]],
-                    'temperature' => $json ? 0 : 0.4,
-                ]);
+                ->post($baseUrl.'/chat/completions', $requestData);
         } catch (ConnectionException $exception) {
             Log::warning('IA ('.$baseUrl.') inacessível: '.$exception->getMessage());
             throw new RuntimeException('O assistente demorou para responder. Tente novamente.');
@@ -65,7 +70,7 @@ class OpenAiCompatibleClient implements TextGenerator
             throw new RuntimeException('O assistente não retornou uma resposta válida. Tente novamente.');
         }
 
-        //modelos de raciocínio às vezes deixam o pensamento em <think>...</think>
+        // modelos de raciocínio às vezes deixam o pensamento em <think>...</think>
         $content = preg_replace('/<think>.*?<\/think>/s', '', $content) ?? $content;
 
         return trim(preg_replace('/^```(?:json|text)?\s*|\s*```$/i', '', trim($content)) ?? $content);

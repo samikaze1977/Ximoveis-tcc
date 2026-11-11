@@ -52,36 +52,9 @@ return [
         'timeout' => (int) env('GOOGLE_GEMINI_TIMEOUT', 30),
     ],
 
-    'google_auth' => [
-        'client_id' => env('GOOGLE_CLIENT_ID'),
-        'timeout' => (int) env('GOOGLE_AUTH_TIMEOUT', 10),
-    ],
-
-    'password_reset' => [
-        'frontend_url' => env('PASSWORD_RESET_URL', env('APP_URL').'/reset-password'),
-    ],
-
-    'mapbox' => [
-        'nearby_enabled' => (bool) env('MAPBOX_NEARBY_ENABLED', false),
-        'access_token' => env('COORDINATES_API_TOKEN'),
-        'timeout' => (int) env('MAPBOX_TIMEOUT', 30),
-    ],
-
-    //proximidade ("perto da praia") quando o Mapbox está desligado
-    'overpass' => [
-        'enabled' => (bool) env('OVERPASS_ENABLED', true),
-        'url' => env('OVERPASS_URL', 'https://overpass-api.de/api/interpreter'),
-        'timeout' => (int) env('OVERPASS_TIMEOUT', 20),
-    ],
-
-    //geocodificação (endereço -> coordenadas) dos imóveis; ver GeocodingService.
-    //Sem e-mail de contato a política do Nominatim não permite o uso
-    'nominatim' => [
-        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search'),
-        'email' => env('NOMINATIM_EMAIL'),
-        'timeout' => (int) env('NOMINATIM_TIMEOUT', 5),
-        //quanto tempo esperar a vez quando outra requisição está em andamento
-        'lock_wait' => (int) env('NOMINATIM_LOCK_WAIT', 5),
+    'here' => [
+        'api_key' => env('HERE_API_KEY'),
+        'timeout' => (int) env('HERE_TIMEOUT', 10),
     ],
 
     //formulário de anúncio: municípios oficiais (sugestões de cidade) e
@@ -105,13 +78,6 @@ return [
         'optimize' => (bool) env('GLTF_OPTIMIZE', true),
         'timeout' => (int) env('GLTF_OPTIMIZE_TIMEOUT', 30),
         'node' => env('NODE_BINARY', 'node'),
-    ],
-
-    'google_places' => [
-        'key' => env('GOOGLE_PLACES_API_KEY'),
-        //proximidade ("perto da praia") pelo Google Maps — Places API (New), Text Search.
-        //Sem chave, a busca usa o OpenStreetMap
-        'timeout' => (int) env('GOOGLE_PLACES_TIMEOUT', 15),
     ],
 
 ];

@@ -16,12 +16,11 @@ Artisan::command('inspire', function () {
 /**
  * Preenche as coordenadas dos imóveis cadastrados antes da geocodificação.
  * Pode rodar quantas vezes quiser: quem já tem coordenadas é pulado, e só os
- * que falharam são tentados de novo. O GeocodingService já respeita o limite
- * de 1 requisição por segundo do Nominatim.
+ * que falharam são tentados de novo.
  */
 Artisan::command('imoveis:geocodificar', function () {
-    if (! config('services.nominatim.email')) {
-        $this->error('Defina NOMINATIM_EMAIL no .env antes de geocodificar.');
+    if (! config('services.here.api_key')) {
+        $this->error('Defina HERE_API_KEY no .env antes de geocodificar.');
 
         return 1;
     }

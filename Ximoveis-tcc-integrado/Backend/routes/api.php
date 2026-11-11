@@ -57,7 +57,7 @@ Route::get('location/cep/{cep}', [LocationController::class, 'cep'])->middleware
 Route::get('location/cities', [LocationController::class, 'cities']);
 //página "Mapa": a lista leve de pontos e o resumo de quem for clicado
 Route::get('map/points', [MapController::class, 'points'])->middleware('throttle:30,1');
-Route::get('map/summaries', [MapController::class, 'summaries']);
+Route::get('map/summaries', [MapController::class, 'summaries'])->middleware('throttle:60,1');
 Route::post('reports', [ReportsController::class, 'store'])->middleware('throttle:10,1');
 // As operações administrativas do ZIP não podem ser expostas a visitantes.
 Route::middleware(['auth:sanctum', 'ability:admin_token'])->group(function () {
@@ -72,9 +72,6 @@ Route::middleware(['auth:sanctum', 'ability:admin_token'])->group(function () {
 });
 
 Route::post('users/login', [AuthController::class, 'login'])->name('login');
-Route::post('users/google', [AuthController::class, 'loginWithGoogle'])->middleware('throttle:6,1')->name('login.google');
-Route::post('users/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1')->name('password.email');
-Route::post('users/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1')->name('password.update');
 Route::post('users/logout', [AuthController::class, 'logout']);
 Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)
     ->middleware(['auth:sanctum', 'throttle:6,1'])
@@ -82,5 +79,7 @@ Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)
 Route::get('/advertisements/all/{id}', [AdvertisementsController::class, 'getAllFromUser']);
 Route::get('/advertisements/properties/{id}', [AdvertisementsController::class, 'getAllPropertiesFromUser']);
 Route::get('/advertisements/services/{id}', [AdvertisementsController::class, 'getAllServicesFromUser']);
+
+
 
 

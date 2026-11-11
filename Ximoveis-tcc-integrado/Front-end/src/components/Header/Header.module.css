@@ -1,0 +1,235 @@
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  background: rgba(26, 15, 10, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+/* A marca cresce de leve ao passar o mouse, indicando que é clicável. */
+.logo:hover {
+  transform: scale(1.03);
+  filter: brightness(1.08);
+}
+
+.logo:active {
+  transform: scale(0.99);
+}
+
+/* A marca tem proporção 3,35:1. Em 38px de altura ela ocupa metade dos 76px do
+   cabeçalho e ~127px de largura: legível, sem disputar espaço com o menu.
+   A largura fica automática para a proporção nunca se deformar. */
+.logoImage {
+  height: 32px;
+  width: auto;
+  display: block;
+}
+
+/* No celular o cabeçalho divide a linha com o botão de menu, então a marca
+   entra menor; a partir do layout de mesa ela pode crescer. */
+@media (min-width: 900px) {
+  .logoImage {
+    height: 38px;
+  }
+}
+
+.nav {
+  display: none;
+  align-items: center;
+  gap: 28px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.navLink {
+  position: relative;
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition: color 0.2s ease;
+}
+
+/* Sublinhado que cresce do centro no hover, em vez de aparecer inteiro. */
+.navLink::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform: translateX(-50%);
+  transition: width 0.25s ease;
+}
+
+.navLink:hover {
+  color: var(--color-text-primary);
+}
+
+.navLink:hover::after {
+  width: 100%;
+}
+
+.navLinkActive {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.navLinkActive::after {
+  width: 100%;
+}
+
+.actions {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.btnOutline {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-soft);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.btnOutline:hover {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.1);
+  transform: translateY(-2px);
+}
+
+.btnPrimary {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary));
+  color: var(--color-on-primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: 0 6px 18px rgba(245, 166, 35, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btnPrimary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(245, 166, 35, 0.34);
+  filter: brightness(1.05);
+}
+
+.btnPrimary:active {
+  transform: translateY(0);
+}
+
+.btnOutline:active {
+  transform: translateY(0);
+}
+
+.menuToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-soft);
+  background: transparent;
+  color: var(--color-text-primary);
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.menuToggle:hover {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.08);
+  transform: scale(1.05);
+}
+
+.mobilePanel {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  z-index: 39;
+  background: var(--color-bg-alt);
+  border-bottom: 1px solid var(--color-border-soft);
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mobileNav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mobileActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (min-width: 900px) {
+  .nav {
+    display: flex;
+  }
+
+  .actions {
+    display: flex;
+  }
+
+  .menuToggle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo,
+  .navLink,
+  .navLink::after,
+  .btnPrimary,
+  .btnOutline,
+  .menuToggle {
+    transition: none;
+  }
+
+  .logo:hover,
+  .btnPrimary:hover,
+  .btnOutline:hover,
+  .menuToggle:hover {
+    transform: none;
+  }
+}

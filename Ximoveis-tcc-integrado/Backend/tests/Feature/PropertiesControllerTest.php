@@ -305,11 +305,10 @@ class PropertiesControllerTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), 'generativelanguage.googleapis.com'));
     }
 
-    public function test_it_searches_properties_nearby_places_using_mapbox_search_and_natural_language(): void
+    public function test_it_searches_properties_nearby_places_using_here_and_natural_language(): void
     {
         config()->set('services.google_gemini.key', 'test-gemini-key');
-        config()->set('services.mapbox.access_token', 'test-mapbox-token');
-        config()->set('services.mapbox.nearby_enabled', true);
+        config()->set('services.here.api_key', 'test-here-key');
 
         $city = City::create([
             'name' => 'Belo Horizonte',
@@ -343,7 +342,7 @@ class PropertiesControllerTest extends TestCase
         $otherAdvertisement = Advertisement::forceCreate([
             'created_by' => User::factory()->create()->id,
             'city_id' => $city->id,
-            'title' => 'Apartamento sem escola próxima',
+            'title' => 'Apartamento em Santa Efigênia',
             'status' => AdvertisementStatus::ACTIVE->value,
             'type' => AdvertisementType::PROPERTY->value,
         ]);
@@ -385,18 +384,12 @@ class PropertiesControllerTest extends TestCase
                     ],
                 ]],
             ], 200),
-            'https://api.mapbox.com/search/searchbox/v1/forward*' => Http::response([
-                'features' => [
-                    [
-                        'properties' => [
-                            'name' => 'Escola Municipal',
-                            'category' => 'school',
-                        ],
-                        'geometry' => [
-                            'coordinates' => [-43.9345, -19.9167],
-                        ],
-                    ],
-                ],
+            'https://discover.search.hereapi.com/v1/discover*' => Http::response([
+                'items' => [[
+                    'title' => 'Escola Municipal',
+                    'position' => ['lat' => -19.9167, 'lng' => -43.9345],
+                    'categories' => [['name' => 'School']],
+                ]],
             ], 200),
         ]);
 
@@ -410,7 +403,10 @@ class PropertiesControllerTest extends TestCase
             ->assertJsonPath('nearby_place.type', 'school')
             ->assertJsonPath('data.0.id', $matchingProperty->id);
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.mapbox.com/search/searchbox/v1/forward'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'discover.search.hereapi.com')
+            && $request['q'] === 'escola'
+            && $request['apiKey'] === 'test-here-key'
+            && $request['in'] === 'circle:-19.9167,-43.9345;r=1000');
     }
 
     public function test_it_searches_properties_using_real_gemini_api(): void

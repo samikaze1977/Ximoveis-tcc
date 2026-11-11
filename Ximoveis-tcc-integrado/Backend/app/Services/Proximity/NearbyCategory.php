@@ -5,9 +5,7 @@ namespace App\Services\Proximity;
 use Illuminate\Support\Str;
 
 /**
- * O que a busca sabe procurar "perto de": como reconhecer o pedido (a IA
- * devolve um `type` em inglês e uma `keyword` em português), como achar no
- * texto do anúncio e como achar no OpenStreetMap.
+ * Reconhece categorias comuns de POI e termos de proximidade nas descrições.
  *
  * O catálogo (all) é só o atalho dos casos óbvios, que não dependem da IA
  * acertar a etiqueta. Qualquer outra coisa — cemitério, pet shop, "Shopping
@@ -15,7 +13,7 @@ use Illuminate\Support\Str;
  */
 final class NearbyCategory
 {
-    /** Chaves do OpenStreetMap que descrevem "tipo de lugar". */
+    /** Chaves antigas preservadas para interpretar respostas de IA em cache. */
     private const OSM_KEYS = [
         'amenity', 'shop', 'leisure', 'tourism', 'natural', 'landuse', 'highway', 'railway',
         'public_transport', 'healthcare', 'office', 'craft', 'sport', 'aeroway', 'historic',
@@ -30,7 +28,7 @@ final class NearbyCategory
     /**
      * @param  list<string>  $aliases  valores de type/keyword que levam a esta categoria
      * @param  list<string>  $textTerms  termos procurados no título e na descrição
-     * @param  list<string>  $osmSelectors  seletores Overpass (sem o filtro de raio)
+     * @param  list<string>  $osmSelectors  metadados legados, não usados para consultar POIs
      */
     public function __construct(
         public readonly string $key,
@@ -40,8 +38,8 @@ final class NearbyCategory
         public readonly array $osmSelectors,
         //praia e parque são compridos: a distância vale até a borda, não até o centro
         public readonly bool $needsShape = false,
-        //nome próprio, aplicado depois do recorte pelo raio (ver OverpassClient)
-        public readonly ?string $osmName = null,
+        //nome próprio, usado como a consulta textual à HERE
+        public readonly ?string $placeName = null,
     ) {}
 
     /** @return list<self> */
@@ -159,10 +157,8 @@ final class NearbyCategory
     }
 
     /**
-     * Categoria sob medida com o que a IA devolveu. Nada da IA vai cru para a
-     * consulta ao mapa: a chave precisa estar em OSM_KEYS, o valor só tem
-     * [a-z0-9_] e o nome só letras, números e espaços — não há como fechar
-     * aspas nem injetar outro comando no Overpass.
+     * Categoria sob medida com o que a IA devolveu; etiquetas antigas são
+     * aceitas para manter compatibilidade com interpretações guardadas em cache.
      *
      * @param  mixed  $osmTags  [['key' => 'amenity', 'value' => 'fuel'], ...]
      */
@@ -199,7 +195,7 @@ final class NearbyCategory
             textTerms: $terms,
             osmSelectors: array_values(array_unique($selectors)),
             needsShape: $needsShape,
-            osmName: $validName ? $name : null,
+            placeName: $validName ? $name : null,
         );
     }
 

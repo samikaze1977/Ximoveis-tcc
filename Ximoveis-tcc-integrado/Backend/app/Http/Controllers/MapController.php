@@ -33,6 +33,10 @@ class MapController extends Controller
             ->where('advertisements.type', AdvertisementType::PROPERTY->value)
             ->whereNotNull('properties.latitude')
             ->whereNotNull('properties.longitude')
+            //carga manual ou geocodificação ruim: fora da faixa, ou (0, 0) no oceano, não é imóvel
+            ->whereBetween('properties.latitude', [-90, 90])
+            ->whereBetween('properties.longitude', [-180, 180])
+            ->whereRaw('NOT (properties.latitude = 0 AND properties.longitude = 0)')
             ->orderBy('advertisements.id')
             ->get([
                 'advertisements.id',

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enum\BusinessType;
+use App\Enum\MediaType;
 use App\Models\Advertisement;
 use App\Models\City;
 use App\Models\Media;
@@ -149,6 +150,24 @@ class AdvertisementImagesTest extends TestCase
 
         $this->assertSame(8, $advertisement->medias()->count());
         $this->assertDatabaseMissing('medias', ['id' => $leaving[0]]);
+    }
+
+    /** O modelo 3D sai por `remove_model_3d`; o id dele em `remove_media_ids` não o apaga. */
+    public function test_remove_media_ids_never_removes_the_3d_model(): void
+    {
+        $advertisement = $this->advertisementWithImages(2);
+        $model = Media::factory()->create([
+            'advertisement_id' => $advertisement->id,
+            'url' => '/storage/models/casa.glb',
+            'media_type' => MediaType::MODEL_3D,
+            'order' => 1,
+        ]);
+        $photo = $advertisement->medias()->where('media_type', MediaType::IMAGE)->firstOrFail();
+
+        $this->update($advertisement, ['remove_media_ids' => [$model->id, $photo->id]])->assertStatus(200);
+
+        $this->assertDatabaseHas('medias', ['id' => $model->id]);
+        $this->assertDatabaseMissing('medias', ['id' => $photo->id]);
     }
 
     /**

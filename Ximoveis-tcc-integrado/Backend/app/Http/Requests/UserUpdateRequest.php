@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Rules\Cpf;
+use App\Rules\PasswordBytes;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,6 +24,14 @@ class UserUpdateRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
+    /** Quem devolve o perfil inteiro pode mandar o CPF formatado; compara-se pelos dígitos. */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('cpf')) {
+            $this->merge(['cpf' => Cpf::digits($this->input('cpf'))]);
+        }
+    }
+
     public function rules(): array
     {
         //the user being edited owns these values already, so it must not
@@ -35,7 +45,8 @@ class UserUpdateRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'max:100'],
             'email' => ['sometimes', 'email', 'max:254', Rule::unique('users', 'email')->ignore($userId)],
-            'password' => ['sometimes', 'confirmed', 'string'],
+            //8 a 72: o bcrypt corta o que passa de 72 bytes; PasswordBytes confere os bytes
+            'password' => ['sometimes', 'confirmed', 'string', 'min:8', 'max:72', new PasswordBytes],
             'phone_number' => ['sometimes', Rule::unique('users', 'phone_number')->ignore($userId), 'string', 'max:20'],
             //changing the CPF here would bypass the document check that
             //UserService::prepareUser() enforces at registration, leaving the
@@ -58,6 +69,8 @@ class UserUpdateRequest extends FormRequest
             'unique' => 'Este :attribute já está cadastrado',
             'email' => 'Digite um :attribute válido',
             'password.confirmed' => 'Os campos de senha não coincidem',
+            'password.min' => 'A senha deve ter no mínimo 8 caracteres',
+            'password.max' => 'A senha deve ter no máximo 72 caracteres',
             'cpf.in' => 'A alteração de CPF não é permitida por esta rota',
             'avatar.image' => 'O arquivo enviado precisa ser uma imagem',
             'avatar.max' => 'A foto não pode passar de 5 MB',

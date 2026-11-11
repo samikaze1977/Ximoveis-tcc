@@ -21,35 +21,6 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-## Login com Google (API)
-
-Configure `GOOGLE_CLIENT_ID` no ambiente do backend com o ID do cliente OAuth Web criado no Google Cloud. O cliente Google deve solicitar os escopos `openid`, `email` e `profile`. Depois de obter um ID token, envie-o para `POST /api/users/google`:
-
-```json
-{
-  "id_token": "<ID token emitido pelo Google>"
-}
-```
-
-A API valida o token com o Google, cria ou associa a conta pelo email verificado e responde com `access_token`, `token_type` e `user`, no mesmo formato de `POST /api/users/login`. Contas Google não recebem senha, CPF ou telefone por padrão; esses campos permanecem opcionais até serem informados pelo usuário.
-
-Para o contrato dos endpoints e os passos de integração no cliente, consulte o [guia de integração de autenticação](./GUIA_INTEGRACAO_FRONTEND_AUTH.md).
-
-## Recuperação de senha (API)
-
-Configure `MAIL_MAILER` e as credenciais `MAIL_*` para entrega de emails, além de `PASSWORD_RESET_URL` com a URL da tela de redefinição no frontend. `POST /api/users/forgot-password` recebe `{"email":"usuario@exemplo.com"}` e envia um link com `token` e `email` como parâmetros. O frontend deve apresentar a nova senha e enviá-la, com confirmação e os parâmetros do link, para `POST /api/users/reset-password`:
-
-```json
-{
-  "email": "usuario@exemplo.com",
-  "token": "<token recebido por email>",
-  "password": "<nova senha>",
-  "password_confirmation": "<nova senha>"
-}
-```
-
-O link expira após 60 minutos. A resposta da solicitação não revela se o email está cadastrado; após uma redefinição bem-sucedida, os tokens de sessão existentes são revogados.
-
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.

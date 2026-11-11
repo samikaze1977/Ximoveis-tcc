@@ -32,14 +32,10 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <!-- testes não consultam o OpenStreetMap real; quem precisa liga e usa Http::fake -->
-        <env name="OVERPASS_ENABLED" value="false"/>
         <!-- os testes simulam o Gemini; o .env local pode apontar outro provedor -->
         <env name="AI_PROVIDER" value="gemini"/>
-        <!-- Google Maps só nos testes que o ligam com Http::fake -->
-        <env name="GOOGLE_PLACES_API_KEY" value=""/>
-        <!-- sem e-mail o geocodificador não sai para a rede; os testes dele ligam -->
-        <env name="NOMINATIM_EMAIL" value=""/>
+        <!-- testes HERE usam Http::fake e nunca precisam de chave real -->
+        <env name="HERE_API_KEY" value=""/>
         <!-- os testes não chamam o Node; os da otimização a ligam com Process::fake -->
         <env name="GLTF_OPTIMIZE" value="false"/>
         <env name="MODEL_3D_MAX_MB" value="50"/>

@@ -12,17 +12,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use App\Notifications\ResetPasswordNotification;
 
 class User extends Authenticatable //implements \Illuminate\Contracts\Auth\MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
-
-    public function sendPasswordResetNotification($token): void
-    {
-        $this->notify(new ResetPasswordNotification($token));
-    }
 
     /**
      * The attributes that are mass assignable.
@@ -33,10 +27,6 @@ class User extends Authenticatable //implements \Illuminate\Contracts\Auth\MustV
         'name',
         'email',
         'password',
-        'google_id',
-        'given_name',
-        'family_name',
-        'locale',
         'phone_number',
         'cpf',
     ];
@@ -113,10 +103,6 @@ class User extends Authenticatable //implements \Illuminate\Contracts\Auth\MustV
             'id' => 'int',
             'name' => 'string',
             'email' => 'string',
-            'google_id' => 'string',
-            'given_name' => 'string',
-            'family_name' => 'string',
-            'locale' => 'string',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'phone_number' => 'string',

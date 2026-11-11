@@ -13,7 +13,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /**
@@ -256,14 +255,16 @@ class AdvertisementStoreTest extends TestCase
 
     private function enableGeocoding(): void
     {
-        config()->set('services.nominatim.email', 'grupo@homelink.test');
-        Sleep::fake();
+        config()->set('services.here.api_key', 'test-here-key');
     }
 
     public function test_a_new_property_is_geocoded_once(): void
     {
         $this->enableGeocoding();
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::response([['lat' => '-23.5613', 'lon' => '-46.6560']])]);
+        Http::fake(['https://geocode.search.hereapi.com/*' => Http::response(['items' => [[
+            'resultType' => 'houseNumber',
+            'position' => ['lat' => -23.5613, 'lng' => -46.6560],
+        ]]])]);
         $this->actingAsUser();
 
         $this->postJson('/api/advertisements', $this->propertyPayload('sale', [
@@ -291,7 +292,7 @@ class AdvertisementStoreTest extends TestCase
     public function test_an_unreachable_geocoder_does_not_block_publishing(): void
     {
         $this->enableGeocoding();
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::failedConnection()]);
+        Http::fake(['https://geocode.search.hereapi.com/*' => Http::failedConnection()]);
         $this->actingAsUser();
 
         $this->postJson('/api/advertisements', $this->propertyPayload('sale', [

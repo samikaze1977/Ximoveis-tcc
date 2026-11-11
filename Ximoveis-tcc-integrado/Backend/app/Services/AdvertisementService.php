@@ -341,8 +341,9 @@ class AdvertisementService
     }
 
     /**
-     * Só remove o que pertence a este anúncio: um id de foto de outro anúncio
-     * no corpo da requisição não pode apagar a foto de terceiros.
+     * Só remove fotos deste anúncio: um id de foto de outro anúncio no corpo da
+     * requisição não pode apagar a foto de terceiros, e o id do modelo 3D não
+     * serve aqui (ele sai por `remove_model_3d`).
      */
     private static function removeMedias(Advertisement $advertisement, array $mediaIds): void
     {
@@ -350,7 +351,10 @@ class AdvertisementService
             return;
         }
 
-        $medias = $advertisement->medias()->whereIn('id', $mediaIds)->get();
+        $medias = $advertisement->medias()
+            ->where('media_type', MediaType::IMAGE)
+            ->whereIn('id', $mediaIds)
+            ->get();
 
         foreach ($medias as $media) {
             self::deleteFile($media);

@@ -73,6 +73,29 @@ class MapTest extends TestCase
         $this->assertSame([$visible->id], $ids);
     }
 
+    public function test_points_skip_out_of_range_and_null_island_coordinates(): void
+    {
+        $valid = $this->property();
+        $this->property(['latitude' => 95.0, 'longitude' => -46.6]);
+        $this->property(['latitude' => -23.5, 'longitude' => 200.0]);
+        $this->property(['latitude' => 0, 'longitude' => 0]);
+        //latitude 0 sozinha é uma coordenada válida (a linha do Equador)
+        $equator = $this->property(['latitude' => 0, 'longitude' => -50.1]);
+
+        $ids = array_column($this->getJson('/api/map/points')->json('data'), 'id');
+
+        $this->assertSame([$valid->id, $equator->id], $ids);
+    }
+
+    public function test_summaries_are_rate_limited(): void
+    {
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson('/api/map/summaries?ids=1')->assertOk();
+        }
+
+        $this->getJson('/api/map/summaries?ids=1')->assertStatus(429);
+    }
+
     public function test_postal_code_and_city_points_are_flagged_as_approximate(): void
     {
         $this->property(['location_precision' => LocationPrecision::CIDADE]);

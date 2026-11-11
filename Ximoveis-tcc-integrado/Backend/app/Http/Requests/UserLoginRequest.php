@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Cpf;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -20,12 +21,24 @@ class UserLoginRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
+    /** O CPF pode chegar formatado ("123.456.789-09"); a conta é buscada pelos 11 dígitos gravados. */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('cpf')) {
+            //sem dígito nenhum (lixo, ou o campo vazio ao lado de um e-mail) o CPF não existe:
+            //null faz o controller seguir pelo e-mail em vez de buscar a conta de CPF ""
+            $this->merge(['cpf' => Cpf::digits($this->input('cpf')) ?: null]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'email' => ['required_without:cpf', 'email', 'max:254'],
+            //sem o cálculo dos dígitos verificadores: contas antigas guardam o CPF que
+            //a API externa aceitou, e conferir de novo as trancaria para fora
             'password' => ['required', 'string'],
-            'cpf' => ['required_without:email', 'string', 'max:11', 'min:11'],
+            'cpf' => ['required_without:email', 'nullable', 'string', 'digits:11'],
         ];
     }
 
@@ -36,8 +49,7 @@ class UserLoginRequest extends FormRequest
             'password.string' => 'O campo senha deve ser um texto',
             'cpf.required_without:email' => 'O CPF é obrigatório',
             'cpf.string' => 'O campo CPF deve ser um texto',
-            'cpf.max' => 'O campo CPF deve ter no máximo 11 caracteres',
-            'cpf.min' => 'O campo CPF deve ter no mínimo 11 caracteres',
+            'cpf.digits' => 'O CPF deve ter 11 dígitos',
         ]);
     }
 

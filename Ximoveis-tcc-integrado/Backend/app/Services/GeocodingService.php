@@ -4,44 +4,36 @@ namespace App\Services;
 
 use App\Enum\LocationPrecision;
 use App\Models\Property;
-use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Sleep;
 use RuntimeException;
 
 /**
- * Endereço -> latitude/longitude pelo Nominatim (OpenStreetMap).
+ * Endereço -> latitude/longitude pela HERE Geocoding & Search API.
  *
  * Roda uma vez, quando o imóvel é criado ou o endereço muda, e o resultado fica
- * gravado no imóvel. O Nominatim é gratuito e permite guardar o resultado; a
- * Geocoding API do Google só permite guardar coordenadas por 30 dias.
- *
- * Política de uso (https://operations.osmfoundation.org/policies/nominatim/):
- * no máximo 1 requisição por segundo e um User-Agent que identifique o app,
- * com um e-mail de contato (NOMINATIM_EMAIL no .env).
+ * gravado no imóvel. A chave da API fica em HERE_API_KEY.
  *
  * Falhar aqui nunca impede a publicação: o imóvel fica sem coordenadas e o
  * motivo vai para o log.
  */
 class GeocodingService
 {
+    /** [mínimo, máximo] do Brasil continental, como na migração de geolocalização. */
+    private const BRAZIL_LATITUDE = [-34.0, 6.0];
+
+    private const BRAZIL_LONGITUDE = [-74.0, -34.0];
+
     public static function geocodeProperty(Property $property): void
     {
-        if (! config('services.nominatim.email')) {
-            Log::warning('Geocodificação desligada: defina NOMINATIM_EMAIL no .env (a política do Nominatim exige um contato).');
+        if (! app(HereMapsClient::class)->isEnabled()) {
+            Log::warning('Geocodificação desligada: defina HERE_API_KEY no .env.');
 
             return;
         }
 
         try {
-            $found = self::firstMatch($property);
-        } catch (ConnectionException|LockTimeoutException|RuntimeException $exception) {
-            //Nominatim fora do ar, lento ou ocupado: tentar as buscas mais amplas
-            //falharia do mesmo jeito. O imóvel fica sem coordenadas, e o
-            //comando imoveis:geocodificar tenta de novo depois
+            $found = self::firstMatch($property, app(HereMapsClient::class));
+        } catch (RuntimeException $exception) {
             Log::warning("Geocodificação do imóvel #{$property->id} falhou: ".$exception->getMessage());
             self::save($property, null);
 
@@ -67,7 +59,7 @@ class GeocodingService
      *
      * @return array{0: float, 1: float, 2: LocationPrecision}|null
      */
-    private static function firstMatch(Property $property): ?array
+    private static function firstMatch(Property $property, HereMapsClient $here): ?array
     {
         $city = $property->advertisement?->city;
 
@@ -75,8 +67,6 @@ class GeocodingService
             return null;
         }
 
-        //o Nominatim entende o nome do estado, não a sigla; a coluna state é
-        //texto livre, por isso o nome vem da sigla
         $place = [
             'city' => $city->name,
             'state' => LocationService::UF_NAMES[strtoupper((string) $city->acronym)] ?? $city->state,
@@ -88,26 +78,28 @@ class GeocodingService
         $attempts = [];
 
         if ($street !== '') {
-            //1. rua e número (o complemento não ajuda a achar o ponto); sem
-            //número, o ponto é só da rua
             $attempts[] = [
-                array_filter([...$place, 'street' => LocationService::composeAddress($street, $number, null), 'postalcode' => $postalCode]),
+                [LocationService::composeAddress($street, $number, null), $postalCode, $city->name, $place['state'], 'Brasil'],
                 $number !== '' ? LocationPrecision::ENDERECO : LocationPrecision::RUA,
             ];
-            //2. só a rua, e sem CEP: um CEP que não existe no OSM derruba a busca
-            $attempts[] = [[...$place, 'street' => $street], LocationPrecision::RUA];
+            $attempts[] = [[$street, $city->name, $place['state'], 'Brasil'], LocationPrecision::RUA];
         }
 
         if ($postalCode !== '') {
-            $attempts[] = [['postalcode' => $postalCode], LocationPrecision::CEP];
+            $attempts[] = [[$postalCode, $city->name, $place['state'], 'Brasil'], LocationPrecision::CEP];
         }
 
-        $attempts[] = [$place, LocationPrecision::CIDADE];
+        $attempts[] = [[$city->name, $place['state'], 'Brasil'], LocationPrecision::CIDADE];
 
-        foreach ($attempts as [$params, $precision]) {
-            $point = self::search($params);
+        foreach ($attempts as [$parts, $fallbackPrecision]) {
+            $query = implode(', ', array_filter($parts, fn ($part) => $part !== null && $part !== ''));
+            $item = $here->geocode($query);
+            $position = $item['position'] ?? [];
+            $point = self::validPoint($position['lat'] ?? null, $position['lng'] ?? null);
 
             if ($point !== null) {
+                $precision = self::precisionFor((string) ($item['resultType'] ?? ''), $fallbackPrecision);
+
                 return [$point[0], $point[1], $precision];
             }
         }
@@ -115,54 +107,47 @@ class GeocodingService
         return null;
     }
 
-    /**
-     * Uma busca estruturada no Nominatim.
-     *
-     * O lock faz as requisições saírem uma de cada vez, venham do site ou do
-     * comando; dentro dele, espera-se o que faltar para 1 segundo desde a
-     * anterior.
-     *
-     * @return array{0: float, 1: float}|null [latitude, longitude]
-     */
-    private static function search(array $params): ?array
+    private static function precisionFor(string $resultType, LocationPrecision $fallback): LocationPrecision
     {
-        $email = config('services.nominatim.email');
+        return match ($resultType) {
+            'houseNumber' => LocationPrecision::ENDERECO,
+            'street' => LocationPrecision::RUA,
+            'postalCodePoint' => LocationPrecision::CEP,
+            'locality', 'administrativeArea' => LocationPrecision::CIDADE,
+            default => $fallback,
+        };
+    }
 
-        $response = Cache::lock('nominatim', 10)->block(config('services.nominatim.lock_wait'), function () use ($params, $email) {
-            $wait = (float) Cache::get('nominatim:last_request', 0) + 1 - microtime(true);
-
-            if ($wait > 0) {
-                Sleep::usleep((int) ($wait * 1_000_000));
-            }
-
-            try {
-                return Http::withHeaders(['User-Agent' => "HomeLink-TCC/1.0 ({$email})"])
-                    ->connectTimeout(3)
-                    ->timeout(config('services.nominatim.timeout'))
-                    ->get(config('services.nominatim.url'), [
-                        ...$params,
-                        'country' => 'Brasil',
-                        'countrycodes' => 'br',
-                        'format' => 'jsonv2',
-                        'limit' => 1,
-                        'email' => $email,
-                    ]);
-            } finally {
-                Cache::put('nominatim:last_request', microtime(true), 60);
-            }
-        });
-
-        if ($response->failed()) {
-            throw new RuntimeException('Nominatim respondeu HTTP '.$response->status());
-        }
-
-        $first = $response->json('0');
-
-        if (! is_array($first) || ! is_numeric($first['lat'] ?? null) || ! is_numeric($first['lon'] ?? null)) {
+    /**
+     * Converte o par de coordenadas (por exemplo, "-23.5613") em [latitude,
+     * longitude] ou null. Recusa o que não é número finito, a ordem trocada
+     * (latitude -46 não existe) e tudo fora do Brasil, o que também deixa de
+     * fora (0, 0), o "ponto nulo" no oceano. Os limites são os mesmos da
+     * migração add_geolocation_to_properties_table.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public static function validPoint(mixed $latitude, mixed $longitude): ?array
+    {
+        if (! is_numeric($latitude) || ! is_numeric($longitude)) {
             return null;
         }
 
-        return [(float) $first['lat'], (float) $first['lon']];
+        $latitude = (float) $latitude;
+        $longitude = (float) $longitude;
+
+        //"1e999" é numérico para o PHP e vira INF
+        if (! is_finite($latitude) || ! is_finite($longitude)) {
+            return null;
+        }
+
+        if ($latitude < self::BRAZIL_LATITUDE[0] || $latitude > self::BRAZIL_LATITUDE[1]
+            || $longitude < self::BRAZIL_LONGITUDE[0] || $longitude > self::BRAZIL_LONGITUDE[1]) {
+            return null;
+        }
+
+        //a coluna é decimal(10, 7): mais casas só seriam cortadas pelo banco
+        return [round($latitude, 7), round($longitude, 7)];
     }
 
     /** @param  array{0: float, 1: float, 2: LocationPrecision}|null  $found */

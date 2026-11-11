@@ -4,12 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Admin;
 use App\Models\User;
-use App\Notifications\ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
@@ -19,152 +14,6 @@ class AuthControllerTest extends TestCase
 
     /** UserFactory hashes 'password' for every user it builds. */
     private const PASSWORD = 'password';
-    private const GOOGLE_CLIENT_ID = 'homelink-google-client-id';
-
-    private function googleClaims(array $overrides = []): array
-    {
-        return array_merge([
-            'aud' => self::GOOGLE_CLIENT_ID,
-            'iss' => 'https://accounts.google.com',
-            'exp' => now()->addHour()->timestamp,
-            'sub' => 'google-user-123',
-            'email' => 'google@example.com',
-            'email_verified' => 'true',
-            'name' => 'Google User',
-            'given_name' => 'Google',
-            'family_name' => 'User',
-            'picture' => 'https://lh3.googleusercontent.com/profile.jpg',
-            'locale' => 'pt-BR',
-        ], $overrides);
-    }
-
-    private function fakeGoogleToken(array $claims, int $status = 200): void
-    {
-        config()->set('services.google_auth.client_id', self::GOOGLE_CLIENT_ID);
-        Http::fake([
-            'https://oauth2.googleapis.com/tokeninfo*' => Http::response($claims, $status),
-        ]);
-    }
-
-    public function test_google_login_creates_a_user_and_returns_a_bearer_token(): void
-    {
-        $this->fakeGoogleToken($this->googleClaims());
-
-        $response = $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])
-            ->assertStatus(200)
-            ->assertJson([
-                'message' => 'Usuário logado com sucesso',
-                'token_type' => 'Bearer',
-            ])
-            ->assertJsonPath('user.name', 'Google User')
-            ->assertJsonPath('user.email', 'google@example.com')
-            ->assertJsonPath('user.given_name', 'Google')
-            ->assertJsonPath('user.family_name', 'User')
-            ->assertJsonPath('user.locale', 'pt-BR')
-            ->assertJsonPath('user.avatar_url', 'https://lh3.googleusercontent.com/profile.jpg')
-            ->assertJsonPath('user.is_admin', false);
-
-        $user = User::where('email', 'google@example.com')->firstOrFail();
-        $this->assertSame('google-user-123', $user->google_id);
-        $this->assertNotNull($user->email_verified_at);
-        $this->assertNull($user->password);
-        $this->assertNull($user->phone_number);
-        $this->assertNull($user->cpf);
-
-        $token = PersonalAccessToken::findToken($response->json('access_token'));
-        $this->assertSame('auth_token', $token->name);
-        $this->assertSame(['auth_token'], $token->abilities);
-    }
-
-    public function test_google_login_links_a_verified_google_account_to_an_existing_email(): void
-    {
-        $user = User::factory()->create([
-            'email' => 'google@example.com',
-            'google_id' => null,
-            'avatar_url' => null,
-        ]);
-        $this->fakeGoogleToken($this->googleClaims());
-
-        $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])
-            ->assertStatus(200)
-            ->assertJsonPath('user.id', $user->id);
-
-        $this->assertSame('google-user-123', $user->fresh()->google_id);
-        $this->assertSame(1, User::where('email', 'google@example.com')->count());
-    }
-
-    public function test_google_login_preserves_admin_token_abilities(): void
-    {
-        $this->makeAdmin(['email' => 'google@example.com']);
-        $this->fakeGoogleToken($this->googleClaims());
-
-        $plain = $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])
-            ->assertStatus(200)
-            ->assertJsonPath('user.is_admin', true)
-            ->json('access_token');
-
-        $token = PersonalAccessToken::findToken($plain);
-        $this->assertSame('admin_token', $token->name);
-        $this->assertSame(['admin_token'], $token->abilities);
-    }
-
-    public function test_google_login_rejects_a_token_for_a_different_client(): void
-    {
-        $this->fakeGoogleToken($this->googleClaims(['aud' => 'another-client']));
-
-        $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])
-            ->assertStatus(401)
-            ->assertJson(['message' => 'Token do Google inválido']);
-    }
-
-    public function test_google_login_rejects_an_unverified_email(): void
-    {
-        $this->fakeGoogleToken($this->googleClaims(['email_verified' => 'false']));
-
-        $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])
-            ->assertStatus(401)
-            ->assertJson(['message' => 'Token do Google inválido']);
-    }
-
-    public function test_google_login_reports_when_google_cannot_validate_the_token(): void
-    {
-        $this->fakeGoogleToken(['error' => 'temporarily_unavailable'], 503);
-
-        $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])
-            ->assertStatus(503)
-            ->assertJson(['message' => 'Não foi possível validar o token no Google']);
-    }
-
-    public function test_google_login_requires_an_id_token(): void
-    {
-        $this->postJson('/api/users/google', [])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['id_token']);
-    }
-
-    public function test_google_login_does_not_link_an_email_already_bound_to_another_google_account(): void
-    {
-        User::factory()->create([
-            'email' => 'google@example.com',
-            'google_id' => 'another-google-user',
-        ]);
-        $this->fakeGoogleToken($this->googleClaims());
-
-        $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])
-            ->assertStatus(409)
-            ->assertJson(['message' => 'Este email já está vinculado a outra conta Google']);
-    }
-
-    public function test_password_login_rejects_a_google_only_account_without_a_password(): void
-    {
-        $this->fakeGoogleToken($this->googleClaims());
-        $this->postJson('/api/users/google', ['id_token' => 'google-id-token'])->assertStatus(200);
-
-        $this->postJson('/api/users/login', [
-            'email' => 'google@example.com',
-            'password' => self::PASSWORD,
-        ])->assertStatus(400);
-    }
 
     private function makeAdmin(array $attributes = []): User
     {
@@ -292,6 +141,154 @@ class AuthControllerTest extends TestCase
             ->assertJsonStructure(['access_token']);
     }
 
+    /**
+     * Contas antigas guardam o CPF que a API externa aceitou, mesmo que os dígitos
+     * verificadores não fechem: o login não pode recalcular e trancá-las para fora.
+     */
+    public function test_login_with_cpf_does_not_check_the_check_digits_of_existing_accounts(): void
+    {
+        User::factory()->create(['cpf' => '12345678901']);
+
+        $this->postJson('/api/users/login', ['cpf' => '12345678901', 'password' => self::PASSWORD])
+            ->assertStatus(200);
+    }
+
+    public function test_login_with_a_formatted_cpf_finds_the_account(): void
+    {
+        User::factory()->create(['cpf' => '52998224725']);
+
+        $this->postJson('/api/users/login', ['cpf' => '529.982.247-25', 'password' => self::PASSWORD])
+            ->assertStatus(200)
+            ->assertJsonStructure(['access_token']);
+    }
+
+    /** Um CPF sem dígito nenhum ao lado de um e-mail é ignorado: o login segue pelo e-mail. */
+    public function test_a_cpf_without_digits_next_to_an_email_does_not_hide_the_email(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $this->postJson('/api/users/login', ['email' => 'joe@example.com', 'cpf' => 'abc', 'password' => self::PASSWORD])
+            ->assertStatus(200);
+    }
+
+    public function test_an_unknown_account_gets_the_same_400_as_a_wrong_password(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $unknown = $this->postJson('/api/users/login', ['email' => 'ninguem@example.com', 'password' => 'qualquer'])
+            ->assertStatus(400);
+        $wrong = $this->postJson('/api/users/login', ['email' => 'joe@example.com', 'password' => 'qualquer'])
+            ->assertStatus(400);
+
+        $this->assertSame($unknown->json(), $wrong->json());
+    }
+
+    public function test_login_refuses_a_cpf_that_is_not_eleven_digits(): void
+    {
+        $this->postJson('/api/users/login', ['cpf' => '1234', 'password' => self::PASSWORD])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('cpf');
+    }
+
+    /** O login só pede a senha preenchida: quem já tem conta de 6 caracteres continua entrando. */
+    public function test_login_still_accepts_a_short_legacy_password(): void
+    {
+        User::factory()->create(['email' => 'antigo@example.com', 'password' => bcrypt('123456')]);
+
+        $this->postJson('/api/users/login', ['email' => 'antigo@example.com', 'password' => '123456'])
+            ->assertStatus(200);
+    }
+
+    // --- limite de tentativas ----------------------------------------------------
+
+    private function failLogin(string $email, int $times): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            $this->postJson('/api/users/login', ['email' => $email, 'password' => 'errada'])
+                ->assertStatus(400);
+        }
+    }
+
+    public function test_the_sixth_failed_attempt_on_the_same_account_is_throttled_with_retry_after(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $this->failLogin('joe@example.com', 5);
+
+        //nem a senha certa passa enquanto o limite não vence
+        $response = $this->postJson('/api/users/login', ['email' => 'joe@example.com', 'password' => self::PASSWORD])
+            ->assertStatus(429)
+            ->assertJsonPath('error', 'too_many_login_attempts');
+
+        $this->assertStringContainsString('Muitas tentativas de login', $response->json('message'));
+        $this->assertGreaterThan(0, (int) $response->headers->get('Retry-After'));
+    }
+
+    public function test_invalid_credentials_keep_answering_400_until_the_limit(): void
+    {
+        $this->postJson('/api/users/login', ['email' => 'ninguem@example.com', 'password' => 'x'])
+            ->assertStatus(400)
+            ->assertJson(['message' => 'Credenciais Inválidas']);
+    }
+
+    public function test_the_limit_is_per_account_so_another_account_from_the_same_ip_still_logs_in(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+        User::factory()->create(['email' => 'ana@example.com']);
+
+        $this->failLogin('joe@example.com', 5);
+
+        $this->postJson('/api/users/login', ['email' => 'ana@example.com', 'password' => self::PASSWORD])
+            ->assertStatus(200);
+    }
+
+    /** Acertar a senha zera o contador: quem erra algumas vezes e acerta não fica no limite. */
+    public function test_a_successful_login_clears_the_failed_attempts(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $this->failLogin('joe@example.com', 4);
+        $this->postJson('/api/users/login', ['email' => 'joe@example.com', 'password' => self::PASSWORD])
+            ->assertStatus(200);
+
+        $this->failLogin('joe@example.com', 4);
+    }
+
+    public function test_the_email_is_case_insensitive_for_the_limit(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $this->failLogin('joe@example.com', 3);
+        $this->failLogin('JOE@example.com', 2);
+
+        $this->postJson('/api/users/login', ['email' => 'Joe@Example.com', 'password' => self::PASSWORD])
+            ->assertStatus(429);
+    }
+
+    public function test_one_ip_guessing_many_accounts_is_throttled_as_a_whole(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $this->failLogin("alvo{$i}@example.com", 1);
+        }
+
+        $this->postJson('/api/users/login', ['email' => 'novo@example.com', 'password' => 'x'])
+            ->assertStatus(429);
+    }
+
+    public function test_the_limit_expires_after_a_minute(): void
+    {
+        User::factory()->create(['email' => 'joe@example.com']);
+
+        $this->failLogin('joe@example.com', 5);
+        $this->postJson('/api/users/login', ['email' => 'joe@example.com', 'password' => self::PASSWORD])
+            ->assertStatus(429);
+
+        $this->travel(61)->seconds();
+
+        $this->postJson('/api/users/login', ['email' => 'joe@example.com', 'password' => self::PASSWORD])
+            ->assertStatus(200);
+    }
+
     public function test_login_rejects_a_wrong_password(): void
     {
         User::factory()->create(['email' => 'joe@example.com']);
@@ -414,91 +411,5 @@ class AuthControllerTest extends TestCase
     public function test_logout_requires_authentication(): void
     {
         $this->postJson('/api/users/logout')->assertStatus(401);
-    }
-
-    public function test_forgot_password_sends_a_reset_link_without_revealing_unknown_emails(): void
-    {
-        Notification::fake();
-        $user = User::factory()->create(['email' => 'reset@example.com']);
-
-        $this->postJson('/api/users/forgot-password', ['email' => 'reset@example.com'])
-            ->assertOk()
-            ->assertJson(['message' => 'Se o email estiver cadastrado, você receberá um link para redefinir sua senha.']);
-
-        Notification::assertSentTo($user, ResetPasswordNotification::class);
-
-        $this->postJson('/api/users/forgot-password', ['email' => 'unknown@example.com'])
-            ->assertOk()
-            ->assertJson(['message' => 'Se o email estiver cadastrado, você receberá um link para redefinir sua senha.']);
-    }
-
-    public function test_forgot_password_email_links_to_the_configured_frontend(): void
-    {
-        config()->set('services.password_reset.frontend_url', 'https://homelink.example/reset-password');
-        Notification::fake();
-        $user = User::factory()->create(['email' => 'reset@example.com']);
-
-        $this->postJson('/api/users/forgot-password', ['email' => $user->email])->assertOk();
-
-        Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user) {
-            $url = $notification->toMail($user)->actionUrl;
-            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-
-            return parse_url($url, PHP_URL_HOST) === 'homelink.example'
-                && parse_url($url, PHP_URL_PATH) === '/reset-password'
-                && $query['email'] === $user->email
-                && isset($query['token']);
-        });
-    }
-
-    public function test_reset_password_changes_password_and_revokes_existing_sessions(): void
-    {
-        $user = User::factory()->create(['email' => 'reset@example.com']);
-        $token = Password::broker()->createToken($user);
-        $sessionToken = $user->createToken('auth_token', ['auth_token'])->plainTextToken;
-
-        $this->postJson('/api/users/reset-password', [
-            'email' => $user->email,
-            'token' => $token,
-            'password' => 'nova-senha-123',
-            'password_confirmation' => 'nova-senha-123',
-        ])
-            ->assertOk()
-            ->assertJson(['message' => 'Senha redefinida com sucesso.']);
-
-        $this->assertTrue(Hash::check('nova-senha-123', $user->fresh()->password));
-        $this->assertNull(PersonalAccessToken::findToken($sessionToken));
-        $this->postJson('/api/users/login', [
-            'email' => $user->email,
-            'password' => 'nova-senha-123',
-        ])->assertOk();
-    }
-
-    public function test_reset_password_rejects_invalid_or_reused_tokens(): void
-    {
-        $user = User::factory()->create(['email' => 'reset@example.com']);
-        $token = Password::broker()->createToken($user);
-        $payload = [
-            'email' => $user->email,
-            'token' => $token,
-            'password' => 'nova-senha-123',
-            'password_confirmation' => 'nova-senha-123',
-        ];
-
-        $this->postJson('/api/users/reset-password', array_merge($payload, ['token' => 'invalid-token']))
-            ->assertStatus(422);
-        $this->postJson('/api/users/reset-password', $payload)->assertOk();
-        $this->postJson('/api/users/reset-password', $payload)->assertStatus(422);
-    }
-
-    public function test_reset_password_requires_matching_password_confirmation(): void
-    {
-        $this->postJson('/api/users/reset-password', [
-            'email' => 'reset@example.com',
-            'token' => 'any-token',
-            'password' => 'nova-senha-123',
-            'password_confirmation' => 'senha-diferente',
-        ])->assertStatus(422)
-            ->assertJsonValidationErrors(['password']);
     }
 }

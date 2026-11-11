@@ -15,7 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /**
@@ -412,8 +411,7 @@ class AdvertisementManagementTest extends TestCase
 
     private function geocodedPropertyOf(User $user): Advertisement
     {
-        config()->set('services.nominatim.email', 'grupo@homelink.test');
-        Sleep::fake();
+        config()->set('services.here.api_key', 'test-here-key');
 
         $advertisement = $this->propertyOf($user);
         $advertisement->property->update([
@@ -446,7 +444,10 @@ class AdvertisementManagementTest extends TestCase
     public function test_changing_the_address_geocodes_again(): void
     {
         $advertisement = $this->geocodedPropertyOf($this->owner);
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::response([['lat' => '-23.5613', 'lon' => '-46.6560']])]);
+        Http::fake(['https://geocode.search.hereapi.com/*' => Http::response(['items' => [[
+            'resultType' => 'houseNumber',
+            'position' => ['lat' => -23.5613, 'lng' => -46.6560],
+        ]]])]);
         $this->authenticate($this->owner);
 
         $this->putJson("/api/advertisements/{$advertisement->id}", [
@@ -462,7 +463,10 @@ class AdvertisementManagementTest extends TestCase
     public function test_changing_the_city_geocodes_again(): void
     {
         $advertisement = $this->geocodedPropertyOf($this->owner);
-        Http::fake(['nominatim.openstreetmap.org/*' => Http::response([['lat' => '-23.5613', 'lon' => '-46.6560']])]);
+        Http::fake(['https://geocode.search.hereapi.com/*' => Http::response(['items' => [[
+            'resultType' => 'houseNumber',
+            'position' => ['lat' => -23.5613, 'lng' => -46.6560],
+        ]]])]);
         $this->authenticate($this->owner);
 
         $this->putJson("/api/advertisements/{$advertisement->id}", [

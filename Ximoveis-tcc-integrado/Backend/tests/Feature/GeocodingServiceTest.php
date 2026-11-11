@@ -9,39 +9,31 @@ use App\Models\Property;
 use App\Services\GeocodingService;
 use App\Services\LocationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * Geocodificação pelo Nominatim: da busca mais precisa para a mais ampla, sem
- * nunca impedir a publicação e respeitando a política de uso (1 requisição por
- * segundo, User-Agent com e-mail de contato).
- */
 class GeocodingServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const NOMINATIM = 'nominatim.openstreetmap.org/*';
-
-    /** MASP, na Avenida Paulista, 1578. */
-    private const MASP = [['lat' => '-23.5613', 'lon' => '-46.6560']];
+    private const HERE_GEOCODE = 'https://geocode.search.hereapi.com/v1/geocode*';
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        config()->set('services.nominatim.email', 'grupo@homelink.test');
-        Sleep::fake();
+        config()->set('services.here.api_key', 'test-here-key');
     }
 
     private function property(array $attributes = [], array $city = []): Property
     {
-        $city = City::factory()->create(array_merge(['name' => 'São Paulo', 'state' => 'São Paulo', 'acronym' => 'SP'], $city));
+        $city = City::factory()->create(array_merge([
+            'name' => 'São Paulo',
+            'state' => 'São Paulo',
+            'acronym' => 'SP',
+        ], $city));
         $advertisement = Advertisement::factory()->create(['city_id' => $city->id]);
 
         return Property::factory()->create(array_merge([
@@ -51,9 +43,17 @@ class GeocodingServiceTest extends TestCase
         ], $attributes));
     }
 
-    public function test_the_full_address_is_stored_with_address_precision(): void
+    private static function hereResponse(string $latitude = '-23.5613', string $longitude = '-46.6560', string $type = 'houseNumber'): array
     {
-        Http::fake([self::NOMINATIM => Http::response(self::MASP)]);
+        return ['items' => [[
+            'resultType' => $type,
+            'position' => ['lat' => $latitude, 'lng' => $longitude],
+        ]]];
+    }
+
+    public function test_it_stores_here_coordinates_and_sends_a_brazil_scoped_query(): void
+    {
+        Http::fake([self::HERE_GEOCODE => Http::response(self::hereResponse())]);
         $property = $this->property();
 
         GeocodingService::geocodeProperty($property);
@@ -63,48 +63,36 @@ class GeocodingServiceTest extends TestCase
         $this->assertSame(-46.656, (float) $property->longitude);
         $this->assertSame(LocationPrecision::ENDERECO, $property->location_precision);
         $this->assertNotNull($property->geocoded_at);
-        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'geocode.search.hereapi.com')
+            && $request['apiKey'] === 'test-here-key'
+            && $request['in'] === 'countryCode:BRA'
+            && str_contains($request['q'], 'Avenida Paulista, 1578')
+            && str_contains($request['q'], 'São Paulo'));
     }
 
-    public function test_the_request_follows_the_usage_policy(): void
+    public function test_it_falls_back_to_the_postal_code_when_the_address_is_not_found(): void
     {
-        Http::fake([self::NOMINATIM => Http::response(self::MASP)]);
-        //a coluna state é texto livre do admin; vale o nome que vem da sigla
-        $property = $this->property(city: ['state' => 'SP']);
-
-        GeocodingService::geocodeProperty($property);
-
-        Http::assertSent(fn (Request $request) => $request->hasHeader('User-Agent', 'HomeLink-TCC/1.0 (grupo@homelink.test)')
-            && $request['email'] === 'grupo@homelink.test'
-            && $request['countrycodes'] === 'br'
-            && $request['street'] === 'Avenida Paulista, 1578'
-            && $request['city'] === 'São Paulo'
-            && $request['state'] === 'São Paulo'
-            && $request['postalcode'] === '01310-200');
-    }
-
-    public function test_it_falls_back_to_the_postal_code(): void
-    {
-        Http::fake([self::NOMINATIM => Http::sequence()->push([])->push([])->push(self::MASP)]);
+        Http::fake([self::HERE_GEOCODE => Http::sequence()
+            ->push(['items' => []])
+            ->push(['items' => []])
+            ->push(self::hereResponse(type: 'postalCodePoint'))]);
         $property = $this->property();
 
         GeocodingService::geocodeProperty($property);
 
         $this->assertSame(LocationPrecision::CEP, $property->refresh()->location_precision);
+        $this->assertSame('01310-200, São Paulo, São Paulo, Brasil', Http::recorded()[2][0]['q']);
         Http::assertSentCount(3);
-
-        //2ª: a rua sem o número; 3ª: só o CEP
-        [$second, $third] = [Http::recorded()[1][0], Http::recorded()[2][0]];
-        $this->assertSame('Avenida Paulista', $second['street']);
-        $this->assertArrayNotHasKey('postalcode', $second->data());
-        $this->assertSame('01310-200', $third['postalcode']);
-        $this->assertArrayNotHasKey('street', $third->data());
     }
 
-    public function test_the_city_is_the_last_resort_and_is_logged(): void
+    public function test_the_city_is_the_last_resort_and_is_logged_as_low_precision(): void
     {
         Log::spy();
-        Http::fake([self::NOMINATIM => Http::sequence()->push([])->push([])->push([])->push(self::MASP)]);
+        Http::fake([self::HERE_GEOCODE => Http::sequence()
+            ->push(['items' => []])
+            ->push(['items' => []])
+            ->push(['items' => []])
+            ->push(self::hereResponse(type: 'locality'))]);
         $property = $this->property();
 
         GeocodingService::geocodeProperty($property);
@@ -113,35 +101,49 @@ class GeocodingServiceTest extends TestCase
         Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'precisão: cidade'));
     }
 
-    public function test_an_address_without_number_is_stored_as_street(): void
-    {
-        Http::fake([self::NOMINATIM => Http::response(self::MASP)]);
-        $property = $this->property(['address' => 'Rua 7 de Setembro']);
-
-        GeocodingService::geocodeProperty($property);
-
-        $this->assertSame(LocationPrecision::RUA, $property->refresh()->location_precision);
-    }
-
-    public function test_an_address_without_number_retries_the_street_without_postal_code(): void
-    {
-        Http::fake([self::NOMINATIM => Http::sequence()->push([])->push(self::MASP)]);
-        $property = $this->property(['address' => 'Rua 7 de Setembro']);
-
-        GeocodingService::geocodeProperty($property);
-
-        $this->assertSame(LocationPrecision::RUA, $property->refresh()->location_precision);
-        $second = Http::recorded()[1][0];
-        $this->assertSame('Rua 7 de Setembro', $second['street']);
-        $this->assertArrayNotHasKey('postalcode', $second->data());
-    }
-
-    public function test_nothing_found_leaves_no_coordinates_and_logs(): void
+    public function test_no_result_clears_old_coordinates_after_all_query_fallbacks(): void
     {
         Log::spy();
-        Http::fake([self::NOMINATIM => Http::response([])]);
-        //um endereço antigo com coordenadas não pode ficar com elas
-        $property = $this->property(['latitude' => -23.5, 'longitude' => -46.6, 'location_precision' => LocationPrecision::ENDERECO]);
+        Http::fake([self::HERE_GEOCODE => Http::response(['items' => []])]);
+        $property = $this->property([
+            'latitude' => -23.5,
+            'longitude' => -46.6,
+            'location_precision' => LocationPrecision::ENDERECO,
+        ]);
+
+        GeocodingService::geocodeProperty($property);
+
+        $this->assertNull($property->refresh()->latitude);
+        $this->assertNull($property->longitude);
+        $this->assertNull($property->location_precision);
+        Http::assertSentCount(4);
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'nenhum resultado'));
+    }
+
+    /** @return array<string, array{0: mixed, 1: mixed}> */
+    public static function invalidCoordinates(): array
+    {
+        return [
+            'texto não numérico' => ['abc', '-46.6'],
+            'ausente' => [null, null],
+            'infinito' => ['1e999', '-46.6'],
+            'latitude fora do globo' => ['95', '-46.6'],
+            'longitude fora do globo' => ['-23.5', '200'],
+            'ponto nulo no oceano' => ['0', '0'],
+            'ordem trocada' => ['-46.6', '-23.5'],
+            'fora do Brasil' => ['38.72', '-9.14'],
+        ];
+    }
+
+    #[DataProvider('invalidCoordinates')]
+    public function test_invalid_coordinates_are_never_stored(mixed $latitude, mixed $longitude): void
+    {
+        Http::fake([self::HERE_GEOCODE => Http::response(self::hereResponse((string) $latitude, (string) $longitude))]);
+        $property = $this->property([
+            'latitude' => -23.5,
+            'longitude' => -46.6,
+            'location_precision' => LocationPrecision::ENDERECO,
+        ]);
 
         GeocodingService::geocodeProperty($property);
 
@@ -150,81 +152,57 @@ class GeocodingServiceTest extends TestCase
         $this->assertNull($property->longitude);
         $this->assertNull($property->location_precision);
         Http::assertSentCount(4);
-        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'nenhum resultado'));
     }
 
-    public function test_an_unreachable_nominatim_stops_at_the_first_attempt(): void
+    public function test_an_invalid_result_falls_through_to_the_next_query(): void
     {
-        Log::spy();
-        $calls = 0;
-        Http::fake(function (Request $request) use (&$calls) {
-            $calls++;
-
-            return Http::failedConnection()($request);
-        });
+        Http::fake([self::HERE_GEOCODE => Http::sequence()
+            ->push(self::hereResponse('0', '0'))
+            ->push(self::hereResponse(type: 'street'))]);
         $property = $this->property();
 
         GeocodingService::geocodeProperty($property);
 
-        $this->assertSame(1, $calls);
-        $this->assertNull($property->refresh()->latitude);
-        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'falhou'));
+        $this->assertSame(-23.5613, (float) $property->refresh()->latitude);
+        $this->assertSame(LocationPrecision::RUA, $property->location_precision);
+        Http::assertSentCount(2);
     }
 
-    public function test_an_error_status_is_a_failure_too(): void
+    public function test_an_unreachable_here_api_stops_after_the_first_attempt(): void
     {
         Log::spy();
-        Http::fake([self::NOMINATIM => Http::response('', 503)]);
+        Http::fake([self::HERE_GEOCODE => Http::failedConnection()]);
         $property = $this->property();
 
         GeocodingService::geocodeProperty($property);
 
         Http::assertSentCount(1);
         $this->assertNull($property->refresh()->latitude);
-        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'HTTP 503'));
-    }
-
-    public function test_a_busy_lock_is_logged_and_sends_nothing(): void
-    {
-        Log::spy();
-        Http::fake();
-        config()->set('services.nominatim.lock_wait', 0);
-        Cache::lock('nominatim', 10)->get(); //outra requisição em andamento
-        $property = $this->property();
-
-        GeocodingService::geocodeProperty($property);
-
-        Http::assertNothingSent();
-        $this->assertNull($property->refresh()->latitude);
         Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'falhou'));
     }
 
-    public function test_requests_are_spaced_by_one_second(): void
-    {
-        Http::fake([self::NOMINATIM => Http::sequence()->push([])->push(self::MASP)]);
-
-        GeocodingService::geocodeProperty($this->property());
-
-        //a 1ª sai na hora; a 2ª espera o que falta para completar 1 segundo
-        Sleep::assertSleptTimes(1);
-        Sleep::assertSlept(fn ($duration) => $duration->totalMicroseconds > 0 && $duration->totalMicroseconds <= 1_000_000);
-    }
-
-    public function test_without_a_contact_email_nothing_is_sent(): void
+    public function test_without_a_here_key_no_request_is_sent(): void
     {
         Log::spy();
         Http::fake();
-        config()->set('services.nominatim.email', null);
+        config()->set('services.here.api_key', null);
 
         GeocodingService::geocodeProperty($this->property());
 
         Http::assertNothingSent();
-        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'NOMINATIM_EMAIL'));
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'HERE_API_KEY'));
+    }
+
+    public function test_valid_coordinates_are_numeric_rounded_and_limited_to_brazil(): void
+    {
+        $this->assertSame([-23.5613, -46.656], GeocodingService::validPoint('-23.5613', '-46.6560'));
+        $this->assertSame([-23.5613457, -46.6559677], GeocodingService::validPoint('-23.56134567890', '-46.65596770001'));
+        $this->assertNull(GeocodingService::validPoint('0', '0'));
+        $this->assertNull(GeocodingService::validPoint('38.72', '-9.14'));
     }
 
     public static function addresses(): array
     {
-        //[endereço antigo, rua, número, complemento]
         return [
             ['Avenida Paulista, 1578', 'Avenida Paulista', '1578', null],
             ['Rua X 13', 'Rua X', '13', null],
@@ -253,20 +231,22 @@ class GeocodingServiceTest extends TestCase
 
     public function test_the_complement_is_not_sent_to_the_geocoder(): void
     {
-        Http::fake([self::NOMINATIM => Http::response(self::MASP)]);
+        Http::fake([self::HERE_GEOCODE => Http::response(self::hereResponse())]);
         $property = $this->property(['address' => 'Avenida Paulista, 1578 - apto 42']);
 
         GeocodingService::geocodeProperty($property);
 
-        Http::assertSent(fn (Request $request) => $request['street'] === 'Avenida Paulista, 1578');
+        Http::assertSent(fn ($request) => ! str_contains($request['q'], 'apto 42'));
     }
 
-    // --- comando imoveis:geocodificar ----------------------------------------
-
-    public function test_the_command_fills_only_what_is_missing_and_can_run_again(): void
+    public function test_the_command_fills_only_missing_coordinates_and_can_run_again(): void
     {
-        Http::fake([self::NOMINATIM => Http::response(self::MASP)]);
-        $this->property(['latitude' => -22.9, 'longitude' => -43.2, 'location_precision' => LocationPrecision::ENDERECO]);
+        Http::fake([self::HERE_GEOCODE => Http::response(self::hereResponse())]);
+        $this->property([
+            'latitude' => -22.9,
+            'longitude' => -43.2,
+            'location_precision' => LocationPrecision::ENDERECO,
+        ]);
         $missing = [$this->property(), $this->property()];
 
         $this->artisan('imoveis:geocodificar')->assertExitCode(0);
@@ -276,20 +256,17 @@ class GeocodingServiceTest extends TestCase
             $this->assertSame(LocationPrecision::ENDERECO, $property->refresh()->location_precision);
         }
 
-        //segunda rodada: todos já têm coordenadas, nada sai para a rede
         $this->artisan('imoveis:geocodificar')->assertExitCode(0);
         Http::assertSentCount(2);
     }
-
-    // --- migração: conferência da ordem do par -------------------------------
 
     public function test_the_migration_puts_latitude_first_and_drops_points_outside_brazil(): void
     {
         $migration = require database_path('migrations/2026_10_08_000000_add_geolocation_to_properties_table.php');
 
         $this->assertSame([-23.55, -46.63], $migration::latLngFrom('[-23.55,-46.63]'));
-        $this->assertSame([-23.55, -46.63], $migration::latLngFrom('[-46.63,-23.55]')); //invertido
-        $this->assertNull($migration::latLngFrom('[48.85,2.35]'));                      //Paris
+        $this->assertSame([-23.55, -46.63], $migration::latLngFrom('[-46.63,-23.55]'));
+        $this->assertNull($migration::latLngFrom('[48.85,2.35]'));
         $this->assertNull($migration::latLngFrom('não é json'));
     }
 }

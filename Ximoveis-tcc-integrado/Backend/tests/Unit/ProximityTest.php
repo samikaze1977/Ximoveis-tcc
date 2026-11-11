@@ -37,13 +37,13 @@ class ProximityTest extends TestCase
 
         //o tipo recorta pelo raio; o nome filtra depois, só esse conjunto
         $this->assertSame(['nwr["shop"="mall"]'], $mall->osmSelectors);
-        $this->assertSame('Shopping Iguatemi', $mall->osmName);
+        $this->assertSame('Shopping Iguatemi', $mall->placeName);
         $this->assertSame('Shopping Iguatemi', $mall->label);
 
         //sem tipo válido, vale qualquer lugar com nome
         $unknown = NearbyCategory::fromAi('lugar', [], 'Casa de Pedra');
         $this->assertSame(['nwr["name"]'], $unknown->osmSelectors);
-        $this->assertSame('Casa de Pedra', $unknown->osmName);
+        $this->assertSame('Casa de Pedra', $unknown->placeName);
     }
 
     /** O que vem da IA não pode fechar aspas nem acrescentar comandos à consulta. */
@@ -57,7 +57,7 @@ class ProximityTest extends TestCase
         ], 'Iguatemi"];out body;');
 
         $this->assertSame([], $category->osmSelectors);
-        $this->assertNull($category->osmName);
+        $this->assertNull($category->placeName);
         $this->assertSame('x', $category->label);
     }
 

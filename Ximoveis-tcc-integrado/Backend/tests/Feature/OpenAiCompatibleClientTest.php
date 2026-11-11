@@ -55,7 +55,7 @@ class OpenAiCompatibleClientTest extends TestCase
             && $request->hasHeader('Authorization', 'Bearer test-key')
             && $request['model'] === 'mimo-v2-flash'
             && $request['messages'][0]['content'] === 'prompt'
-            && $request['temperature'] === 0);
+            && ! isset($request['temperature']));
     }
 
     public function test_overload_is_retried(): void
