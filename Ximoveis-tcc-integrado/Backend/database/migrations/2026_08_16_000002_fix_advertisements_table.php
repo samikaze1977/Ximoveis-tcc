@@ -16,11 +16,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('advertisements', function (Blueprint $table) {
-            $table->enum('status', array_column(AdvertisementStatus::cases(), 'value'))
-                ->nullable(false)
-                ->change();
-        });
+
 
         Schema::table('advertisements', function (Blueprint $table) {
             $table->dropForeign(['city_id']);
