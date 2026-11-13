@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const LARAVEL_DEV_SERVER = 'http://127.0.0.1:8000'
+const LARAVEL_DEV_SERVER = 'https://api.homelinkbr.com.br'
 
 export default defineConfig({
   plugins: [react()],
