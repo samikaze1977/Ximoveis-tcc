@@ -150,6 +150,9 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  /* Sem isto a fila de miniaturas (que já rola sozinha) alarga a coluna do
+     grid e a página ganha rolagem lateral no celular. */
+  min-width: 0;
 }
 
 .sectionCard {

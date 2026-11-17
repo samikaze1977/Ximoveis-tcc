@@ -123,6 +123,20 @@ class UserRegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'fulano@example.com']);
     }
 
+    /** Sem CPF_API_TOKEN no .env o problema é do servidor, não do CPF digitado. */
+    public function test_a_missing_cpf_token_is_reported_as_unavailable_not_invalid(): void
+    {
+        config(['services.cpf.token' => null]);
+        Http::fake();
+
+        $this->postJson('/api/users', $this->payload())
+            ->assertStatus(503)
+            ->assertJsonPath('error', 'cpf_api_unavailable');
+
+        Http::assertNothingSent();
+        $this->assertDatabaseMissing('users', ['email' => 'fulano@example.com']);
+    }
+
     /** The unreachable case must not be confused with an invalid document. */
     public function test_an_unreachable_api_is_not_reported_as_an_invalid_cpf(): void
     {

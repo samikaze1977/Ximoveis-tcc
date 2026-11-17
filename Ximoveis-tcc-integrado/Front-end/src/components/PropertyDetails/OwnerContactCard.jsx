@@ -1,4 +1,5 @@
 import { UsersIcon, PhoneIcon, WhatsappIcon, MailIcon } from '../icons/Icons'
+import { whatsappNumber } from '../../utils/masks'
 import styles from './PropertyDetails.module.css'
 
 export default function OwnerContactCard({ price, owner, onAuthRequired }) {
@@ -39,7 +40,7 @@ export default function OwnerContactCard({ price, owner, onAuthRequired }) {
 
             <a
               className={`${styles.contactItem} ${styles.contactItemWhatsapp}`}
-              href={`https://wa.me/${phoneDigits}`}
+              href={`https://wa.me/${whatsappNumber(phoneDigits)}`}
               target="_blank"
               rel="noopener noreferrer"
             >

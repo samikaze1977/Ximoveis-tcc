@@ -33,6 +33,9 @@ const ACCOUNT_ROUTES = {
 
 function AppShell() {
   const [activeModal, setActiveModal] = useState(null) // 'login' | 'register' | null
+  // Conta Google confirmada no modal de login que ainda não tem cadastro: o
+  // modal de cadastro abre já com nome e e-mail, pedindo só CPF e telefone.
+  const [googleRegistration, setGoogleRegistration] = useState(null)
   const navigate = useNavigate()
 
   // Identidade estável: as páginas protegidas a usam como dependência de
@@ -49,6 +52,7 @@ function AppShell() {
 
   const closeModal = useCallback(() => {
     setActiveModal(null)
+    setGoogleRegistration(null)
     dismissSessionExpired()
   }, [dismissSessionExpired])
 
@@ -164,6 +168,12 @@ function AppShell() {
           onSwitchToRegister={() => {
             // o aviso de sessão expirada é só do login; não volta ao alternar de tela
             dismissSessionExpired()
+            setGoogleRegistration(null)
+            setActiveModal('register')
+          }}
+          onGoogleRegistration={(account) => {
+            dismissSessionExpired()
+            setGoogleRegistration(account)
             setActiveModal('register')
           }}
         />
@@ -171,9 +181,14 @@ function AppShell() {
 
       {activeModal === 'register' && (
         <RegisterModal
+          google={googleRegistration}
           onClose={closeModal}
-          onSwitchToLogin={() => setActiveModal('login')}
+          onSwitchToLogin={() => {
+            setGoogleRegistration(null)
+            setActiveModal('login')
+          }}
         />
+
       )}
     </>
   )

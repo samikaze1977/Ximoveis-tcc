@@ -24,7 +24,17 @@ export function streetViewAvailability({ latitude, longitude, locationPrecision 
   return 'disponivel'
 }
 
+/**
+ * O ponto é o meio da rua (o geocodificador achou a rua, mas não o número): o
+ * Street View ainda mostra a rua certa, só não garante a frente do imóvel, e a
+ * página avisa isso em vez de apresentar a imagem como se fosse do imóvel.
+ */
+export function isStreetOnly(locationPrecision) {
+  return locationPrecision === 'rua'
+}
+
 /** Abre o Street View no site do Google Maps, para quando não há panorama aqui. */
+
 export function googleMapsPanoUrl(latitude, longitude) {
   return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${latitude},${longitude}`
 }

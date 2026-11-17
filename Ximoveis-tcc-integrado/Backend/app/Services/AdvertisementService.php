@@ -78,10 +78,15 @@ class AdvertisementService
             ModelOptimizer::discard($modelFile, $request->file('model_3d')?->getRealPath());
         }
 
-        //depois da transação: a chamada ao Nominatim leva segundos e não pode
-        //segurar o banco; se falhar, o anúncio já está publicado
+        //depois da transação: a chamada ao geocodificador leva segundos e não
+        //pode segurar o banco; se falhar, o anúncio já está publicado. O ponto
+        //que o anunciante confirmou no mapa dispensa a chamada
         if ($advertisement->type === AdvertisementType::PROPERTY) {
-            GeocodingService::geocodeProperty($advertisement->property);
+            $pin = self::pinFrom($data);
+
+            $pin !== null
+                ? GeocodingService::pinProperty($advertisement->property, $pin)
+                : GeocodingService::geocodeProperty($advertisement->property);
         }
 
         return $advertisement;
@@ -259,6 +264,7 @@ class AdvertisementService
                 }
 
                 self::removeMedias($advertisement, $data['remove_media_ids'] ?? []);
+                self::reorderImages($advertisement, $data['media_order'] ?? []);
 
                 foreach ($request->file('images', []) as $image) {
                     self::attachImage($advertisement, $image);
@@ -277,12 +283,35 @@ class AdvertisementService
         }
 
         //só o endereço move o imóvel no mapa: mudar preço, descrição ou fotos
-        //não chama o geocodificador
-        if ($addressChanged) {
-            GeocodingService::geocodeProperty($advertisement->property);
+        //não chama o geocodificador. O ponto confirmado no mapa vale mais do
+        //que a geocodificação, inclusive quando o endereço mudou junto
+        if ($advertisement->type === AdvertisementType::PROPERTY && $advertisement->property) {
+            $pin = self::pinFrom($data);
+
+            if ($pin !== null) {
+                GeocodingService::pinProperty($advertisement->property, $pin);
+            } elseif ($addressChanged) {
+                GeocodingService::geocodeProperty($advertisement->property);
+            }
         }
 
         return $advertisement;
+    }
+
+    /**
+     * O ponto do mapa enviado pelo formulário, como [latitude, longitude], ou
+     * null quando não veio (ou veio fora do Brasil: a validação já recusa, e
+     * aqui é a segunda barreira).
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    private static function pinFrom(array $data): ?array
+    {
+        if (! isset($data['latitude'], $data['longitude'])) {
+            return null;
+        }
+
+        return GeocodingService::validPoint($data['latitude'], $data['longitude']);
     }
 
     /** @return bool se o endereço (rua, número ou CEP) mudou */
@@ -310,9 +339,11 @@ class AdvertisementService
 
         self::applyTypeRules($property);
 
-        //bairro e complemento ficam de fora: não mudam o ponto no mapa. address
-        //conta para quem ainda manda a linha única
-        $addressChanged = $property->isDirty(['street', 'number', 'address', 'postal_code']);
+        //o complemento fica de fora: não muda o ponto no mapa. O bairro conta,
+        //porque entra na busca do geocodificador (ruas de mesmo nome na mesma
+        //cidade). address conta para quem ainda manda a linha única
+        $addressChanged = $property->isDirty(['street', 'number', 'address', 'postal_code', 'neighborhood']);
+
 
         $property->save();
 
@@ -359,6 +390,38 @@ class AdvertisementService
         foreach ($medias as $media) {
             self::deleteFile($media);
             $media->delete();
+        }
+    }
+
+    /**
+     * Reordena as fotos que ficaram, na ordem de ids que o formulário mandou (a
+     * primeira vira a capa). Ids de outro anúncio ou do modelo 3D são
+     * ignorados, e fotos que não vieram na lista mantêm a ordem relativa,
+     * depois das listadas.
+     */
+    private static function reorderImages(Advertisement $advertisement, array $mediaIds): void
+    {
+        if ($mediaIds === []) {
+            return;
+        }
+
+        $images = $advertisement->medias()
+            ->where('media_type', MediaType::IMAGE)
+            ->get()
+            ->keyBy('id');
+
+        $listed = collect($mediaIds)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->filter(fn ($id) => $images->has($id))
+            ->map(fn ($id) => $images->get($id));
+
+        $ordered = $listed->concat($images->except($listed->pluck('id')->all())->values());
+
+        foreach ($ordered->values() as $index => $media) {
+            if ($media->order !== $index + 1) {
+                $media->update(['order' => $index + 1]);
+            }
         }
     }
 

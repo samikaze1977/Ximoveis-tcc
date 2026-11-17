@@ -110,6 +110,37 @@ const PROPERTY_FIELDS = [
   'price_urban_property_tax',
 ]
 
+/**
+ * O ponto que o anunciante confirmou no mapa (passo "Ponto no mapa"). Vai junto
+ * com os campos de imóvel, mas só quando os dois existem: metade de um ponto a
+ * API recusa.
+ */
+const PIN_FIELDS = ['latitude', 'longitude']
+
+/**
+ * Campos que dizem onde o imóvel fica. Mudar qualquer um deles desfaz o ponto
+ * confirmado no mapa: ele foi posto para o endereço anterior.
+ */
+export const ADDRESS_FIELDS = ['street', 'number', 'neighborhood', 'postal_code', 'city_name', 'city_uf']
+
+/** Há um ponto confirmado no mapa (os dois valores preenchidos)? */
+export function hasPin(values) {
+  return PIN_FIELDS.every((field) => values[field] !== '' && values[field] != null)
+}
+
+/**
+ * Aplica uma mudança ao formulário. Se ela mexe no endereço de verdade (o
+ * valor mudou, não foi só reenviado), o ponto confirmado no mapa é apagado.
+ */
+export function applyChanges(values, changes) {
+  const next = { ...values, ...changes }
+  const movedAddress = ADDRESS_FIELDS.some(
+    (field) => field in changes && String(changes[field] ?? '') !== String(values[field] ?? ''),
+  )
+
+  return movedAddress ? { ...next, latitude: '', longitude: '' } : next
+}
+
 /** Campos exclusivos de serviço. */
 const SERVICE_FIELDS = ['category', 'price_unit']
 
@@ -172,6 +203,8 @@ export function emptyAdForm(adType = 'sale') {
     street: '',
     number: '',
     complement: '',
+    latitude: '',
+    longitude: '',
     floor: '',
     construction_year: '',
     price_condominium: '',
@@ -216,6 +249,9 @@ export function buildAdFormData(values, { images = [], model = null } = {}) {
     const amenities = values.amenities ?? []
 
     amenities.forEach((amenity) => formData.append('amenities[]', amenity))
+
+    // Sem ponto confirmado nada vai, e a API localiza o imóvel pelo endereço.
+    if (hasPin(values)) PIN_FIELDS.forEach((field) => formData.append(field, String(values[field])))
   }
 
   // A ordem de envio é a ordem da galeria: a primeira foto é a capa.
@@ -224,6 +260,20 @@ export function buildAdFormData(values, { images = [], model = null } = {}) {
   if (model && forProperty) formData.append('model_3d', model)
 
   return formData
+}
+
+/**
+ * O ponto que o anúncio já tem no mapa (confirmado ou vindo do
+ * geocodificador), para o mapa da edição abrir nele. Null quando não há.
+ */
+export function savedPoint(advertisement) {
+  const latitude = Number(advertisement?.latitude)
+  const longitude = Number(advertisement?.longitude)
+
+  if (advertisement?.latitude == null || advertisement?.longitude == null) return null
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null
+
+  return { latitude, longitude, precision: advertisement.location_precision ?? null }
 }
 
 /** Situações que o dono controla; as demais são decisão da moderação. */
@@ -262,6 +312,10 @@ export function toFormValues(advertisement) {
     street: text(advertisement.street),
     number: text(advertisement.number),
     complement: text(advertisement.complement),
+    // Só o ponto que o dono já confirmou volta como confirmado; o que veio do
+    // geocodificador serve de ponto de partida do mapa (veja savedPoint).
+    latitude: advertisement.location_pinned ? text(advertisement.latitude) : '',
+    longitude: advertisement.location_pinned ? text(advertisement.longitude) : '',
     floor: text(advertisement.floor),
     construction_year: text(advertisement.construction_year),
     price_condominium: text(advertisement.price_condominium),
@@ -284,7 +338,7 @@ export function toFormValues(advertisement) {
  */
 export function buildAdUpdateFormData(
   values,
-  { images = [], removeMediaIds = [], model = null, removeModel = false } = {},
+  { images = [], removeMediaIds = [], mediaOrder = [], model = null, removeModel = false } = {},
 ) {
   const formData = new FormData()
   const forProperty = isPropertyType(values.ad_type)
@@ -316,16 +370,41 @@ export function buildAdUpdateFormData(
     } else {
       amenities.forEach((amenity) => formData.append('amenities[]', amenity))
     }
+
+    // Ponto confirmado vai inteiro; sem ele vão os dois em branco, e a API
+    // mantém as coordenadas (ou refaz pelo endereço, se o endereço mudou).
+    const pinned = hasPin(values)
+
+    PIN_FIELDS.forEach((field) => formData.append(field, pinned ? String(values[field]) : ''))
   }
 
   images.forEach((image) => formData.append('images[]', image))
   removeMediaIds.forEach((id) => formData.append('remove_media_ids[]', String(id)))
+  // Ordem das fotos que ficam (a primeira é a capa); as novas entram depois.
+  mediaOrder
+    .filter((id) => !removeMediaIds.includes(id))
+    .forEach((id) => formData.append('media_order[]', String(id)))
 
   // Serviço não tem visualização 3D; a API recusaria o arquivo.
   if (forProperty && model) formData.append('model_3d', model)
   if (forProperty && removeModel) formData.append('remove_model_3d', '1')
 
   return formData
+}
+
+/**
+ * Move um item da lista uma casa para trás (-1) ou para a frente (+1),
+ * devolvendo uma lista nova. Fora dos limites, devolve a mesma lista.
+ */
+export function moveItem(list, index, direction) {
+  const target = index + direction
+
+  if (index < 0 || index >= list.length || target < 0 || target >= list.length) return list
+
+  const next = [...list]
+  ;[next[index], next[target]] = [next[target], next[index]]
+
+  return next
 }
 
 /**

@@ -3,6 +3,7 @@ import ModalOverlay from './ModalOverlay'
 import AuthModalCard from './AuthModalCard'
 import FormField from './FormField'
 import FormAlert from './FormAlert'
+import GoogleSignInButton from './GoogleSignInButton'
 import { MailIcon } from '../icons/Icons'
 import { isValidEmail, looksLikeCPF } from '../../utils/validators'
 import { useAuth } from '../../context/AuthContext'
@@ -45,8 +46,8 @@ function translateFieldErrors(fieldErrors) {
   )
 }
 
-export default function LoginModal({ onClose, onSwitchToRegister, notice = '' }) {
-  const { signIn } = useAuth()
+export default function LoginModal({ onClose, onSwitchToRegister, onGoogleRegistration, notice = '' }) {
+  const { signIn, signInWithGoogle } = useAuth()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState({})
@@ -75,6 +76,35 @@ export default function LoginModal({ onClose, onSwitchToRegister, notice = '' })
       if (!(error instanceof ApiError)) throw error
 
       setErrors(translateFieldErrors(error.fieldErrors))
+      setAlert(error.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  /**
+   * O Google confirmou a conta. Se ela já existe aqui, a sessão abre; se é a
+   * primeira vez deste e-mail, o cadastro continua no outro modal, pedindo só
+   * o que o Google não informa (CPF e telefone).
+   */
+  async function handleGoogleCredential(credential) {
+    if (isSubmitting) return
+
+    setAlert('')
+    setErrors({})
+    setIsSubmitting(true)
+
+    try {
+      const result = await signInWithGoogle({ credential })
+
+      if (result.registrationRequired) {
+        onGoogleRegistration?.({ credential, name: result.name, email: result.email })
+      } else {
+        onClose()
+      }
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+
       setAlert(error.message)
     } finally {
       setIsSubmitting(false)
@@ -120,6 +150,7 @@ export default function LoginModal({ onClose, onSwitchToRegister, notice = '' })
           </button>
         </form>
 
+        <GoogleSignInButton onCredential={handleGoogleCredential} label="signin_with" disabled={isSubmitting} />
 
         <hr className={styles.divider} />
 

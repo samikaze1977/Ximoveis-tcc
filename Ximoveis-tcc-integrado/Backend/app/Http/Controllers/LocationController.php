@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\GeocodingService;
+use App\Services\HereMapsClient;
 use App\Services\LocationService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use RuntimeException;
 
 /**
  * Apoio ao formulário de anúncio: o endereço de um CEP e as cidades de uma UF.
@@ -48,4 +52,60 @@ class LocationController extends Controller
 
         return response()->json(['data' => LocationService::municipalities($request->query('uf'))]);
     }
+
+    /**
+     * POST /api/location/geocode — onde o endereço digitado cai no mapa, para
+     * o passo "Ponto no mapa" do formulário abrir já perto do imóvel. Nada é
+     * gravado: o anunciante confere, ajusta o ponto e só então publica.
+     *
+     * Usa a mesma busca que posiciona o imóvel na publicação
+     * (GeocodingService::locate), então o que aparece aqui é o que seria gravado.
+     */
+    public function geocode(Request $request, HereMapsClient $here)
+    {
+        $address = $request->validate([
+            'street' => ['nullable', 'string', 'max:150'],
+            'number' => ['nullable', 'string', 'max:20'],
+            'neighborhood' => ['nullable', 'string', 'max:80'],
+            'postal_code' => ['nullable', 'string', 'max:9'],
+            'city_name' => ['required', 'string', 'max:80'],
+            'city_uf' => ['required', Rule::in(array_keys(LocationService::UF_NAMES))],
+        ], [
+            'required' => 'Informe a cidade e a UF para localizar o endereço',
+            'in' => 'UF inválida',
+        ]);
+
+        $unavailable = response()->json([
+            'message' => 'Não foi possível localizar o endereço agora. Posicione o ponto à mão no mapa.',
+            'error' => 'geocoding_unavailable',
+        ], 503);
+
+        if (! $here->isEnabled()) {
+            return $unavailable;
+        }
+
+        try {
+            $found = GeocodingService::locate([
+                'street' => $address['street'] ?? null,
+                'number' => $address['number'] ?? null,
+                'neighborhood' => $address['neighborhood'] ?? null,
+                'postal_code' => $address['postal_code'] ?? null,
+                'city' => $address['city_name'],
+                'state' => LocationService::UF_NAMES[$address['city_uf']],
+            ], $here);
+        } catch (RuntimeException $exception) {
+            return $unavailable;
+        }
+
+        if ($found === null) {
+            return response()->json(['message' => 'Não encontramos este endereço no mapa. Posicione o ponto à mão.'], 404);
+        }
+
+        return response()->json(['data' => [
+            'latitude' => $found[0],
+            'longitude' => $found[1],
+            'precision' => $found[2]->value,
+        ]]);
+    }
+
 }

@@ -13,31 +13,48 @@ import {
   ServiceFields,
   adFormStyles as form,
 } from '../components/AdForm/AdFields'
+import { StepFooter, StepHeading, Stepper, adStepsStyles as stepStyles } from '../components/AdForm/AdSteps'
+import LocationPicker from '../components/AdForm/LocationPicker'
+import PhotoMoveButtons from '../components/AdForm/PhotoMoveButtons'
+import { useAdSteps } from '../components/AdForm/useAdSteps'
 import FileDrop from '../components/FileDrop/FileDrop'
 import PageBackdrop from '../components/PageBackdrop/PageBackdrop'
 import { CubeIcon, ImageIcon } from '../components/icons/Icons'
 import {
+  ADDRESS_FIELDS,
   AD_STATUSES,
   MAX_IMAGES,
   MODEL_MAX_MB,
+  applyChanges,
   buildAdUpdateFormData,
   fitImages,
+  moveItem,
   imageLimitNotice,
   imageRejectNotice,
   imagesError,
   screenImages,
   modelFileError,
   isPropertyType,
+  savedPoint as savedPointOf,
   toFormValues,
 } from '../utils/adForm'
+import { firstIncompleteStep, firstStepWithError, stepOfField, validateAllSteps } from '../utils/adSteps'
 import styles from './EditAdPage.module.css'
 
 const KIND_LABEL = { sale: 'Imóvel à venda', rent: 'Imóvel para alugar', service: 'Serviço' }
 
+const REVIEW_MESSAGE = 'Revise os campos destacados.'
+
+/** Na edição a primeira etapa não escolhe o tipo: mostra a situação do anúncio. */
+const PUBLICATION_STEP = { label: 'Status', title: 'Situação do anúncio' }
+
 /**
- * Edição de um anúncio. A exclusão não mora mais aqui: ela fica no card, em
- * "Meus anúncios", ao lado do "Editar" — é lá que o dono decide o destino de
- * cada anúncio.
+ * Edição de um anúncio, nas mesmas etapas da criação. Como tudo já está
+ * preenchido, dá para pular direto para qualquer etapa, e "Salvar alterações"
+ * fica disponível em todas.
+ *
+ * A exclusão não mora aqui: ela fica no card, em "Meus anúncios", ao lado do
+ * "Editar" — é lá que o dono decide o destino de cada anúncio.
  */
 export default function EditAdPage({ onAuthRequired }) {
   const { id } = useParams()
@@ -51,12 +68,17 @@ export default function EditAdPage({ onAuthRequired }) {
   const [currentModelUrl, setCurrentModelUrl] = useState(null)
   const [newModel, setNewModel] = useState(null)
   const [removeModel, setRemoveModel] = useState(false)
+  // O ponto que o anúncio já tem no mapa: é onde o passo "Mapa" abre. Deixa de
+  // valer quando o endereço muda (aí o mapa parte do endereço novo).
+  const [savedPoint, setSavedPoint] = useState(null)
   const [loadState, setLoadState] = useState('loading') // 'loading' | 'ready' | 'error'
   const [loadError, setLoadError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+
+  const wizard = useAdSteps(values?.ad_type ?? 'sale', { free: true })
 
   useEffect(() => {
     if (!isAuthenticated) onAuthRequired?.()
@@ -82,6 +104,7 @@ export default function EditAdPage({ onAuthRequired }) {
         const data = advertisement?.data ?? advertisement
 
         setValues(toFormValues(data))
+        setSavedPoint(savedPointOf(data))
         setMedias(data.medias ?? [])
         setCurrentModelUrl(data.model_3d?.url ?? null)
         loadedFor.current = id
@@ -122,22 +145,25 @@ export default function EditAdPage({ onAuthRequired }) {
   const imageCount =
     medias.filter((media) => !removedIds.includes(media.id)).length + newImages.length
 
-  function handleChange(event) {
-    const { name, value } = event.target
+  /** Aplica campos ao formulário; mexer no endereço desfaz o ponto do mapa. */
+  function change(changes) {
+    const movedAddress = ADDRESS_FIELDS.some(
+      (field) => field in changes && String(changes[field] ?? '') !== String(values[field] ?? ''),
+    )
 
-    setValues((current) => ({ ...current, [name]: value }))
-    setFieldErrors((current) => ({ ...current, [name]: undefined }))
+    if (movedAddress) setSavedPoint(null)
+
+    setValues((current) => applyChanges(current, changes))
+    setFieldErrors((current) => ({
+      ...current,
+      ...Object.fromEntries(Object.keys(changes).map((name) => [name, undefined])),
+    }))
+    setFormError('')
     setSuccessMessage('')
   }
 
-  // Vários campos de uma vez: o endereço que veio do CEP.
-  function handleFill(filled) {
-    setValues((current) => ({ ...current, ...filled }))
-    setFieldErrors((current) => ({
-      ...current,
-      ...Object.fromEntries(Object.keys(filled).map((name) => [name, undefined])),
-    }))
-    setSuccessMessage('')
+  function handleChange(event) {
+    change({ [event.target.name]: event.target.value })
   }
 
   function toggleAmenity(amenity) {
@@ -183,12 +209,40 @@ export default function EditAdPage({ onAuthRequired }) {
     setImagesNotice('')
   }
 
+  // As fotos atuais mudam de ordem entre si e as novas entre si: ao salvar, as
+  // novas entram depois das atuais, então a galeria já mostra a ordem final.
+  function moveMedia(index, direction) {
+    setMedias((current) => moveItem(current, index, direction))
+    setSuccessMessage('')
+  }
+
+  function moveNewImage(index, direction) {
+    setNewImages((current) => moveItem(current, index, direction))
+    setSuccessMessage('')
+  }
+
+  // A capa é a primeira foto que continua no anúncio.
+  const keptMedias = medias.filter((media) => !removedIds.includes(media.id))
+  const coverKey = keptMedias[0]?.id ?? (newImages.length > 0 ? 'new-0' : null)
+
   async function handleSubmit(event) {
     event.preventDefault()
 
+    setSuccessMessage('')
+
+    // O erro aparece na etapa do campo, antes de a API recusar.
+    const missing = validateAllSteps(values)
+
+    if (Object.keys(missing).length > 0) {
+      setFieldErrors(missing)
+      setFormError(REVIEW_MESSAGE)
+      wizard.goTo(firstIncompleteStep(values))
+      wizard.focusField(Object.keys(missing)[0])
+      return
+    }
+
     setIsSaving(true)
     setFormError('')
-    setSuccessMessage('')
     setFieldErrors({})
 
     try {
@@ -197,6 +251,7 @@ export default function EditAdPage({ onAuthRequired }) {
         buildAdUpdateFormData(values, {
           images: newImages,
           removeMediaIds: removedIds,
+          mediaOrder: medias.map((media) => media.id),
           model: newModel,
           removeModel,
         }),
@@ -210,6 +265,9 @@ export default function EditAdPage({ onAuthRequired }) {
 
       setMedias(response?.advertisement?.medias ?? [])
       setCurrentModelUrl(response?.advertisement?.model_3d?.url ?? null)
+      // O endereço pode ter sido localizado de novo ao salvar: o mapa passa a
+      // abrir no ponto que ficou gravado.
+      setSavedPoint(savedPointOf(response.advertisement))
       setRemovedIds([])
       setNewImages([])
       setImagesNotice('')
@@ -218,12 +276,22 @@ export default function EditAdPage({ onAuthRequired }) {
       setSuccessMessage('Alterações salvas.')
     } catch (caught) {
       if (caught instanceof ApiError) {
+        const hasFieldErrors = Object.keys(caught.fieldErrors).length > 0
+
         setFieldErrors(caught.fieldErrors)
-        setFormError(
-          Object.keys(caught.fieldErrors).length > 0
-            ? 'Revise os campos destacados abaixo.'
-            : caught.message,
-        )
+        setFormError(hasFieldErrors ? REVIEW_MESSAGE : caught.message)
+
+        const target = hasFieldErrors ? firstStepWithError(caught.fieldErrors, values.ad_type) : -1
+
+        if (target >= 0) {
+          wizard.goTo(target)
+          wizard.focusField(
+            Object.keys(caught.fieldErrors).find(
+              (field) => stepOfField(field, values.ad_type) === wizard.steps[target].id,
+            ),
+          )
+        }
+
       } else {
         setFormError('Não foi possível salvar as alterações. Tente novamente.')
       }
@@ -263,6 +331,16 @@ export default function EditAdPage({ onAuthRequired }) {
   const forProperty = isPropertyType(values.ad_type)
   const fieldProps = { values, errors: fieldErrors, onChange: handleChange }
   const imageError = imagesError(fieldErrors)
+  const steps = wizard.steps.map((item) => (item.id === 'type' ? { ...item, ...PUBLICATION_STEP } : item))
+  const step = steps[wizard.index]
+  const stepsWithError = [
+    ...new Set(
+      Object.entries(fieldErrors)
+        .filter(([, message]) => Boolean(message))
+        .map(([field]) => stepOfField(field, values.ad_type))
+        .filter(Boolean),
+    ),
+  ]
 
   return (
     <section className={styles.page}>
@@ -277,174 +355,243 @@ export default function EditAdPage({ onAuthRequired }) {
           <p className={styles.subtitle}>{KIND_LABEL[values.ad_type] ?? 'Anúncio'}</p>
         </header>
 
-        <form className={form.form} onSubmit={handleSubmit} noValidate>
-          <fieldset className={form.fieldset}>
-            <legend className={form.legend}>Publicação</legend>
+        <Stepper
+          navRef={wizard.stepperRef}
+          steps={steps}
+          current={wizard.index}
+          reachable={wizard.reachable}
+          stepsWithError={stepsWithError}
+          onGo={wizard.goTo}
+        />
 
-            <div className={form.grid}>
-              <Field label="Situação" htmlFor="status" error={fieldErrors.status}>
-                <select
-                  id="status"
-                  name="status"
-                  className={form.select}
-                  value={values.status}
-                  onChange={handleChange}
-                >
-                  {AD_STATUSES.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+        <form className={`${form.form} ${styles.stepForm}`} onSubmit={handleSubmit} noValidate>
+          <StepHeading step={step} index={wizard.index} total={steps.length} headingRef={wizard.headingRef} />
 
-              {forProperty && (
-                <Field label="Negócio" htmlFor="ad_type" error={fieldErrors.ad_type}>
+          {step.id === 'type' && (
+            <fieldset className={form.fieldset}>
+              <legend className={form.legend}>Publicação</legend>
+
+              <div className={form.grid}>
+                <Field label="Situação" htmlFor="status" error={fieldErrors.status}>
                   <select
-                    id="ad_type"
-                    name="ad_type"
+                    id="status"
+                    name="status"
                     className={form.select}
-                    value={values.ad_type}
+                    value={values.status}
                     onChange={handleChange}
                   >
-                    <option value="sale">Venda</option>
-                    <option value="rent">Aluguel</option>
+                    {AD_STATUSES.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                   </select>
                 </Field>
-              )}
-            </div>
-          </fieldset>
 
-          <LocationFields {...fieldProps} onFill={handleFill} forProperty={forProperty} />
-
-          {forProperty ? (
-            <>
-              <PropertyFields {...fieldProps} onToggleAmenity={toggleAmenity} />
-              <PropertyPriceFields {...fieldProps} />
-              <PropertyMoreFields {...fieldProps} />
-            </>
-          ) : (
-            <ServiceFields {...fieldProps} />
-          )}
-
-          <fieldset className={form.fieldset}>
-            <legend className={form.legend}>Fotos</legend>
-
-            {medias.length === 0 && newImagePreviews.length === 0 ? (
-              <p className={form.emptyGallery}>Este anúncio ainda não tem fotos.</p>
-            ) : (
-              <div className={form.gallery}>
-                {medias.map((media) => {
-                  const isRemoved = removedIds.includes(media.id)
-
-                  return (
-                    <div
-                      key={media.id}
-                      className={`${form.photo} ${isRemoved ? form.photoRemoved : ''}`}
+                {forProperty && (
+                  <Field label="Negócio" htmlFor="ad_type" error={fieldErrors.ad_type}>
+                    <select
+                      id="ad_type"
+                      name="ad_type"
+                      className={form.select}
+                      value={values.ad_type}
+                      onChange={handleChange}
                     >
-                      <img className={form.photoImage} src={media.url} alt="" />
-                      <button
-                        type="button"
-                        className={form.photoAction}
-                        onClick={() => toggleRemoval(media.id)}
-                      >
-                        {isRemoved ? 'Desfazer' : 'Remover'}
-                      </button>
-                      {isRemoved && <span className={form.photoTag}>Será removida</span>}
-                    </div>
-                  )
-                })}
-
-                {newImagePreviews.map(({ file, url }) => (
-                  <div key={url} className={form.photo}>
-                    <img className={form.photoImage} src={url} alt="" />
-                    <button
-                      type="button"
-                      className={form.photoAction}
-                      onClick={() => removeNewImage(file)}
-                    >
-                      Descartar
-                    </button>
-                    <span className={form.photoTag}>Nova</span>
-                  </div>
-                ))}
+                      <option value="sale">Venda</option>
+                      <option value="rent">Aluguel</option>
+                    </select>
+                  </Field>
+                )}
               </div>
-            )}
-
-            {imageCount < MAX_IMAGES ? (
-              <FileDrop
-                accept="image/*"
-                multiple
-                icon={<ImageIcon />}
-                title="Arraste novas fotos até aqui"
-                hint={`— JPG ou PNG, até 5 MB cada (${imageCount} de ${MAX_IMAGES})`}
-                onSelect={addImages}
-              />
-            ) : (
-              <p className={form.emptyGallery}>
-                Limite de {MAX_IMAGES} fotos atingido. Remova uma para enviar outra.
-              </p>
-            )}
-
-            {(imageError || imagesNotice) && (
-              <p className={form.photosMessage} role="alert">
-                {imageError || imagesNotice}
-              </p>
-            )}
-          </fieldset>
-
-          {/* Só imóvel tem visualização 3D; a API recusa o arquivo num serviço. */}
-          {forProperty && (
-            <fieldset className={form.fieldset}>
-              <legend className={form.legend}>Visualização 3D (opcional)</legend>
-
-              <FileDrop
-                accept=".glb,model/gltf-binary"
-                icon={<CubeIcon />}
-                title={currentModelUrl ? 'Trocar o modelo 3D' : 'Arraste o modelo 3D até aqui'}
-                hint={`— .glb, até ${MODEL_MAX_MB} MB`}
-                file={newModel}
-                error={fieldErrors.model_3d}
-                onSelect={(files) => {
-                  const error = modelFileError(files[0])
-                  setFieldErrors((current) => ({ ...current, model_3d: error || undefined }))
-                  if (error) return
-                  setNewModel(files[0])
-                  setRemoveModel(false)
-                  setSuccessMessage('')
-                }}
-                onClear={() => setNewModel(null)}
-              />
-
-              {currentModelUrl && !newModel && (
-                <div className={styles.currentModel}>
-                  <span className={styles.currentModelText}>
-                    {removeModel
-                      ? 'O modelo atual será removido ao salvar.'
-                      : 'Este anúncio já tem um modelo 3D publicado.'}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.currentModelAction}
-                    onClick={() => {
-                      setRemoveModel((current) => !current)
-                      setSuccessMessage('')
-                    }}
-                  >
-                    {removeModel ? 'Desfazer' : 'Remover modelo'}
-                  </button>
-                </div>
-              )}
             </fieldset>
           )}
 
-          <AboutFields {...fieldProps} forProperty={forProperty} />
+          {step.id === 'location' && <LocationFields {...fieldProps} onFill={change} forProperty />}
 
-          <div className={form.footer}>
-            <button type="submit" className={form.submit} disabled={isSaving}>
-              {isSaving ? 'Salvando...' : 'Salvar alterações'}
-            </button>
+          {step.id === 'pin' && (
+            <fieldset className={form.fieldset}>
+              <legend className={form.legend}>Ponto no mapa</legend>
 
+              <LocationPicker
+                values={values}
+                savedPoint={savedPoint}
+                token={accessToken}
+                error={fieldErrors.latitude || fieldErrors.longitude}
+                onConfirm={(pin) => {
+                  setValues((current) => ({ ...current, ...pin }))
+                  setFieldErrors((current) => ({ ...current, latitude: undefined, longitude: undefined }))
+                  setSuccessMessage('')
+                }}
+                onClear={() => {
+                  setValues((current) => ({ ...current, latitude: '', longitude: '' }))
+                  setSuccessMessage('')
+                }}
+              />
+            </fieldset>
+          )}
+
+          {step.id === 'details' && (
+            <>
+              <PropertyFields {...fieldProps} onToggleAmenity={toggleAmenity} />
+              <PropertyMoreFields {...fieldProps} />
+            </>
+          )}
+
+          {step.id === 'price' && <PropertyPriceFields {...fieldProps} />}
+
+          {step.id === 'service' && (
+            <>
+              <ServiceFields {...fieldProps} />
+              <LocationFields {...fieldProps} onFill={change} forProperty={false} />
+            </>
+          )}
+
+          {step.id === 'media' && (
+            <>
+              <fieldset className={form.fieldset}>
+                <legend className={form.legend}>Fotos</legend>
+
+                {medias.length === 0 && newImagePreviews.length === 0 ? (
+                  <p className={form.emptyGallery}>Este anúncio ainda não tem fotos.</p>
+                ) : (
+                  <div className={form.gallery}>
+                    {medias.map((media, index) => {
+                      const isRemoved = removedIds.includes(media.id)
+
+                      return (
+                        <div
+                          key={media.id}
+                          className={`${form.photo} ${isRemoved ? form.photoRemoved : ''}`}
+                        >
+                          <img className={form.photoImage} src={media.url} alt="" />
+                          <button
+                            type="button"
+                            className={form.photoAction}
+                            onClick={() => toggleRemoval(media.id)}
+                          >
+                            {isRemoved ? 'Desfazer' : 'Remover'}
+                          </button>
+                          {isRemoved && <span className={form.photoTag}>Será removida</span>}
+                          {!isRemoved && coverKey === media.id && <span className={form.photoTag}>Capa</span>}
+                          {medias.length > 1 && (
+                            <PhotoMoveButtons index={index} total={medias.length} onMove={moveMedia} />
+                          )}
+                        </div>
+                      )
+                    })}
+
+                    {newImagePreviews.map(({ file, url }, index) => (
+                      <div key={url} className={form.photo}>
+                        <img className={form.photoImage} src={url} alt="" />
+                        <button
+                          type="button"
+                          className={form.photoAction}
+                          onClick={() => removeNewImage(file)}
+                        >
+                          Descartar
+                        </button>
+                        <span className={form.photoTag}>
+                          {coverKey === `new-${index}` ? 'Nova · Capa' : 'Nova'}
+                        </span>
+                        {newImagePreviews.length > 1 && (
+                          <PhotoMoveButtons index={index} total={newImagePreviews.length} onMove={moveNewImage} />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {imageCount < MAX_IMAGES ? (
+                  <FileDrop
+                    accept="image/*"
+                    multiple
+                    icon={<ImageIcon />}
+                    title="Arraste novas fotos até aqui"
+                    hint={`— JPG ou PNG, até 5 MB cada (${imageCount} de ${MAX_IMAGES})`}
+                    onSelect={addImages}
+                  />
+                ) : (
+                  <p className={form.emptyGallery}>
+                    Limite de {MAX_IMAGES} fotos atingido. Remova uma para enviar outra.
+                  </p>
+                )}
+
+                {(imageError || imagesNotice) && (
+                  <p className={form.photosMessage} role="alert">
+                    {imageError || imagesNotice}
+                  </p>
+                )}
+              </fieldset>
+
+              {/* Só imóvel tem visualização 3D; a API recusa o arquivo num serviço. */}
+              {forProperty && (
+                <fieldset className={form.fieldset}>
+                  <legend className={form.legend}>Visualização 3D (opcional)</legend>
+
+                  <FileDrop
+                    accept=".glb,model/gltf-binary"
+                    icon={<CubeIcon />}
+                    title={currentModelUrl ? 'Trocar o modelo 3D' : 'Arraste o modelo 3D até aqui'}
+                    hint={`— .glb, até ${MODEL_MAX_MB} MB`}
+                    file={newModel}
+                    error={fieldErrors.model_3d}
+                    onSelect={(files) => {
+                      const error = modelFileError(files[0])
+                      setFieldErrors((current) => ({ ...current, model_3d: error || undefined }))
+                      if (error) return
+                      setNewModel(files[0])
+                      setRemoveModel(false)
+                      setSuccessMessage('')
+                    }}
+                    onClear={() => setNewModel(null)}
+                  />
+
+                  {currentModelUrl && !newModel && (
+                    <div className={styles.currentModel}>
+                      <span className={styles.currentModelText}>
+                        {removeModel
+                          ? 'O modelo atual será removido ao salvar.'
+                          : 'Este anúncio já tem um modelo 3D publicado.'}
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.currentModelAction}
+                        onClick={() => {
+                          setRemoveModel((current) => !current)
+                          setSuccessMessage('')
+                        }}
+                      >
+                        {removeModel ? 'Desfazer' : 'Remover modelo'}
+                      </button>
+                    </div>
+                  )}
+                </fieldset>
+              )}
+            </>
+          )}
+
+          {step.id === 'about' && <AboutFields {...fieldProps} forProperty={forProperty} />}
+
+          <StepFooter
+            isFirst={wizard.isFirst}
+            onBack={() => wizard.goTo(wizard.index - 1)}
+            secondary={
+              !wizard.isLast && (
+                <button
+                  type="button"
+                  className={stepStyles.outline}
+                  onClick={() => wizard.goTo(wizard.index + 1)}
+                >
+                  Continuar
+                </button>
+              )
+            }
+            primary={
+              <button type="submit" className={form.submit} disabled={isSaving}>
+                {isSaving ? 'Salvando...' : 'Salvar alterações'}
+              </button>
+            }
+          >
             {successMessage && <p className={form.success}>{successMessage}</p>}
 
             {formError && (
@@ -452,7 +599,7 @@ export default function EditAdPage({ onAuthRequired }) {
                 {formError}
               </p>
             )}
-          </div>
+          </StepFooter>
         </form>
       </div>
     </section>

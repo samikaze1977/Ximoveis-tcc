@@ -39,6 +39,8 @@ class User extends Authenticatable //implements \Illuminate\Contracts\Auth\MustV
     protected $hidden = [
         'password',
         'remember_token',
+        //identificador da conta Google ligada: é do servidor, o cliente não precisa
+        'google_id',
         //coluna auxiliar de withExists('admin'): serve ao acessador, não ao cliente
         'admin_exists',
     ];

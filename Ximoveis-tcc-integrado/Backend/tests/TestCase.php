@@ -8,6 +8,17 @@ use Illuminate\Http\UploadedFile;
 abstract class TestCase extends BaseTestCase
 {
     /**
+     * A API de CPF exige token; sem ele o cadastro responde "indisponível".
+     * Os testes usam Http::fake(), então um token qualquer basta.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.cpf.token' => 'token-de-teste']);
+    }
+
+    /**
      * Um .glb mínimo de verdade: o cabeçalho "glTF", versão 2 e o tamanho
      * total, completado até $kilobytes. Passa na regra GlbFile, ao contrário
      * de UploadedFile::fake()->create(), que é só um arquivo de zeros.

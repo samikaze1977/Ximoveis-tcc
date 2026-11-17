@@ -52,6 +52,14 @@ return [
         'timeout' => (int) env('GOOGLE_GEMINI_TIMEOUT', 30),
     ],
 
+    //"Continuar com o Google": o ID do cliente OAuth (tipo "Aplicativo da Web")
+    //criado no Google Cloud. É o mesmo valor de VITE_GOOGLE_CLIENT_ID no
+    //Front-end e não é segredo; vazio, o login com o Google fica desligado
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'timeout' => (int) env('GOOGLE_TIMEOUT', 10),
+    ],
+
     'here' => [
         'api_key' => env('HERE_API_KEY'),
         'timeout' => (int) env('HERE_TIMEOUT', 10),

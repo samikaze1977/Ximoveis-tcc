@@ -141,6 +141,27 @@ export function AuthProvider({ children }) {
   )
 
   /**
+   * "Continuar com o Google". Abre a sessão quando a API devolve uma (a conta
+   * já existia, ou acabou de ser criada com CPF e telefone). Quando falta
+   * completar o cadastro, não abre nada e devolve o nome e o e-mail do Google
+   * para o formulário pedir o resto.
+   */
+  const signInWithGoogle = useCallback(
+    async (data) => {
+      const response = await authService.loginWithGoogle(data)
+
+      if (response?.registration_required) {
+        return { registrationRequired: true, name: response.name ?? '', email: response.email ?? '' }
+      }
+
+      startSession(response)
+
+      return { registrationRequired: false }
+    },
+    [startSession],
+  )
+
+  /**
    * Atualiza a conta em sessão com o que a API acabou de gravar. Recebe o
    * usuário já devolvido pela resposta de quem salvou, em vez de buscá-lo de
    * novo: a requisição a mais não traria nada que a primeira já não tivesse.
@@ -181,10 +202,12 @@ export function AuthProvider({ children }) {
       dismissSessionExpired,
       signIn,
       signUp,
+      signInWithGoogle,
       signOut,
       updateUser,
     }),
-    [session, sessionExpired, dismissSessionExpired, signIn, signUp, signOut, updateUser],
+    [session, sessionExpired, dismissSessionExpired, signIn, signUp, signInWithGoogle, signOut, updateUser],
+
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

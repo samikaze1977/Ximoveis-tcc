@@ -75,3 +75,12 @@ export function updateAdvertisement(id, payload, token) {
 export function deleteAdvertisement(id, token) {
   return apiRequest(`/advertisements/${id}`, { method: 'DELETE', token })
 }
+
+/**
+ * Onde o endereço digitado cai no mapa, para o passo "Ponto no mapa" abrir
+ * perto do imóvel. Nada é gravado. 404: endereço não encontrado; 503: o
+ * serviço de mapas não respondeu (o ponto pode ser posto à mão).
+ */
+export function geocodeAddress(address, token) {
+  return apiRequest('/location/geocode', { method: 'POST', body: address, token })
+}

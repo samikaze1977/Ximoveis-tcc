@@ -16,6 +16,10 @@
   height: 100%;
 }
 
+.mapHidden {
+  visibility: hidden;
+}
+
 /* Carregando e erro: por cima do mapa, no centro. */
 .overlay {
   position: absolute;

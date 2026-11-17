@@ -143,7 +143,12 @@ export default function MapPage() {
   return (
     <section className={styles.page} aria-label="Mapa de imóveis anunciados">
       <div className={styles.mapArea}>
-        <div ref={mapElementRef} className={styles.map} />
+        {/* Com erro, o Google desenha o próprio aviso no mapa; escondido, só o nosso aparece. */}
+        <div
+          ref={mapElementRef}
+          className={`${styles.map} ${status === 'error' ? styles.mapHidden : ''}`}
+          aria-hidden={status === 'error' || undefined}
+        />
 
         {status === 'loading' && (
           <div className={styles.overlay} role="status">

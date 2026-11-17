@@ -12,6 +12,11 @@ import {
   ServiceFields,
   adFormStyles as form,
 } from '../components/AdForm/AdFields'
+import { AdSummary, StepFooter, StepHeading, Stepper } from '../components/AdForm/AdSteps'
+
+import LocationPicker from '../components/AdForm/LocationPicker'
+import PhotoMoveButtons from '../components/AdForm/PhotoMoveButtons'
+import { useAdSteps } from '../components/AdForm/useAdSteps'
 import FileDrop from '../components/FileDrop/FileDrop'
 import PageBackdrop from '../components/PageBackdrop/PageBackdrop'
 import { CubeIcon, ImageIcon } from '../components/icons/Icons'
@@ -19,9 +24,11 @@ import {
   AD_TYPES,
   MAX_IMAGES,
   MODEL_MAX_MB,
+  applyChanges,
   buildAdFormData,
   emptyAdForm,
   fitImages,
+  moveItem,
   imageLimitNotice,
   imageRejectNotice,
   imagesError,
@@ -29,16 +36,25 @@ import {
   modelFileError,
   isPropertyType,
 } from '../utils/adForm'
+import { firstIncompleteStep, firstStepWithError, stepOfField, validateAllSteps, validateStep } from '../utils/adSteps'
 import styles from './CreateAdPage.module.css'
 
 /** Para onde cada tipo de anúncio leva depois de publicado. */
 const DESTINATION = { sale: '/comprar', rent: '/alugar', service: '/servicos' }
+
+const REVIEW_MESSAGE = 'Revise os campos destacados.'
 
 /** Tira do estado os erros da área de fotos (`images` e `images.N`). */
 function withoutImageErrors(errors) {
   return Object.fromEntries(Object.entries(errors).filter(([name]) => !name.startsWith('images')))
 }
 
+/**
+ * Criação de anúncio, em etapas: cada tela pede uma coisa só (o tipo, o
+ * endereço, o ponto no mapa, os dados, os valores, as fotos e o texto), em vez
+ * de um formulário único e comprido. O que foi preenchido continua guardado ao
+ * ir e voltar, e nada é enviado antes do "Publicar" da última etapa.
+ */
 export default function CreateAdPage({ onAuthRequired }) {
   const { isAuthenticated, accessToken } = useAuth()
   const navigate = useNavigate()
@@ -52,6 +68,8 @@ export default function CreateAdPage({ onAuthRequired }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const forProperty = isPropertyType(values.ad_type)
+  const wizard = useAdSteps(values.ad_type)
+  const { step } = wizard
 
   // Anunciar exige conta: sem sessão, a página abre o modal de login em vez de
   // exibir um formulário que a API recusaria com 401 no fim do preenchimento.
@@ -73,13 +91,15 @@ export default function CreateAdPage({ onAuthRequired }) {
   function handleChange(event) {
     const { name, value } = event.target
 
-    setValues((current) => ({ ...current, [name]: value }))
+    // Mexer no endereço desfaz o ponto confirmado no mapa (applyChanges).
+    setValues((current) => applyChanges(current, { [name]: value }))
     setFieldErrors((current) => ({ ...current, [name]: undefined }))
+    setFormError('')
   }
 
   // Vários campos de uma vez: o endereço que veio do CEP.
   function handleFill(filled) {
-    setValues((current) => ({ ...current, ...filled }))
+    setValues((current) => applyChanges(current, filled))
     setFieldErrors((current) => ({
       ...current,
       ...Object.fromEntries(Object.keys(filled).map((name) => [name, undefined])),
@@ -110,11 +130,46 @@ export default function CreateAdPage({ onAuthRequired }) {
     setFieldErrors(withoutImageErrors)
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  // A ordem da lista é a ordem do envio: a primeira foto vira a capa.
+  function moveImage(index, direction) {
+    setImages((current) => moveItem(current, index, direction))
+  }
 
+  function goBack() {
+    setFormError('')
+    wizard.goTo(wizard.index - 1)
+  }
+
+  // Só avança com a etapa completa: o erro aparece agora, no campo, e não
+  // depois de a pessoa ter passado por todas as outras telas.
+  function goNext() {
+    const errors = validateStep(step.id, values)
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors((current) => ({ ...current, ...errors }))
+      setFormError(REVIEW_MESSAGE)
+      wizard.focusField(Object.keys(errors)[0])
+      return
+    }
+
+    setFormError('')
+    wizard.goTo(wizard.index + 1)
+  }
+
+  async function publish() {
     if (!isAuthenticated) {
       onAuthRequired?.()
+      return
+    }
+
+    // Uma etapa visitada pode ter ficado incompleta (campo apagado ao voltar).
+    const missing = validateAllSteps(values)
+
+    if (Object.keys(missing).length > 0) {
+      setFieldErrors(missing)
+      setFormError(REVIEW_MESSAGE)
+      wizard.goTo(firstIncompleteStep(values))
+      wizard.focusField(Object.keys(missing)[0])
       return
     }
 
@@ -133,12 +188,23 @@ export default function CreateAdPage({ onAuthRequired }) {
       navigate(DESTINATION[values.ad_type] ?? '/')
     } catch (caught) {
       if (caught instanceof ApiError) {
+        const hasFieldErrors = Object.keys(caught.fieldErrors).length > 0
+
         setFieldErrors(caught.fieldErrors)
-        setFormError(
-          Object.keys(caught.fieldErrors).length > 0
-            ? 'Revise os campos destacados abaixo.'
-            : caught.message,
-        )
+        setFormError(hasFieldErrors ? REVIEW_MESSAGE : caught.message)
+
+        // A API recusou um campo: a tela vai até a etapa onde ele está.
+        const target = hasFieldErrors ? firstStepWithError(caught.fieldErrors, values.ad_type) : -1
+
+        if (target >= 0) {
+          wizard.goTo(target)
+          wizard.focusField(
+            Object.keys(caught.fieldErrors).find(
+              (field) => stepOfField(field, values.ad_type) === wizard.steps[target].id,
+            ),
+          )
+        }
+
       } else {
         setFormError('Não foi possível publicar o anúncio. Tente novamente.')
       }
@@ -147,8 +213,23 @@ export default function CreateAdPage({ onAuthRequired }) {
     }
   }
 
+  function handleSubmit(event) {
+    event.preventDefault()
+
+    if (wizard.isLast) publish()
+    else goNext()
+  }
+
   const fieldProps = { values, errors: fieldErrors, onChange: handleChange }
   const imageError = imagesError(fieldErrors)
+  const stepsWithError = [
+    ...new Set(
+      Object.entries(fieldErrors)
+        .filter(([, message]) => Boolean(message))
+        .map(([field]) => stepOfField(field, values.ad_type))
+        .filter(Boolean),
+    ),
+  ]
 
   return (
     <section className={styles.page}>
@@ -158,141 +239,214 @@ export default function CreateAdPage({ onAuthRequired }) {
         <header className={styles.header}>
           <h1 className={styles.title}>Criar anúncio</h1>
           <p className={styles.subtitle}>
-            Escolha o tipo do anúncio e preencha os dados. Ele é publicado assim que você enviar.
+            Um passo de cada vez. O anúncio só é publicado quando você confirmar na última etapa.
           </p>
         </header>
 
         {!isAuthenticated ? (
           <p className={styles.gate}>Entre na sua conta para publicar um anúncio.</p>
         ) : (
-          <form className={form.form} onSubmit={handleSubmit} noValidate>
-            <fieldset className={form.fieldset}>
-              <legend className={form.legend}>Tipo do anúncio</legend>
+          <>
+            <Stepper
+              navRef={wizard.stepperRef}
+              steps={wizard.steps}
+              current={wizard.index}
+              reachable={wizard.reachable}
+              stepsWithError={stepsWithError}
+              onGo={(index) => {
+                setFormError('')
+                wizard.goTo(index)
+              }}
+            />
 
-              <div className={form.typeOptions}>
-                {AD_TYPES.map(({ value, label, hint }) => (
-                  <label
-                    key={value}
-                    className={`${form.typeOption} ${
-                      values.ad_type === value ? form.typeOptionActive : ''
-                    }`}
-                  >
-                    <input
-                      className={form.typeRadio}
-                      type="radio"
-                      name="ad_type"
-                      value={value}
-                      checked={values.ad_type === value}
-                      onChange={handleChange}
-                    />
-                    <span className={form.typeLabel}>{label}</span>
-                    <span className={form.typeHint}>{hint}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <form className={`${form.form} ${styles.stepForm}`} onSubmit={handleSubmit} noValidate>
+              <StepHeading
+                step={step}
+                index={wizard.index}
+                total={wizard.steps.length}
+                headingRef={wizard.headingRef}
+              />
 
-            <LocationFields {...fieldProps} onFill={handleFill} forProperty={forProperty} />
+              {step.id === 'type' && (
+                <fieldset className={form.fieldset}>
+                  <legend className={form.legend}>Tipo do anúncio</legend>
 
-            {forProperty ? (
-              <>
-                <PropertyFields {...fieldProps} onToggleAmenity={toggleAmenity} />
-                <PropertyPriceFields {...fieldProps} />
-                <PropertyMoreFields {...fieldProps} />
-              </>
-            ) : (
-              <ServiceFields {...fieldProps} />
-            )}
-
-            <fieldset className={form.fieldset}>
-              <legend className={form.legend}>Fotos</legend>
-
-              <p className={styles.fieldsetHint}>
-                Até {MAX_IMAGES} fotos. A primeira é a capa, que aparece nos cards da vitrine.
-              </p>
-
-              {previews.length > 0 && (
-                <div className={form.gallery}>
-                  {previews.map(({ file, url }, index) => (
-                    <div key={url} className={form.photo}>
-                      <img className={form.photoImage} src={url} alt="" />
-                      <button
-                        type="button"
-                        className={form.photoAction}
-                        onClick={() => removeImage(file)}
+                  <div className={form.typeOptions}>
+                    {AD_TYPES.map(({ value, label, hint }) => (
+                      <label
+                        key={value}
+                        className={`${form.typeOption} ${
+                          values.ad_type === value ? form.typeOptionActive : ''
+                        }`}
                       >
-                        Remover
-                      </button>
-                      {index === 0 && <span className={form.photoTag}>Capa</span>}
-                    </div>
-                  ))}
-                </div>
+                        <input
+                          className={form.typeRadio}
+                          type="radio"
+                          name="ad_type"
+                          value={value}
+                          checked={values.ad_type === value}
+                          onChange={(event) => {
+                            // Imóvel e serviço têm etapas diferentes: as já
+                            // visitadas deixam de valer ao trocar.
+                            if (isPropertyType(value) !== forProperty) wizard.reset()
+                            handleChange(event)
+                          }}
+                        />
+                        <span className={form.typeLabel}>{label}</span>
+                        <span className={form.typeHint}>{hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
               )}
 
-              {images.length < MAX_IMAGES ? (
-                <FileDrop
-                  accept="image/*"
-                  multiple
-                  icon={<ImageIcon />}
-                  title={images.length > 0 ? 'Arraste mais fotos até aqui' : 'Arraste as fotos até aqui'}
-                  hint={`— JPG ou PNG, até 5 MB cada (${images.length} de ${MAX_IMAGES})`}
-                  onSelect={addImages}
-                />
-              ) : (
-                <p className={form.emptyGallery}>
-                  Limite de {MAX_IMAGES} fotos atingido. Remova uma para escolher outra.
-                </p>
+              {step.id === 'location' && (
+                <LocationFields {...fieldProps} onFill={handleFill} forProperty />
               )}
 
-              {(imageError || imagesNotice) && (
-                <p className={form.photosMessage} role="alert">
-                  {imageError || imagesNotice}
-                </p>
+              {step.id === 'pin' && (
+                <fieldset className={form.fieldset}>
+                  <legend className={form.legend}>Ponto no mapa</legend>
+
+                  <LocationPicker
+                    values={values}
+                    token={accessToken}
+                    error={fieldErrors.latitude || fieldErrors.longitude}
+                    onConfirm={(pin) => {
+                      setValues((current) => ({ ...current, ...pin }))
+                      setFieldErrors((current) => ({ ...current, latitude: undefined, longitude: undefined }))
+                    }}
+                    onClear={() => setValues((current) => ({ ...current, latitude: '', longitude: '' }))}
+                  />
+                </fieldset>
               )}
-            </fieldset>
 
-            {/* Só imóvel tem visualização 3D; a API recusa o arquivo num serviço. */}
-            {forProperty && (
-              <fieldset className={form.fieldset}>
-                <legend className={form.legend}>Visualização 3D (opcional)</legend>
-
-                <p className={styles.fieldsetHint}>
-                  Um modelo do imóvel deixa o anúncio navegável em três dimensões na página de
-                  detalhes. Aceita arquivos <strong>.glb</strong> (no Blender: Arquivo &gt; Exportar &gt;
-                  glTF 2.0, formato .glb).
-                </p>
-
-                <FileDrop
-                  accept=".glb,model/gltf-binary"
-                  icon={<CubeIcon />}
-                  title="Arraste o modelo 3D até aqui"
-                  hint={`— .glb, até ${MODEL_MAX_MB} MB`}
-                  file={model}
-                  error={fieldErrors.model_3d}
-                  onSelect={(files) => {
-                    const error = modelFileError(files[0])
-                    setFieldErrors((current) => ({ ...current, model_3d: error || undefined }))
-                    if (!error) setModel(files[0])
-                  }}
-                  onClear={() => setModel(null)}
-                />
-              </fieldset>
-            )}
-
-            <AboutFields {...fieldProps} forProperty={forProperty} />
-
-            <div className={form.footer}>
-              <button type="submit" className={form.submit} disabled={isSubmitting}>
-                {isSubmitting ? 'Publicando...' : 'Publicar anúncio'}
-              </button>
-
-              {formError && (
-                <p className={form.formError} role="alert">
-                  {formError}
-                </p>
+              {step.id === 'details' && (
+                <>
+                  <PropertyFields {...fieldProps} onToggleAmenity={toggleAmenity} />
+                  <PropertyMoreFields {...fieldProps} />
+                </>
               )}
-            </div>
-          </form>
+
+              {step.id === 'price' && <PropertyPriceFields {...fieldProps} />}
+
+              {step.id === 'service' && (
+                <>
+                  <ServiceFields {...fieldProps} />
+                  <LocationFields {...fieldProps} onFill={handleFill} forProperty={false} />
+                </>
+              )}
+
+              {step.id === 'media' && (
+                <>
+                  <fieldset className={form.fieldset}>
+                    <legend className={form.legend}>Fotos</legend>
+
+                    <p className={styles.fieldsetHint}>
+                      Até {MAX_IMAGES} fotos. A primeira é a capa, que aparece nos cards da vitrine.
+                    </p>
+
+                    {previews.length > 0 && (
+                      <div className={form.gallery}>
+                        {previews.map(({ file, url }, index) => (
+                          <div key={url} className={form.photo}>
+                            <img className={form.photoImage} src={url} alt="" />
+                            <button
+                              type="button"
+                              className={form.photoAction}
+                              onClick={() => removeImage(file)}
+                            >
+                              Remover
+                            </button>
+                            {index === 0 && <span className={form.photoTag}>Capa</span>}
+                            {previews.length > 1 && (
+                              <PhotoMoveButtons index={index} total={previews.length} onMove={moveImage} />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {images.length < MAX_IMAGES ? (
+                      <FileDrop
+                        accept="image/*"
+                        multiple
+                        icon={<ImageIcon />}
+                        title={images.length > 0 ? 'Arraste mais fotos até aqui' : 'Arraste as fotos até aqui'}
+                        hint={`— JPG ou PNG, até 5 MB cada (${images.length} de ${MAX_IMAGES})`}
+                        onSelect={addImages}
+                      />
+                    ) : (
+                      <p className={form.emptyGallery}>
+                        Limite de {MAX_IMAGES} fotos atingido. Remova uma para escolher outra.
+                      </p>
+                    )}
+
+                    {(imageError || imagesNotice) && (
+                      <p className={form.photosMessage} role="alert">
+                        {imageError || imagesNotice}
+                      </p>
+                    )}
+                  </fieldset>
+
+                  {/* Só imóvel tem visualização 3D; a API recusa o arquivo num serviço. */}
+                  {forProperty && (
+                    <fieldset className={form.fieldset}>
+                      <legend className={form.legend}>Visualização 3D (opcional)</legend>
+
+                      <p className={styles.fieldsetHint}>
+                        Um modelo do imóvel deixa o anúncio navegável em três dimensões na página de
+                        detalhes. Aceita arquivos <strong>.glb</strong> (no Blender: Arquivo &gt; Exportar &gt;
+                        glTF 2.0, formato .glb).
+                      </p>
+
+                      <FileDrop
+                        accept=".glb,model/gltf-binary"
+                        icon={<CubeIcon />}
+                        title="Arraste o modelo 3D até aqui"
+                        hint={`— .glb, até ${MODEL_MAX_MB} MB`}
+                        file={model}
+                        error={fieldErrors.model_3d}
+                        onSelect={(files) => {
+                          const error = modelFileError(files[0])
+                          setFieldErrors((current) => ({ ...current, model_3d: error || undefined }))
+                          if (!error) setModel(files[0])
+                        }}
+                        onClear={() => setModel(null)}
+                      />
+                    </fieldset>
+                  )}
+                </>
+              )}
+
+              {step.id === 'about' && (
+                <>
+                  <AboutFields {...fieldProps} forProperty={forProperty} />
+
+                  <fieldset className={form.fieldset}>
+                    <legend className={form.legend}>Confira antes de publicar</legend>
+                    <AdSummary values={values} photoCount={images.length} onGoTo={wizard.goToStep} />
+                  </fieldset>
+                </>
+              )}
+
+              <StepFooter
+                isFirst={wizard.isFirst}
+                onBack={goBack}
+                primary={
+                  <button type="submit" className={form.submit} disabled={isSubmitting}>
+                    {wizard.isLast ? (isSubmitting ? 'Publicando...' : 'Publicar anúncio') : 'Continuar'}
+                  </button>
+                }
+              >
+                {formError && (
+                  <p className={form.formError} role="alert">
+                    {formError}
+                  </p>
+                )}
+              </StepFooter>
+            </form>
+          </>
         )}
       </div>
     </section>

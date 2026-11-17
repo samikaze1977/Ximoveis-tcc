@@ -106,7 +106,16 @@ class UserService {
     public static function checkAndReturnDocumentStatus(String $cpf){
         //read through config, not env(): once config:cache runs in production
         //env() returns null outside of config files
-        $url = 'https://api.cpfcnpj.com.br/'.config('services.cpf.token').'/26/'.$cpf;
+        $token = config('services.cpf.token');
+
+        //sem o token a API sempre recusa, e a pessoa leria "CPF inválido" por
+        //um problema de configuração do servidor: vira "serviço indisponível"
+        if (blank($token)) {
+            \Illuminate\Support\Facades\Log::warning('CPF_API_TOKEN não configurado no .env: cadastro por CPF indisponível');
+            throw new CpfApiUnavailableException('CPF_API_TOKEN não configurado');
+        }
+
+        $url = 'https://api.cpfcnpj.com.br/'.$token.'/26/'.$cpf;
 
         //a transport failure produces no response at all, so it cannot be told
         //apart from an invalid document further down: it is signalled separately

@@ -33,7 +33,24 @@ export function register({ name, cpf, email, phoneNumber, password, passwordConf
   })
 }
 
+/**
+ * "Continuar com o Google". `credential` é o token que o botão do Google
+ * entrega; a API o confirma com o Google. Só com ele, a API entra na conta que
+ * já existe ou responde `registration_required`. Com CPF e telefone junto, ela
+ * cria a conta (o Google informa nome e e-mail, e nenhuma senha é pedida).
+ */
+export function loginWithGoogle({ credential, name, cpf, phoneNumber }) {
+  const body = { credential }
+
+  if (name) body.name = name
+  if (cpf) body.cpf = cpf
+  if (phoneNumber) body.phone_number = phoneNumber
+
+  return apiRequest('/users/google', { method: 'POST', body })
+}
+
 export function logout(token) {
+
   return apiRequest('/users/logout', { method: 'POST', token })
 }
 

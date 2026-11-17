@@ -348,6 +348,38 @@
   background: rgba(0, 0, 0, 0.85);
 }
 
+/* Mudar a ordem: mesmo visual do botão "Remover", no canto de baixo. */
+.photoMoves {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.photoMove {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-pill, 999px);
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photoMove:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.photoMove:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .emptyGallery {
   margin: 0 0 18px;
   font-size: 0.9rem;

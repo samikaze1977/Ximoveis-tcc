@@ -120,6 +120,10 @@ class AdvertisementStoreRequest extends FormRequest
             //a linha única de antes, para quem ainda manda o endereço inteiro
             'address' => ['nullable', 'string', 'max:200'],
             'postal_code' => ['nullable', 'string', 'max:9'],
+            //o ponto que o anunciante confirmou no mapa (opcional): os dois
+            //juntos e dentro do Brasil, os mesmos limites de GeocodingService
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-34,6'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-74,-34'],
             'price_condominium' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'price_urban_property_tax' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'floor' => ['nullable', 'integer', 'min:0'],
@@ -149,6 +153,7 @@ class AdvertisementStoreRequest extends FormRequest
             'min' => 'O campo :attribute deve ser no mínimo :min',
             'max' => 'O campo :attribute excede o limite permitido',
             'in' => 'O valor de :attribute é inválido',
+            'between' => 'O ponto no mapa precisa ficar dentro do Brasil',
             'exists' => 'Esta :attribute não existe',
             'images.max' => 'São no máximo '.self::MAX_IMAGES.' fotos por anúncio',
             'images.*.image' => 'Cada arquivo enviado precisa ser uma imagem',
@@ -182,6 +187,9 @@ class AdvertisementStoreRequest extends FormRequest
             'area' => 'área',
             'address' => 'endereço',
             'postal_code' => 'CEP',
+            'latitude' => 'ponto no mapa',
+            'longitude' => 'ponto no mapa',
+
             'floor' => 'andar',
             'construction_year' => 'ano de construção',
             'amenities' => 'comodidades',

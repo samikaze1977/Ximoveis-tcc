@@ -78,6 +78,12 @@ class AdvertisementOwnerResource extends JsonResource
             'number' => $property->number,
             'complement' => $property->complement,
             'postal_code' => $property->postal_code,
+            //o ponto no mapa, para o passo "Ponto no mapa" abrir onde está
+            'latitude' => $property->latitude === null ? null : (float) $property->latitude,
+            'longitude' => $property->longitude === null ? null : (float) $property->longitude,
+            'location_precision' => $property->location_precision?->value,
+            'location_pinned' => (bool) $property->location_pinned,
+
             'price_condominium' => $property->price_condominium === null ? null : (float) $property->price_condominium,
             'price_urban_property_tax' => $property->price_urban_property_tax === null ? null : (float) $property->price_urban_property_tax,
             'floor' => $property->floor,

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enum\LocationPrecision;
 use App\Models\Property;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -54,11 +55,17 @@ class GeocodingService
     }
 
     /**
-     * Tenta da busca mais precisa para a mais ampla e para na primeira que
-     * encontrar algo.
-     *
-     * @return array{0: float, 1: float, 2: LocationPrecision}|null
+     * Ordem de exatidão: quanto menor, mais perto do imóvel. Serve para
+     * comparar o que o HERE devolveu com o que a busca pedia.
      */
+    private const PRECISION_RANK = [
+        LocationPrecision::ENDERECO->value => 0,
+        LocationPrecision::RUA->value => 1,
+        LocationPrecision::CEP->value => 2,
+        LocationPrecision::CIDADE->value => 3,
+    ];
+
+    /** @return array{0: float, 1: float, 2: LocationPrecision}|null */
     private static function firstMatch(Property $property, HereMapsClient $here): ?array
     {
         $city = $property->advertisement?->city;
@@ -67,55 +74,144 @@ class GeocodingService
             return null;
         }
 
-        $place = [
+        return self::locate([
+            'street' => $property->street,
+            'number' => $property->number,
+            'neighborhood' => $property->neighborhood,
+            'postal_code' => $property->postal_code,
             'city' => $city->name,
             'state' => LocationService::UF_NAMES[strtoupper((string) $city->acronym)] ?? $city->state,
-        ];
-        $street = trim((string) $property->street);
-        $number = trim((string) $property->number);
-        $postalCode = trim((string) $property->postal_code);
+        ], $here);
+    }
+
+    /**
+     * Endereço (em partes) -> [latitude, longitude, precisão], ou null quando
+     * nada foi encontrado. Tenta da busca mais precisa para a mais ampla.
+     *
+     * Uma busca só encerra a procura quando o HERE devolve algo tão exato
+     * quanto ela pedia. Se a busca pela rua volta só com o centro da cidade
+     * (rua desconhecida), o resultado fica guardado como reserva e a procura
+     * continua: o CEP, logo em seguida, costuma cair bem mais perto do imóvel.
+     *
+     * @param  array{street?: ?string, number?: ?string, neighborhood?: ?string, postal_code?: ?string, city: string, state: string}  $address
+     * @return array{0: float, 1: float, 2: LocationPrecision}|null
+     *
+     * @throws RuntimeException quando o HERE não responde
+     */
+    public static function locate(array $address, ?HereMapsClient $here = null): ?array
+    {
+        $here ??= app(HereMapsClient::class);
+
+        $cityName = trim((string) $address['city']);
+        $state = trim((string) $address['state']);
+        $street = trim((string) ($address['street'] ?? ''));
+        $number = trim((string) ($address['number'] ?? ''));
+        $neighborhood = trim((string) ($address['neighborhood'] ?? ''));
+        $postalCode = trim((string) ($address['postal_code'] ?? ''));
 
         $attempts = [];
 
         if ($street !== '') {
+            //o bairro entra na busca: sem ele (e sem CEP, que é opcional) uma
+            //"Rua São João" que existe em vários bairros da mesma cidade
+            //cairia em qualquer uma delas
             $attempts[] = [
-                [LocationService::composeAddress($street, $number, null), $postalCode, $city->name, $place['state'], 'Brasil'],
+                [LocationService::composeAddress($street, $number, null), $neighborhood, $postalCode, $cityName, $state, 'Brasil'],
                 $number !== '' ? LocationPrecision::ENDERECO : LocationPrecision::RUA,
             ];
-            $attempts[] = [[$street, $city->name, $place['state'], 'Brasil'], LocationPrecision::RUA];
+            $attempts[] = [[$street, $cityName, $state, 'Brasil'], LocationPrecision::RUA];
         }
 
         if ($postalCode !== '') {
-            $attempts[] = [[$postalCode, $city->name, $place['state'], 'Brasil'], LocationPrecision::CEP];
+            $attempts[] = [[$postalCode, $cityName, $state, 'Brasil'], LocationPrecision::CEP];
         }
 
-        $attempts[] = [[$city->name, $place['state'], 'Brasil'], LocationPrecision::CIDADE];
+        $attempts[] = [[$cityName, $state, 'Brasil'], LocationPrecision::CIDADE];
 
-        foreach ($attempts as [$parts, $fallbackPrecision]) {
+        $best = null;
+
+        foreach ($attempts as [$parts, $wanted]) {
+            //a reserva já é tão exata quanto esta busca conseguiria ser: um
+            //número vizinho na mesma rua vale mais do que o meio da rua
+            if ($best !== null && self::rank($best[2]) <= self::rank($wanted)) {
+                continue;
+            }
+
             $query = implode(', ', array_filter($parts, fn ($part) => $part !== null && $part !== ''));
             $item = $here->geocode($query);
             $position = $item['position'] ?? [];
             $point = self::validPoint($position['lat'] ?? null, $position['lng'] ?? null);
 
-            if ($point !== null) {
-                $precision = self::precisionFor((string) ($item['resultType'] ?? ''), $fallbackPrecision);
+            if ($point === null || ! self::isInCity($item, $cityName)) {
+                continue;
+            }
 
-                return [$point[0], $point[1], $precision];
+            $precision = self::precisionFor($item, $wanted, $number);
+            $found = [$point[0], $point[1], $precision];
+
+            if (self::rank($precision) <= self::rank($wanted)) {
+                return $found;
+            }
+
+            if ($best === null || self::rank($precision) < self::rank($best[2])) {
+                $best = $found;
             }
         }
 
-        return null;
+        return $best;
     }
 
-    private static function precisionFor(string $resultType, LocationPrecision $fallback): LocationPrecision
+    private static function rank(LocationPrecision $precision): int
     {
-        return match ($resultType) {
+        return self::PRECISION_RANK[$precision->value];
+    }
+
+    /**
+     * O HERE devolve o resultado "mais parecido", e ele pode estar em outra
+     * cidade: uma rua que não existe aqui mas existe no município vizinho.
+     * Quando a resposta traz a cidade e ela não é a do anúncio, o resultado é
+     * descartado. Sem cidade na resposta não há o que conferir.
+     */
+    private static function isInCity(array $item, string $cityName): bool
+    {
+        $found = $item['address']['city'] ?? null;
+
+        if (! is_string($found) || trim($found) === '') {
+            return true;
+        }
+
+        return self::normalize($found) === self::normalize($cityName);
+    }
+
+    private static function normalize(string $text): string
+    {
+        return Str::lower(Str::ascii(preg_replace('/\s+/', ' ', trim($text))));
+    }
+
+    /**
+     * A precisão vem do que o HERE diz ter encontrado, não do que foi pedido.
+     * E "houseNumber" só vale como endereço exato se o número devolvido for o
+     * do anúncio: quando o número não existe na base, o HERE responde com o
+     * vizinho mais próximo, que pode ficar a quarteirões dali.
+     */
+    private static function precisionFor(array $item, LocationPrecision $fallback, string $number = ''): LocationPrecision
+    {
+        $precision = match ((string) ($item['resultType'] ?? '')) {
             'houseNumber' => LocationPrecision::ENDERECO,
-            'street' => LocationPrecision::RUA,
+            'street', 'intersection', 'addressBlock' => LocationPrecision::RUA,
             'postalCodePoint' => LocationPrecision::CEP,
             'locality', 'administrativeArea' => LocationPrecision::CIDADE,
             default => $fallback,
         };
+
+        $foundNumber = $item['address']['houseNumber'] ?? null;
+
+        if ($precision === LocationPrecision::ENDERECO && $number !== '' && is_scalar($foundNumber)
+            && preg_replace('/\D/', '', (string) $foundNumber) !== preg_replace('/\D/', '', $number)) {
+            return LocationPrecision::RUA;
+        }
+
+        return $precision;
     }
 
     /**
@@ -158,6 +254,27 @@ class GeocodingService
             'longitude' => $found[1] ?? null,
             'location_precision' => $found[2] ?? null,
             'geocoded_at' => $found === null ? null : now(),
+            //o que o geocodificador grava nunca é um ponto confirmado à mão
+            'location_pinned' => false,
         ])->saveQuietly();
     }
+
+    /**
+     * Grava o ponto que o anunciante confirmou no mapa do formulário. É a
+     * posição mais confiável que existe (quem conhece o imóvel é ele), então
+     * entra como precisão 'endereco' e fica marcada como posta à mão.
+     *
+     * @param  array{0: float, 1: float}  $point  [latitude, longitude] já validado
+     */
+    public static function pinProperty(Property $property, array $point): void
+    {
+        $property->fill([
+            'latitude' => $point[0],
+            'longitude' => $point[1],
+            'location_precision' => LocationPrecision::ENDERECO,
+            'geocoded_at' => now(),
+            'location_pinned' => true,
+        ])->saveQuietly();
+    }
+
 }

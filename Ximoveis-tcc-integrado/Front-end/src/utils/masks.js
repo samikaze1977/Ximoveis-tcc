@@ -33,3 +33,13 @@ export function maskPhone(value) {
 export function onlyDigits(value) {
   return value.replace(/\D/g, '')
 }
+
+/**
+ * O wa.me exige o número com o código do país. O cadastro guarda DDD + número
+ * (10 ou 11 dígitos); sem o 55 o WhatsApp abriria a conversa com outro país.
+ */
+export function whatsappNumber(value) {
+  const digits = onlyDigits(value ?? '')
+
+  return digits.length === 10 || digits.length === 11 ? `55${digits}` : digits
+}

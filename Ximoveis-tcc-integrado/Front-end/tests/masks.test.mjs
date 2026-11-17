@@ -1,7 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { maskCPF, maskPhone, onlyDigits } from '../src/utils/masks.js'
+import { maskCPF, maskPhone, onlyDigits, whatsappNumber } from '../src/utils/masks.js'
+
+test('whatsappNumber põe o 55 em celular e fixo brasileiros', () => {
+  assert.equal(whatsappNumber('(11) 99999-8888'), '5511999998888')
+  assert.equal(whatsappNumber('1133334444'), '551133334444')
+})
+
+test('whatsappNumber mantém número que já tem código do país', () => {
+  assert.equal(whatsappNumber('+55 11 99999-8888'), '5511999998888')
+  assert.equal(whatsappNumber(''), '')
+  assert.equal(whatsappNumber(null), '')
+})
 
 test('maskCPF formata progressivamente', () => {
   assert.equal(maskCPF('5'), '5')

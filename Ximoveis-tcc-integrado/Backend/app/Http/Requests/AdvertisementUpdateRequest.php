@@ -125,6 +125,10 @@ class AdvertisementUpdateRequest extends FormRequest
             'complement' => ['nullable', 'string', 'max:60'],
             'address' => ['nullable', 'string', 'max:200'],
             'postal_code' => ['nullable', 'string', 'max:9'],
+            //o ponto que o anunciante confirmou no mapa (opcional): os dois
+            //juntos e dentro do Brasil, os mesmos limites de GeocodingService
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-34,6'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-74,-34'],
             'price_condominium' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'price_urban_property_tax' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'floor' => ['nullable', 'integer', 'min:0'],
@@ -141,6 +145,10 @@ class AdvertisementUpdateRequest extends FormRequest
             'images.*' => ['image', 'max:5120'],
             'remove_media_ids' => ['nullable', 'array'],
             'remove_media_ids.*' => ['integer'],
+            //a ordem das fotos que ficam (ids, a primeira é a capa); as novas
+            //entram depois delas
+            'media_order' => ['nullable', 'array', 'max:'.AdvertisementStoreRequest::MAX_IMAGES],
+            'media_order.*' => ['integer'],
 
             //modelo 3D: enviar substitui o anterior, e o sinalizador remove
             'model_3d' => AdvertisementStoreRequest::modelRules(! $isProperty),
@@ -193,6 +201,7 @@ class AdvertisementUpdateRequest extends FormRequest
             'min' => 'O campo :attribute deve ser no mínimo :min',
             'max' => 'O campo :attribute excede o limite permitido',
             'in' => 'O valor de :attribute é inválido',
+            'between' => 'O ponto no mapa precisa ficar dentro do Brasil',
             'exists' => 'Esta :attribute não existe',
             'ad_type.in' => 'Um anúncio não pode mudar de tipo depois de criado',
             'images.*.image' => 'Cada arquivo enviado precisa ser uma imagem',
@@ -226,6 +235,9 @@ class AdvertisementUpdateRequest extends FormRequest
             'area' => 'área',
             'address' => 'endereço',
             'postal_code' => 'CEP',
+            'latitude' => 'ponto no mapa',
+            'longitude' => 'ponto no mapa',
+
             'floor' => 'andar',
             'construction_year' => 'ano de construção',
             'amenities' => 'comodidades',

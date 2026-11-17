@@ -1,0 +1,298 @@
+/* Formulário de anúncio em etapas: trilha, cabeçalho, rodapé e resumo. Usa os
+   mesmos tokens e o mesmo vidro de AdForm.module.css. */
+
+.stepper {
+  max-width: 860px;
+  margin: 0 auto;
+  /* O cabeçalho do site é fixo: ao rolar até aqui, a trilha não some atrás dele. */
+  scroll-margin-top: calc(var(--header-height) + 16px);
+}
+
+.compact {
+  display: none;
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+.compact strong {
+  color: var(--color-text-primary);
+}
+
+.bar {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-primary-active), var(--color-primary-hover));
+  transition: width 0.35s ease;
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.stepButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.stepButton:disabled {
+  cursor: default;
+}
+
+.stepButton:not(:disabled):hover {
+  border-color: rgba(245, 166, 35, 0.4);
+  background: rgba(245, 166, 35, 0.08);
+  color: var(--color-text-primary);
+}
+
+.stepButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.stepNumber {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.stepLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.current {
+  color: var(--color-text-primary);
+  border-color: rgba(245, 166, 35, 0.45);
+  background: rgba(245, 166, 35, 0.12);
+}
+
+.current .stepNumber {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.done {
+  color: var(--color-text-primary);
+}
+
+.done .stepNumber {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.withError .stepNumber {
+  border-color: var(--color-error);
+  background: transparent;
+  color: var(--color-error);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- cabeçalho da etapa --- */
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.headingCount {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.headingTitle {
+  margin: 0;
+  font-size: clamp(1.25rem, 3vw, 1.55rem);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.headingTitle:focus {
+  outline: none;
+}
+
+/* --- rodapé da etapa --- */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.footerButtons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.footerSpacer {
+  flex: 1 1 auto;
+}
+
+.back,
+.outline {
+  padding: 13px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.back:hover,
+.outline:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.1);
+}
+
+.outline:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* --- resumo da última etapa --- */
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.summaryRow {
+  display: grid;
+  grid-template-columns: 130px 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.summaryRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.summaryRow:first-child {
+  padding-top: 0;
+}
+
+.summaryLabel {
+  font-size: 0.84rem;
+  color: var(--color-text-secondary);
+}
+
+.summaryValue {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.summaryEdit {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.summaryEdit:hover {
+  color: var(--color-primary-hover);
+}
+
+@media (max-width: 720px) {
+  .compact {
+    display: block;
+  }
+
+  /* Só as bolinhas: os rótulos passam para a linha "Etapa X de N". */
+  .steps {
+    display: none;
+  }
+
+  .summaryRow {
+    grid-template-columns: 1fr auto;
+  }
+
+  .summaryLabel {
+    grid-column: 1 / -1;
+  }
+
+  .footerButtons > button {
+    flex: 1 1 auto;
+  }
+
+  .footerSpacer {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barFill,
+  .stepButton {
+    transition: none;
+  }
+}

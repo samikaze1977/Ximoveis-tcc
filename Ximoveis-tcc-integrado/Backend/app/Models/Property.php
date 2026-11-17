@@ -23,7 +23,7 @@ class Property extends Model
         'postal_code', 'address', 'street', 'number', 'complement',
         'ambient_type', 'floor', 'construction_year',
         'guest_capacity', 'price_condominium', 'price_urban_property_tax', 'amenities',
-        'latitude', 'longitude', 'location_precision', 'geocoded_at',
+        'latitude', 'longitude', 'location_precision', 'geocoded_at', 'location_pinned',
     ];
 
     /**
@@ -76,6 +76,9 @@ class Property extends Model
             'longitude' => 'decimal:7',
             'location_precision' => LocationPrecision::class,
             'geocoded_at' => 'datetime',
+            //true quando o anunciante pôs o ponto à mão no mapa do formulário
+            'location_pinned' => 'boolean',
+
             'ambient_type' => AmbientType::class,
             'floor' => 'integer',
             'construction_year' => 'integer',
