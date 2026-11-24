@@ -5,6 +5,11 @@
   RewriteEngine On
   RewriteBase /
 
+  # Sem www -> com www (301, permanente). Só o domínio exato: a API
+  # (api.homelinkbr.com.br) e outros subdomínios não são afetados.
+  RewriteCond %{HTTP_HOST} ^homelinkbr\.com\.br$ [NC]
+  RewriteRule ^(.*)$ https://www.homelinkbr.com.br/$1 [R=301,L]
+
   # a API mora em api.homelinkbr.com.br; esta pasta (se existir) fica de fora
   RewriteRule ^api(/.*)?$ - [L]
 
