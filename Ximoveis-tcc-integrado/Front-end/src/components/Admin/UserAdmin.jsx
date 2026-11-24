@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react'
 import { fetchAdminUsers, grantAdmin, revokeAdmin } from '../../services/adminService'
 import { ApiError } from '../../services/api'
 import ConfirmDialog from './ConfirmDialog'
+import UserProfileDialog from './UserProfileDialog'
 import { ListStatus, Pager, formatDate } from './ListState'
+import { plural } from '../../utils/adminLabels'
 import useAdminList from './useAdminList'
 import styles from './Admin.module.css'
 
@@ -17,6 +19,7 @@ export default function UserAdmin({ token, currentUserId }) {
   const [busyId, setBusyId] = useState(null)
   const [feedback, setFeedback] = useState({ kind: '', text: '' })
   const [pendingRevoke, setPendingRevoke] = useState(null)
+  const [profileId, setProfileId] = useState(null)
 
   const load = useCallback((page) => fetchAdminUsers({ search, page }, token), [search, token])
   const list = useAdminList(load, 'Não foi possível carregar os usuários.')
@@ -85,6 +88,7 @@ export default function UserAdmin({ token, currentUserId }) {
                 <th>Anúncios</th>
                 <th>Desde</th>
                 <th>Acesso</th>
+                <th>Moderação</th>
               </tr>
             </thead>
             <tbody>
@@ -93,6 +97,15 @@ export default function UserAdmin({ token, currentUserId }) {
                   <td>
                     {user.name}
                     <span className={styles.muted}>{user.email}</span>
+                    <div className={styles.userBadges}>
+                      {user.suspended && <span className={`${styles.badge} ${styles.badgeAlert}`}>Suspensa</span>}
+                      {user.warnings_count > 0 && (
+                        <span className={styles.badge}>{plural(user.warnings_count, 'advertência', 'advertências')}</span>
+                      )}
+                      {user.deletion_scheduled_for && (
+                        <span className={`${styles.badge} ${styles.badgeAlert}`}>Exclusão agendada</span>
+                      )}
+                    </div>
                   </td>
                   <td>{user.advertisements_count}</td>
                   <td>{formatDate(user.created_at)}</td>
@@ -124,6 +137,11 @@ export default function UserAdmin({ token, currentUserId }) {
                       )}
                     </div>
                   </td>
+                  <td>
+                    <button type="button" className={styles.ghostButton} onClick={() => setProfileId(user.id)}>
+                      Ver ficha
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -132,6 +150,16 @@ export default function UserAdmin({ token, currentUserId }) {
       )}
 
       <Pager list={list} />
+
+      {profileId && (
+        <UserProfileDialog
+          userId={profileId}
+          token={token}
+          currentUserId={currentUserId}
+          onClose={() => setProfileId(null)}
+          onChanged={list.reload}
+        />
+      )}
 
       {pendingRevoke && (
         <ConfirmDialog

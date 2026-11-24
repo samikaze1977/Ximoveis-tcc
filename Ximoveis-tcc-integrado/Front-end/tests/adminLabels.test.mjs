@@ -32,3 +32,12 @@ test('plural concorda com a contagem', () => {
   assert.equal(plural(1, 'anúncio', 'anúncios'), '1 anúncio')
   assert.equal(plural(0, 'anúncio', 'anúncios'), '0 anúncios')
 })
+
+test('o motivo da moderação segue a regra da API (5 a 300 caracteres)', async () => {
+  const { isValidModerationReason } = await import('../src/utils/adminLabels.js')
+
+  assert.equal(isValidModerationReason('    abc   '), false)
+  assert.equal(isValidModerationReason('Fotos'), true)
+  assert.equal(isValidModerationReason('x'.repeat(301)), false)
+  assert.equal(isValidModerationReason(undefined), false)
+})

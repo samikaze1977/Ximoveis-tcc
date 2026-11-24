@@ -62,6 +62,14 @@ export default function AdminOverview({ token, onOpenTab }) {
           <span className={styles.statValue}>{overview.admins}</span>
           <span className={styles.statLabel}>Administradores</span>
         </button>
+        <button
+          type="button"
+          className={`${styles.stat} ${overview.suspended > 0 ? styles.statAlert : ''}`}
+          onClick={() => onOpenTab('usuarios')}
+        >
+          <span className={styles.statValue}>{overview.suspended ?? 0}</span>
+          <span className={styles.statLabel}>Contas suspensas</span>
+        </button>
       </div>
 
       <h2 className={styles.sectionTitle}>Anúncios por situação</h2>

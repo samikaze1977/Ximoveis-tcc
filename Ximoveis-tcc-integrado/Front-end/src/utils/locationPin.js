@@ -158,14 +158,15 @@ export function fromGoogleResults(results, cityName, postalCode = '') {
 
   if (city && !plain(best.formatted_address).includes(city)) return null
 
-  // O CEP digitado identifica a rua: um resultado com outro CEP é de outra rua
-  // de nome parecido.
+  // Os 5 primeiros dígitos do CEP são a região: com outra região, o resultado é
+  // de outra rua de nome parecido. Os 3 últimos mudam ao longo da mesma rua
+  // (a Av. Paulista tem um CEP por faixa de números), então não descartam.
   const wanted = String(postalCode ?? '').replace(/\D/g, '')
   const found = String(
     (best.address_components ?? []).find((part) => part.types?.includes('postal_code'))?.long_name ?? '',
   ).replace(/\D/g, '')
 
-  if (wanted.length === 8 && found.length === 8 && wanted !== found) return null
+  if (wanted.length === 8 && found.length === 8 && wanted.slice(0, 5) !== found.slice(0, 5)) return null
 
   const types = best.types ?? []
   const locationType = best.geometry.location_type

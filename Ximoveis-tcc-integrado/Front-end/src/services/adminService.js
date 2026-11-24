@@ -67,3 +67,36 @@ export function grantAdmin(userId, token) {
 export function revokeAdmin(userId, token) {
   return apiRequest(`/admin/users/${userId}/admin`, { method: 'DELETE', token })
 }
+
+/** A ficha do usuário: anúncios, denúncias, advertências e a suspensão. */
+export function fetchAdminUser(userId, token) {
+  return apiRequest(`/admin/users/${userId}`, { token })
+}
+
+/** A advertência chega à pessoa como aviso no sino. */
+export function warnUser(userId, reason, token) {
+  return apiRequest(`/admin/users/${userId}/warnings`, { method: 'POST', body: { reason: reason.trim() }, token })
+}
+
+/** `days`: 7, 15 ou 30; `null` suspende sem prazo (até alguém reativar). */
+export function suspendUser(userId, { days = null, reason }, token) {
+  return apiRequest(`/admin/users/${userId}/suspension`, {
+    method: 'POST',
+    body: { days, reason: reason.trim() },
+    token,
+  })
+}
+
+export function unsuspendUser(userId, token) {
+  return apiRequest(`/admin/users/${userId}/suspension`, { method: 'DELETE', token })
+}
+
+/** Exclusão imediata pela moderação; o motivo fica no histórico. */
+export function deleteUserByAdmin(userId, reason, token) {
+  return apiRequest(`/admin/users/${userId}`, { method: 'DELETE', body: { reason: reason.trim() }, token })
+}
+
+/** O histórico (auditoria) das ações da moderação; `action` filtra por tipo. */
+export function fetchAuditLog({ action, page } = {}, token) {
+  return apiRequest(withQuery('/admin/audit', { action, page }), { token })
+}

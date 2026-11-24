@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AdminOverview from '../components/Admin/AdminOverview'
 import AdModeration from '../components/Admin/AdModeration'
+import AuditLog from '../components/Admin/AuditLog'
 import ReportQueue from '../components/Admin/ReportQueue'
 import UserAdmin from '../components/Admin/UserAdmin'
 import { useAuth } from '../context/AuthContext'
@@ -12,6 +13,7 @@ const TABS = [
   { key: 'denuncias', label: 'Denúncias' },
   { key: 'anuncios', label: 'Anúncios' },
   { key: 'usuarios', label: 'Usuários' },
+  { key: 'historico', label: 'Histórico' },
 ]
 
 /**
@@ -54,7 +56,7 @@ export default function AdminPage({ onAuthRequired }) {
       <div className="container">
         <header className={styles.header}>
           <h1 className={styles.title}>Administração</h1>
-          <p className={styles.subtitle}>Moderação de denúncias, anúncios e contas</p>
+          <p className={styles.subtitle}>Moderação de denúncias, anúncios, contas e o histórico das ações</p>
         </header>
 
         <div className={styles.tabs} role="tablist" aria-label="Seções do painel">
@@ -79,6 +81,7 @@ export default function AdminPage({ onAuthRequired }) {
           {activeTab === 'denuncias' && <ReportQueue token={accessToken} />}
           {activeTab === 'anuncios' && <AdModeration token={accessToken} />}
           {activeTab === 'usuarios' && <UserAdmin token={accessToken} currentUserId={user?.id} />}
+          {activeTab === 'historico' && <AuditLog token={accessToken} />}
         </div>
       </div>
     </section>

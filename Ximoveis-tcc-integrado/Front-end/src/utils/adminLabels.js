@@ -52,3 +52,30 @@ export function isReportOpen(status) {
 export function plural(count, singular, pluralForm) {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }
+
+/** Tipos de ação do histórico da moderação (mesmas chaves da API). */
+export const AUDIT_ACTIONS = [
+  { value: 'advertisement_deleted', label: 'Excluiu anúncio' },
+  { value: 'advertisement_status', label: 'Mudou a situação do anúncio' },
+  { value: 'report_decided', label: 'Decidiu denúncia' },
+  { value: 'user_warned', label: 'Advertiu usuário' },
+  { value: 'user_suspended', label: 'Suspendeu conta' },
+  { value: 'user_unsuspended', label: 'Reativou conta' },
+  { value: 'user_deleted', label: 'Excluiu conta' },
+  { value: 'admin_granted', label: 'Concedeu acesso de admin' },
+  { value: 'admin_revoked', label: 'Removeu acesso de admin' },
+]
+
+/** Prazos de suspensão aceitos pela API; `null` = sem prazo. */
+export const SUSPENSION_OPTIONS = [
+  { value: 7, label: '7 dias' },
+  { value: 15, label: '15 dias' },
+  { value: 30, label: '30 dias' },
+  { value: null, label: 'Sem prazo (até reativar)' },
+]
+
+/** Motivo da moderação: obrigatório, de 5 a 300 caracteres (como na API). */
+export function isValidModerationReason(reason) {
+  const length = (reason ?? '').trim().length
+  return length >= 5 && length <= 300
+}

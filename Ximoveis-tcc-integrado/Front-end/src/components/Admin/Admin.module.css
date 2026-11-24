@@ -417,3 +417,183 @@
   height: 16px;
   accent-color: var(--color-primary);
 }
+
+/* Ficha do usuário (moderação de contas) */
+.userBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.userBadges:empty {
+  display: none;
+}
+
+.profileCard {
+  position: relative;
+  width: min(640px, 100vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 28px;
+}
+
+.profileClose {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.profileHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 32px;
+}
+
+.profileName {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.profileBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.profileStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.profileStats div {
+  padding: 12px;
+  border: 1px solid var(--color-border-soft, var(--color-border));
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-bg-alt);
+  text-align: center;
+}
+
+.profileStats dt {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+}
+
+.profileStats dd {
+  margin: 4px 0 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.profileNotice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md, 12px);
+  background: rgba(255, 107, 107, 0.12);
+  color: var(--color-error);
+  font-size: 0.88rem;
+}
+
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.profileForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border-soft, var(--color-border));
+  border-radius: var(--radius-md, 12px);
+}
+
+.profileForm .checkField {
+  align-self: flex-start;
+}
+
+.profileSection {
+  margin: 18px 0 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.profileForm .profileSection {
+  margin-top: 0;
+}
+
+.profileHint {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.profileFeedback {
+  font-size: 0.88rem;
+  margin: 0 0 10px;
+}
+
+.profileList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profileList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-soft, var(--color-border));
+  font-size: 0.88rem;
+  color: var(--color-text-primary);
+}
+
+.profileList a {
+  color: var(--color-primary);
+}
+
+.profileList .profileWarning {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+@media (max-width: 520px) {
+  .profileCard {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding: 22px 18px;
+  }
+
+  .profileStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

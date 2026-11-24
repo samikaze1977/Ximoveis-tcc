@@ -300,6 +300,22 @@ test('resultado do Google com outro CEP é de outra rua e é descartado', () => 
   assert.ok(fromGoogleResults([otherStreet], 'Jaguariúna', ''))
 })
 
+test('outro CEP da mesma rua (mesma região) não descarta o resultado do Google', () => {
+  // ViaCEP dá 01310-100 para a Paulista; o Google acha o nº 1578 em 01310-200
+  const paulista = googleHit({
+    formatted_address: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP, 01310-200, Brasil',
+    types: ['premise', 'street_address'],
+    address_components: [{ types: ['postal_code'], long_name: '01310-200' }],
+  })
+
+  const found = fromGoogleResults([paulista], 'São Paulo', '01310-100')
+
+  assert.ok(found)
+  assert.equal(found.precision, 'endereco')
+  // o CEP não bateu por inteiro: continua avisando que é aproximado
+  assert.equal(found.approximate, true)
+})
+
 test('o ponto do Google só deixa de ser aproximado quando o CEP confere', () => {
   const withCep = googleHit({ address_components: [{ types: ['postal_code'], long_name: '13914-146' }] })
 

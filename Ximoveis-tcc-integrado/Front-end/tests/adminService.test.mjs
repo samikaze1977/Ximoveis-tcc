@@ -83,3 +83,37 @@ test('a busca do admin manda tipo e "só com denúncias", e o motivo vai junto d
   assert.equal(calls[1].url, '/api/admin/advertisements')
   assert.deepEqual(JSON.parse(calls[2].options.body), { status: 'Rejected', reason: 'Fotos de outro imóvel.' })
 })
+
+test('moderação de contas: advertir, suspender, reativar, excluir e histórico', async () => {
+  const { warnUser, suspendUser, unsuspendUser, deleteUserByAdmin, fetchAuditLog, fetchAdminUser } = await import(
+    '../src/services/adminService.js'
+  )
+  const calls = stubFetch(() => jsonRes({ message: 'ok', data: [] }))
+
+  await fetchAdminUser(5, 'tok')
+  await warnUser(5, '  Fotos enganosas  ', 'tok')
+  await suspendUser(5, { days: 15, reason: 'Golpe repetido' }, 'tok')
+  await suspendUser(5, { reason: 'Sem prazo aqui' }, 'tok')
+  await unsuspendUser(5, 'tok')
+  await deleteUserByAdmin(5, 'Conta falsa', 'tok')
+  await fetchAuditLog({ action: '', page: 2 }, 'tok')
+  await fetchAuditLog({ action: 'user_warned' }, 'tok')
+
+  assert.deepEqual(
+    calls.map((call) => [call.options.method ?? 'GET', call.url]),
+    [
+      ['GET', '/api/admin/users/5'],
+      ['POST', '/api/admin/users/5/warnings'],
+      ['POST', '/api/admin/users/5/suspension'],
+      ['POST', '/api/admin/users/5/suspension'],
+      ['DELETE', '/api/admin/users/5/suspension'],
+      ['DELETE', '/api/admin/users/5'],
+      ['GET', '/api/admin/audit?page=2'],
+      ['GET', '/api/admin/audit?action=user_warned'],
+    ],
+  )
+  assert.deepEqual(calls[1].body, { reason: 'Fotos enganosas' })
+  assert.deepEqual(calls[2].body, { days: 15, reason: 'Golpe repetido' })
+  assert.deepEqual(calls[3].body, { days: null, reason: 'Sem prazo aqui' })
+  assert.deepEqual(calls[5].body, { reason: 'Conta falsa' })
+})
