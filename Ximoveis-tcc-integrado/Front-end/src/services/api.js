@@ -6,7 +6,7 @@ const PRODUCTION_API_URL = 'https://api.homelinkbr.com.br/api'
 // Site publicado: a API do subdomínio, sem depender de variável no painel.
 // Desenvolvimento e testes: /api, que o Vite repassa para o Laravel local.
 // VITE_API_URL, se definida, vale nos dois casos.
-const BASE_URL = import.meta.env?.VITE_API_URL || (import.meta.env?.PROD ? PRODUCTION_API_URL : '/api')
+const BASE_URL = 'https://api.homelinkbr.com.br/api'
 
 const API_ORIGIN = (() => {
   try {
