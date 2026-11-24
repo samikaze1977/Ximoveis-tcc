@@ -22,8 +22,31 @@
     0 24px 70px rgba(0, 0, 0, 0.5),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
   overflow: hidden;
+  /* origem da animação até o bloco de busca do mapa */
+  view-transition-name: search-block;
   animation: cardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: 0.15s;
+}
+
+/*
+ * Etapa 1 do mapa: o mesmo cartão, encostado à esquerda e esticado na altura.
+ * Um fundo escuro por baixo do vidro, porque agora atrás dele está o mapa, e
+ * não a foto. Quem anima a chegada é a view transition.
+ */
+.cardInMap {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  overflow-y: auto;
+  background-color: rgba(30, 18, 12, 0.82);
+  animation: none;
+}
+
+.cardInMap .body {
+  flex: 1;
+  justify-content: center;
 }
 
 @keyframes cardIn {
@@ -245,5 +268,45 @@
   .filterChip:hover,
   .filterChip:hover .chevron {
     transform: none;
+  }
+}
+
+/* Aviso pequeno enquanto o mapa carrega por trás da tela inicial. */
+.mapLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  animation: mapLoadingIn 0.3s ease both;
+}
+
+.mapSpinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: mapSpin 0.9s linear infinite;
+}
+
+@keyframes mapSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mapLoadingIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapSpinner,
+  .mapLoading {
+    animation: none;
   }
 }

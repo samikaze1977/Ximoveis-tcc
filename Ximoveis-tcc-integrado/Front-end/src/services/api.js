@@ -2,6 +2,35 @@ import { SESSION_EXPIRED_CODE, SESSION_EXPIRED_MESSAGE } from '../utils/sessionE
 
 const BASE_URL = import.meta.env?.VITE_API_URL || '/api'
 
+const API_ORIGIN = (() => {
+  try {
+    return new URL(BASE_URL, globalThis.location?.origin || 'http://localhost').origin
+  } catch {
+    return ''
+  }
+})()
+
+/**
+ * Em produção, site e API ficam em subdomínios diferentes. O Laravel
+ * grava uploads como /storage/..., então a resposta precisa apontar esse
+ * caminho para a origem da API, e não para a origem do frontend.
+ */
+function withAbsoluteStorageUrls(value) {
+  if (typeof value === 'string' && value.startsWith('/storage/')) {
+    return `${API_ORIGIN}${value}`
+  }
+
+  if (Array.isArray(value)) return value.map(withAbsoluteStorageUrls)
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, withAbsoluteStorageUrls(item)]),
+    )
+  }
+
+  return value
+}
+
 let unauthorizedHandler = null
 
 /**
@@ -158,5 +187,5 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
     throw new ApiError(UNREADABLE_RESPONSE_MESSAGE, { status: response.status })
   }
 
-  return data
+  return withAbsoluteStorageUrls(data)
 }

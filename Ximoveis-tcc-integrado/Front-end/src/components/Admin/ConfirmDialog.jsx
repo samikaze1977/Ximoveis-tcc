@@ -16,6 +16,7 @@ export default function ConfirmDialog({
   error = '',
   onCancel,
   onConfirm,
+  children,
 }) {
   return (
     <ModalOverlay onClose={isBusy ? () => {} : onCancel} labelledBy="admin-confirm-title">
@@ -27,6 +28,8 @@ export default function ConfirmDialog({
           {title}
         </h2>
         <p className={styles.text}>{text}</p>
+
+        {children}
 
         {error && (
           <p className={styles.error} role="alert">

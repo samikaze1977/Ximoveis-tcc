@@ -3,13 +3,9 @@ import ModalOverlay from './ModalOverlay'
 import AuthModalCard from './AuthModalCard'
 import FormField from './FormField'
 import FormAlert from './FormAlert'
+import GoogleSignInButton from './GoogleSignInButton'
 import { MailIcon } from '../icons/Icons'
-import {
-  isValidEmail,
-  isValidCPF,
-  isValidPassword,
-  isPasswordTooLong,
-} from '../../utils/validators'
+import { validateRegistration } from '../../utils/registration'
 import { maskCPF, maskPhone, onlyDigits } from '../../utils/masks'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError } from '../../services/api'
@@ -22,39 +18,6 @@ const initialForm = {
   phoneNumber: '',
   password: '',
   confirmPassword: '',
-}
-
-const MIN_PHONE_DIGITS = 10
-
-function validate(form) {
-  const errors = {}
-
-  if (!form.name.trim() || form.name.trim().length < 3) {
-    errors.name = 'Informe seu nome completo.'
-  }
-  if (!isValidCPF(form.cpf)) {
-    errors.cpf = 'Informe um CPF válido.'
-  }
-  if (!form.email.trim()) {
-    errors.email = 'Informe seu e-mail.'
-  } else if (!isValidEmail(form.email)) {
-    errors.email = 'Informe um e-mail válido.'
-  }
-  if (onlyDigits(form.phoneNumber).length < MIN_PHONE_DIGITS) {
-    errors.phoneNumber = 'Informe um telefone com DDD.'
-  }
-  if (!form.password.trim()) {
-    errors.password = 'Informe uma senha.'
-  } else if (!isValidPassword(form.password)) {
-    errors.password = 'A senha deve ter no mínimo 8 caracteres.'
-  } else if (isPasswordTooLong(form.password)) {
-    errors.password = 'A senha é longa demais. Use no máximo 72 caracteres — acentos contam como dois.'
-  }
-  if (form.confirmPassword !== form.password) {
-    errors.confirmPassword = 'As senhas não coincidem.'
-  }
-
-  return errors
 }
 
 /**
@@ -75,15 +38,66 @@ function translateFieldErrors(fieldErrors) {
   )
 }
 
-export default function RegisterModal({ onClose, onSwitchToLogin }) {
-  const { signUp } = useAuth()
-  const [form, setForm] = useState(initialForm)
+/**
+ * Cadastro. Tem dois caminhos, na mesma tela:
+ *
+ * - o comum, com todos os campos e uma senha;
+ * - pelo Google (`google` vem do modal de login, ou do botão daqui): nome e
+ *   e-mail chegam da conta Google e não há senha. Sobram o CPF, exigido para
+ *   anunciar, e o telefone, que é o contato mostrado nos anúncios.
+ */
+export default function RegisterModal({ onClose, onSwitchToLogin, onRegistered, google = null }) {
+  const { signUp, signInWithGoogle } = useAuth()
+  // { credential, name, email } enquanto o cadastro segue pelo Google
+  const [googleAccount, setGoogleAccount] = useState(google)
+  const [form, setForm] = useState(() =>
+    google ? { ...initialForm, name: google.name ?? '', email: google.email ?? '' } : initialForm,
+  )
   const [errors, setErrors] = useState({})
   const [alert, setAlert] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const withGoogle = googleAccount !== null
+
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
+  }
+
+  /** Volta ao cadastro comum, mantendo o que já foi digitado. */
+  function leaveGoogle() {
+    setGoogleAccount(null)
+    setErrors({})
+    setAlert('')
+  }
+
+  /**
+   * O botão do Google deste modal. Conta que já existe: entra direto. Conta
+   * nova: o formulário encolhe para o que falta, com nome e e-mail preenchidos.
+   */
+  async function handleGoogleCredential(credential) {
+    if (isSubmitting) return
+
+    setAlert('')
+    setErrors({})
+    setIsSubmitting(true)
+
+    try {
+      const result = await signInWithGoogle({ credential })
+
+      if (!result.registrationRequired) {
+        onClose()
+        return
+      }
+
+      setGoogleAccount({ credential, name: result.name, email: result.email })
+      setForm((prev) => ({ ...prev, name: prev.name.trim() || result.name, email: result.email }))
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+
+      setAlert(error.message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   async function handleSubmit(event) {
@@ -93,27 +107,52 @@ export default function RegisterModal({ onClose, onSwitchToLogin }) {
 
     setAlert('')
 
-    const validationErrors = validate(form)
+    const validationErrors = validateRegistration(form, { withGoogle })
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
 
     setIsSubmitting(true)
 
     try {
-      await signUp({
-        name: form.name.trim(),
-        cpf: onlyDigits(form.cpf),
-        email: form.email,
-        phoneNumber: onlyDigits(form.phoneNumber),
-        password: form.password,
-        passwordConfirmation: form.confirmPassword,
-      })
+      if (withGoogle) {
+        await signInWithGoogle({
+          credential: googleAccount.credential,
+          name: form.name.trim(),
+          cpf: onlyDigits(form.cpf),
+          phoneNumber: onlyDigits(form.phoneNumber),
+        })
+      } else {
+        await signUp({
+          name: form.name.trim(),
+          cpf: onlyDigits(form.cpf),
+          email: form.email,
+          phoneNumber: onlyDigits(form.phoneNumber),
+          password: form.password,
+          passwordConfirmation: form.confirmPassword,
+        })
+
+        // cadastro comum: o código de verificação já foi para o e-mail, e o
+        // site pede para digitá-lo. Pelo Google o e-mail nasce verificado.
+        if (onRegistered) {
+          onRegistered()
+          return
+        }
+      }
+
       onClose()
+
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
 
       setErrors(translateFieldErrors(error.fieldErrors))
       setAlert(error.message)
+
+      // A confirmação do Google vale por uma hora: vencida, é preciso clicar
+      // no botão de novo, e o formulário volta a mostrá-lo.
+      if (withGoogle && error.code === 'google_token_invalid') {
+        setGoogleAccount(null)
+        setAlert('A confirmação do Google expirou. Clique em "Continuar com o Google" de novo.')
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -123,12 +162,20 @@ export default function RegisterModal({ onClose, onSwitchToLogin }) {
     <ModalOverlay onClose={onClose} labelledBy="register-modal-title">
       <AuthModalCard
         titleId="register-modal-title"
-        title="Criar nova conta"
-        subtitle="Cadastre-se para começar a anunciar"
+        title={withGoogle ? 'Quase lá' : 'Criar nova conta'}
+        subtitle={withGoogle ? 'Só mais dois dados para criar sua conta' : 'Cadastre-se para começar a anunciar'}
         onClose={onClose}
       >
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <FormAlert message={alert} />
+
+          {withGoogle && (
+            <p className={styles.notice}>
+              Sua conta do Google foi confirmada. Informe o CPF e o telefone: o CPF é exigido para
+              anunciar e o telefone é o contato que aparece nos seus anúncios. Você não precisa criar
+              senha.
+            </p>
+          )}
 
           <FormField
             id="register-name"
@@ -155,7 +202,7 @@ export default function RegisterModal({ onClose, onSwitchToLogin }) {
 
           <FormField
             id="register-email"
-            label="E-mail"
+            label={withGoogle ? 'E-mail (da sua conta do Google)' : 'E-mail'}
             icon={MailIcon}
             type="email"
             placeholder="seu@email.com"
@@ -163,6 +210,7 @@ export default function RegisterModal({ onClose, onSwitchToLogin }) {
             onChange={(event) => updateField('email', event.target.value)}
             error={errors.email}
             autoComplete="email"
+            readOnly={withGoogle}
           />
 
           <FormField
@@ -178,32 +226,46 @@ export default function RegisterModal({ onClose, onSwitchToLogin }) {
             maxLength={15}
           />
 
-          <FormField
-            id="register-password"
-            label="Senha"
-            type="password"
-            placeholder="Mínimo 8 caracteres"
-            value={form.password}
-            onChange={(event) => updateField('password', event.target.value)}
-            error={errors.password}
-            autoComplete="new-password"
-          />
+          {!withGoogle && (
+            <>
+              <FormField
+                id="register-password"
+                label="Senha"
+                type="password"
+                placeholder="Mínimo 8 caracteres"
+                value={form.password}
+                onChange={(event) => updateField('password', event.target.value)}
+                error={errors.password}
+                autoComplete="new-password"
+              />
 
-          <FormField
-            id="register-confirm-password"
-            label="Confirmar senha"
-            type="password"
-            placeholder="Digite a senha novamente"
-            value={form.confirmPassword}
-            onChange={(event) => updateField('confirmPassword', event.target.value)}
-            error={errors.confirmPassword}
-            autoComplete="new-password"
-          />
+              <FormField
+                id="register-confirm-password"
+                label="Confirmar senha"
+                type="password"
+                placeholder="Digite a senha novamente"
+                value={form.confirmPassword}
+                onChange={(event) => updateField('confirmPassword', event.target.value)}
+                error={errors.confirmPassword}
+                autoComplete="new-password"
+              />
+            </>
+          )}
 
           <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
-            {isSubmitting ? 'Cadastrando...' : 'Cadastrar'}
+            {isSubmitting ? 'Cadastrando...' : withGoogle ? 'Criar conta' : 'Cadastrar'}
           </button>
+
+          {withGoogle && (
+            <button type="button" className={styles.textButton} onClick={leaveGoogle}>
+              Cadastrar com e-mail e senha
+            </button>
+          )}
         </form>
+
+        {!withGoogle && (
+          <GoogleSignInButton onCredential={handleGoogleCredential} label="signup_with" disabled={isSubmitting} />
+        )}
 
         <hr className={styles.divider} />
 

@@ -1,0 +1,64 @@
+/* Pino de preço: etiqueta laranja da marca com uma seta apontando para o imóvel. */
+.pin {
+  position: relative;
+  padding: 5px 10px;
+  border: 2px solid var(--color-bg);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-base);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--color-bg);
+  border-bottom: 2px solid var(--color-bg);
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.pin:hover {
+  transform: scale(1.08);
+}
+
+/* O imóvel selecionado na lista (ou tocado no mapa) fica maior e mais claro. */
+.pinActive {
+  z-index: 10;
+  background: #fff3d6;
+  transform: scale(1.22);
+}
+
+.cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--color-bg);
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.94);
+  color: var(--color-on-primary);
+  font-family: var(--font-base);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 0 6px rgba(245, 166, 35, 0.25);
+  cursor: pointer;
+}
+
+.clusterLarge {
+  width: 52px;
+  height: 52px;
+  font-size: 14px;
+}

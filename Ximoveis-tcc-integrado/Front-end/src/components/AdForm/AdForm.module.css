@@ -348,6 +348,38 @@
   background: rgba(0, 0, 0, 0.85);
 }
 
+/* Mudar a ordem: mesmo visual do botão "Remover", no canto de baixo. */
+.photoMoves {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.photoMove {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-pill, 999px);
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photoMove:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.photoMove:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .emptyGallery {
   margin: 0 0 18px;
   font-size: 0.9rem;
@@ -404,10 +436,6 @@
   font-size: 0.88rem;
   color: var(--color-error);
 }
-.aiAssistant { margin-top: 12px; display: grid; gap: 12px; font-size: 0.9rem; }
-.aiAssistant p { white-space: pre-wrap; line-height: 1.5; }
-.aiButton { padding: 10px 14px; border: 1px solid var(--color-primary); border-radius: 8px; background: transparent; color: var(--color-text-primary); cursor: pointer; }
-.aiButton:disabled { opacity: 0.5; cursor: wait; }
 
 
 /* --- formulário reformado: opcional, CEP e "mais detalhes" --- */
@@ -472,4 +500,160 @@
 
 .more[open] .moreSummary {
   margin-bottom: 16px;
+}
+
+/* --- contatos extras do anúncio --- */
+
+.contactRow {
+  display: grid;
+  grid-template-columns: 140px 1fr 1.2fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.contactError {
+  grid-column: 1 / -1;
+}
+
+.contactAdd,
+.contactRemove {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contactAdd {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .contactRow {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .contactRow > input:nth-of-type(2) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Contatos do cadastro: cada um com a chave "visível / oculto" neste anúncio. */
+.ownerContacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ownerRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-soft, rgba(255, 255, 255, 0.12));
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.ownerRowHidden .ownerInfo {
+  opacity: 0.55;
+}
+
+.ownerInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ownerType {
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+}
+
+.ownerValue {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.switchText {
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+}
+
+/* chave liga/desliga feita com o próprio checkbox */
+.switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.18);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.switch:checked {
+  background: var(--color-primary);
+}
+
+.switch:checked::after {
+  transform: translateX(18px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Campo de dinheiro: "R$" fixo à esquerda, o número formatado ao lado. */
+.moneyField {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.moneyPrefix {
+  position: absolute;
+  left: 14px;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.moneyInput {
+  width: 100%;
+  padding-left: 42px;
+  font-variant-numeric: tabular-nums;
 }

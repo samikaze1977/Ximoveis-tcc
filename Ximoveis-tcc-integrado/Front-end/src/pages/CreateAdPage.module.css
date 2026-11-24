@@ -56,3 +56,8 @@
     animation: none;
   }
 }
+
+/* O formulário em etapas fica logo abaixo da trilha, com um respiro. */
+.stepForm {
+  margin-top: 26px;
+}

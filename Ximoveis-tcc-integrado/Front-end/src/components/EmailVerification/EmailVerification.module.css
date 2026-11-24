@@ -1,0 +1,218 @@
+/* Aviso depois do link do e-mail: fixo logo abaixo do cabeçalho. */
+.notice {
+  position: fixed;
+  top: calc(var(--header-height) + 12px);
+  left: 50%;
+  z-index: 45;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-elevated);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.noticeOk {
+  border-color: var(--color-primary);
+}
+
+.noticeWarn {
+  border-color: var(--color-error);
+}
+
+.noticeClose {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.noticeClose:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-primary);
+}
+
+.noticeCloseIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Situação do e-mail no Perfil. */
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.9rem;
+}
+
+.statusOk {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.statusPending {
+  border-color: var(--color-border);
+}
+
+.statusText {
+  margin: 0;
+  flex: 1 1 260px;
+  color: var(--color-text-secondary);
+}
+
+.statusText strong {
+  color: var(--color-text-primary);
+}
+
+.resend {
+  padding: 9px 16px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resend:hover:not(:disabled) {
+  background: rgba(245, 166, 35, 0.12);
+}
+
+.resend:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.message,
+.messageError {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.message {
+  color: var(--color-text-secondary);
+}
+
+.messageError {
+  color: var(--color-error);
+}
+
+/* --- código de 6 dígitos --- */
+
+.codeForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 100%;
+  text-align: left;
+}
+
+.codeLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.codeInput {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  text-align: center;
+}
+
+.codeInput::placeholder {
+  color: var(--color-placeholder);
+  letter-spacing: 0.5em;
+}
+
+.codeInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.16);
+}
+
+.codeInputError {
+  border-color: var(--color-error);
+}
+
+.codeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.verify {
+  padding: 11px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.verify:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.verify:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.modalNote {
+  margin: 16px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.later {
+  display: block;
+  margin: 12px auto 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.83rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.later:hover {
+  color: var(--color-text-primary);
+}

@@ -1,0 +1,108 @@
+/* Pesquisas sugeridas: as mesmas no bloco da tela inicial e no do mapa. */
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggestionsTitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.suggestionWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* celular: uma linha que rola para o lado, sem empurrar o mapa */
+.suggestionRow {
+  display: flex;
+  gap: 6px;
+  margin: 0 -14px;
+  padding: 0 14px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.suggestionRow .suggestion {
+  flex: none;
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.suggestion:hover,
+.suggestion:focus-visible {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.12);
+}
+
+.suggestionAi {
+  border-color: var(--color-border);
+  background: rgba(245, 166, 35, 0.06);
+}
+
+.suggestionIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-primary);
+}
+
+.suggestionsFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--color-primary);
+}
+
+.linkButton:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 0.8rem;
+}

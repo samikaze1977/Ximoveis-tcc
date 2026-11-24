@@ -21,6 +21,86 @@ export const PROPERTY_TYPES = [
   { value: 'Other', label: 'Outro' },
 ]
 
+/**
+ * O tipo detalhado de cada tipo principal (o mesmo PropertySubtype do
+ * backend). O principal continua sendo o que filtra e busca: sobrado é Casa.
+ */
+export const PROPERTY_SUBTYPES = {
+  House: [
+    { value: 'single_story', label: 'Casa térrea' },
+    { value: 'townhouse', label: 'Sobrado' },
+    { value: 'condo_house', label: 'Casa de condomínio' },
+    { value: 'village_house', label: 'Casa de vila' },
+    { value: 'semi_detached', label: 'Casa geminada' },
+    { value: 'backhouse', label: 'Edícula' },
+  ],
+  Apartment: [
+    { value: 'standard_apartment', label: 'Apartamento padrão' },
+    { value: 'penthouse', label: 'Cobertura' },
+    { value: 'garden', label: 'Garden' },
+    { value: 'duplex', label: 'Duplex' },
+    { value: 'triplex', label: 'Triplex' },
+    { value: 'loft', label: 'Loft' },
+    { value: 'studio', label: 'Studio' },
+    { value: 'kitnet', label: 'Kitnet' },
+    { value: 'flat', label: 'Flat' },
+  ],
+  Land: [
+    { value: 'urban_lot', label: 'Lote urbano' },
+    { value: 'condo_lot', label: 'Lote em condomínio' },
+    { value: 'commercial_lot', label: 'Terreno comercial' },
+    { value: 'industrial_land', label: 'Área industrial' },
+  ],
+  Commercial: [
+    { value: 'office', label: 'Sala comercial' },
+    { value: 'office_suite', label: 'Conjunto comercial' },
+    { value: 'store', label: 'Loja' },
+    { value: 'business_point', label: 'Ponto comercial' },
+    { value: 'warehouse', label: 'Galpão' },
+    { value: 'commercial_building', label: 'Prédio comercial' },
+    { value: 'commercial_house', label: 'Casa comercial' },
+    { value: 'clinic', label: 'Consultório' },
+    { value: 'hotel', label: 'Hotel / Pousada' },
+  ],
+  Rural: [
+    { value: 'small_farm', label: 'Chácara' },
+    { value: 'farm', label: 'Sítio' },
+    { value: 'ranch', label: 'Fazenda' },
+    { value: 'stud_farm', label: 'Haras' },
+  ],
+  Other: [
+    { value: 'garage', label: 'Box / Garagem' },
+    { value: 'storage', label: 'Depósito' },
+  ],
+}
+
+/** Rótulo de um subtipo, para a página do anúncio; '' se não houver. */
+export function subtypeLabel(type, subtype) {
+  return (PROPERTY_SUBTYPES[type] ?? []).find((item) => item.value === subtype)?.label ?? ''
+}
+
+/** Garantias de aluguel (Lei 8.245/91, art. 37), as mesmas de RentGuarantee. */
+export const RENT_GUARANTEES = [
+  { value: 'guarantor', label: 'Fiador' },
+  { value: 'deposit', label: 'Caução' },
+  { value: 'guarantee_insurance', label: 'Seguro-fiança' },
+  { value: 'capitalization_bond', label: 'Título de capitalização' },
+]
+
+/** Quem anuncia; corretor e imobiliária informam o CRECI (Lei 6.530/78). */
+export const ADVERTISER_TYPES = [
+  { value: 'owner', label: 'Proprietário' },
+  { value: 'broker', label: 'Corretor(a)' },
+  { value: 'agency', label: 'Imobiliária' },
+]
+
+/** Condições de venda, gravadas como sim/não. */
+export const SALE_TERMS = [
+  { value: 'accepts_financing', label: 'Aceita financiamento' },
+  { value: 'accepts_fgts', label: 'Aceita FGTS' },
+  { value: 'accepts_exchange', label: 'Aceita permuta' },
+]
+
 export const AMBIENT_TYPES = [
   { value: 'Whole', label: 'Imóvel inteiro' },
   { value: 'Private', label: 'Quarto privativo' },
@@ -44,6 +124,32 @@ export const AMENITIES = [
   { value: 'Leisure Area', label: 'Área de lazer' },
   { value: 'Pet Friendly', label: 'Aceita pets' },
   { value: 'Accessibility', label: 'Acessibilidade' },
+  { value: 'Backyard', label: 'Quintal' },
+  { value: 'Laundry', label: 'Área de serviço' },
+  { value: 'Built-in Wardrobes', label: 'Armários embutidos' },
+  { value: 'Playground', label: 'Playground' },
+  { value: 'Party Room', label: 'Salão de festas' },
+  { value: 'Security 24h', label: 'Segurança 24h' },
+  { value: 'Heated Pool', label: 'Piscina aquecida' },
+  { value: 'Sauna', label: 'Sauna' },
+  { value: 'Hot Tub', label: 'Hidromassagem' },
+  { value: 'Gourmet Area', label: 'Espaço gourmet' },
+  { value: 'Sports Court', label: 'Quadra poliesportiva' },
+  { value: 'Tennis Court', label: 'Quadra de tênis' },
+  { value: 'Playroom', label: 'Brinquedoteca' },
+  { value: 'Coworking', label: 'Coworking' },
+  { value: 'Bike Rack', label: 'Bicicletário' },
+  { value: 'Garden', label: 'Jardim' },
+  { value: 'Fireplace', label: 'Lareira' },
+  { value: 'Closet', label: 'Closet' },
+  { value: 'Home Office', label: 'Escritório' },
+  { value: 'Planned Kitchen', label: 'Cozinha planejada' },
+  { value: 'Solar Energy', label: 'Energia solar' },
+  { value: 'Gas Heating', label: 'Aquecimento a gás' },
+  { value: 'Generator', label: 'Gerador' },
+  { value: 'Security Cameras', label: 'Câmeras de segurança' },
+  { value: 'Electric Fence', label: 'Cerca elétrica' },
+  { value: 'Electronic Gate', label: 'Portão eletrônico' },
 ]
 
 export const SERVICE_CATEGORIES = [
@@ -64,7 +170,82 @@ export const SERVICE_QUOTE = 'Fazer orçamento'
 export const SERVICE_PRICE_UNITS = ['por hora', 'por diária', 'por serviço', SERVICE_QUOTE]
 
 /** Fotos por anúncio, somando criação e edição; a primeira é a capa. Mesmo teto da API. */
-export const MAX_IMAGES = 8
+export const MAX_IMAGES = 20
+
+/** Contatos extras do anúncio: até três, só visíveis para quem está logado. */
+export const MAX_CONTACTS = 3
+
+export const CONTACT_TYPES = [
+  { value: 'Phone', label: 'Telefone' },
+  { value: 'Whatsapp', label: 'WhatsApp' },
+  { value: 'E-mail', label: 'E-mail' },
+  { value: 'Website', label: 'Site' },
+]
+
+/** A mensagem de erro do valor conforme o tipo (as regras de ContactService); '' se serve. */
+export function contactValueError(type, value) {
+  const text = String(value ?? '').trim()
+
+  if (type === 'Phone' || type === 'Whatsapp') {
+    const digits = text.replace(/\D/g, '')
+
+    return digits.length >= 10 && digits.length <= 13 ? '' : 'Informe o telefone com DDD.'
+  }
+
+  if (type === 'E-mail') {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? '' : 'Informe um e-mail válido.'
+  }
+
+  if (type === 'Website') {
+    try {
+      const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`)
+
+      return ['http:', 'https:'].includes(url.protocol) && url.hostname.includes('.') ? '' : 'Informe um site válido.'
+    } catch {
+      return 'Informe um site válido.'
+    }
+  }
+
+  return 'Escolha o tipo do contato.'
+}
+
+/** Linhas de contato com valor preenchido; as em branco são ignoradas. */
+export function filledContacts(values) {
+  return (values.contacts ?? []).filter((contact) => String(contact.value ?? '').trim() !== '')
+}
+
+/** Erros por linha, como `{ 'contacts.0.value': mensagem }`, na notação do Laravel. */
+export function contactErrors(values) {
+  const errors = {}
+  const rows = values.contacts ?? []
+
+  rows.forEach((contact, index) => {
+    if (String(contact.value ?? '').trim() === '') return
+
+    const error = contactValueError(contact.type, contact.value)
+
+    if (error) errors[`contacts.${index}.value`] = error
+  })
+
+  return errors
+}
+
+function appendContacts(formData, values, { clearWhenEmpty }) {
+  const filled = filledContacts(values).slice(0, MAX_CONTACTS)
+
+  // Multipart não escreve array vazio: o campo em branco chega como nulo e a
+  // API troca a lista por nenhuma.
+  if (filled.length === 0) {
+    if (clearWhenEmpty) formData.append('contacts', '')
+    return
+  }
+
+  filled.forEach((contact, index) => {
+    formData.append(`contacts[${index}][type]`, contact.type)
+    formData.append(`contacts[${index}][name]`, String(contact.name ?? '').trim())
+    formData.append(`contacts[${index}][value]`, String(contact.value).trim())
+  })
+}
 
 /** Limite do modelo 3D; o mesmo MODEL_3D_MAX_MB do back-end. */
 export const MODEL_MAX_MB = 50
@@ -108,12 +289,52 @@ const PROPERTY_FIELDS = [
   'construction_year',
   'price_condominium',
   'price_urban_property_tax',
+  'property_subtype',
+  'suites',
+  'land_area',
+  'accepts_financing',
+  'accepts_fgts',
+  'accepts_exchange',
+  'available_from',
+  'advertiser_type',
+  'creci',
 ]
+
+/**
+ * O ponto que o anunciante confirmou no mapa (passo "Ponto no mapa"). Vai junto
+ * com os campos de imóvel, mas só quando os dois existem: metade de um ponto a
+ * API recusa.
+ */
+const PIN_FIELDS = ['latitude', 'longitude']
+
+/**
+ * Campos que dizem onde o imóvel fica. Mudar qualquer um deles desfaz o ponto
+ * confirmado no mapa: ele foi posto para o endereço anterior.
+ */
+export const ADDRESS_FIELDS = ['street', 'number', 'neighborhood', 'postal_code', 'city_name', 'city_uf']
+
+/** Há um ponto confirmado no mapa (os dois valores preenchidos)? */
+export function hasPin(values) {
+  return PIN_FIELDS.every((field) => values[field] !== '' && values[field] != null)
+}
+
+/**
+ * Aplica uma mudança ao formulário. Se ela mexe no endereço de verdade (o
+ * valor mudou, não foi só reenviado), o ponto confirmado no mapa é apagado.
+ */
+export function applyChanges(values, changes) {
+  const next = { ...values, ...changes }
+  const movedAddress = ADDRESS_FIELDS.some(
+    (field) => field in changes && String(changes[field] ?? '') !== String(values[field] ?? ''),
+  )
+
+  return movedAddress ? { ...next, latitude: '', longitude: '' } : next
+}
 
 /** Campos exclusivos de serviço. */
 const SERVICE_FIELDS = ['category', 'price_unit']
 
-const COMMON_FIELDS = ['ad_type', 'title', 'description', 'city_name', 'city_uf', 'price']
+const COMMON_FIELDS = ['ad_type', 'title', 'description', 'city_name', 'city_uf', 'price', 'show_owner_phone', 'show_owner_email']
 
 export function isPropertyType(adType) {
   return adType === 'sale' || adType === 'rent'
@@ -134,6 +355,29 @@ export function asksAmbient(values) {
   return values.ad_type === 'rent'
 }
 
+/** Terreno: a área já é a do terreno. Apartamento não tem terreno próprio. */
+export function asksLandArea(values) {
+  return !['Land', 'Apartment'].includes(values.property_type)
+}
+
+/** O subtipo escolhido pertence ao tipo atual? (trocar de tipo deixa o antigo para trás) */
+export function validSubtype(values) {
+  return (PROPERTY_SUBTYPES[values.property_type] ?? []).some((item) => item.value === values.property_subtype)
+}
+
+/** Corretor e imobiliária precisam do CRECI. */
+export function asksCreci(values) {
+  return values.advertiser_type === 'broker' || values.advertiser_type === 'agency'
+}
+
+/** Rótulo da área conforme o tipo: terreno, área útil (apartamento) ou construída. */
+export function areaLabel(values) {
+  if (values.property_type === 'Land') return 'Área do terreno (m²)'
+  if (values.property_type === 'Apartment') return 'Área útil (m²)'
+
+  return 'Área construída (m²)'
+}
+
 /**
  * Os campos de imóvel que valem para o tipo escolhido. Os que não se aplicam
  * (quartos de um terreno, andar de uma casa) ficam fora da tela e do envio, e
@@ -141,9 +385,15 @@ export function asksAmbient(values) {
  */
 function propertyFieldsFor(values) {
   return PROPERTY_FIELDS.filter((field) => {
-    if (['rooms', 'bathrooms', 'parking'].includes(field)) return asksRooms(values)
+    if (['rooms', 'bathrooms', 'parking', 'suites'].includes(field)) return asksRooms(values)
     if (field === 'floor') return asksFloor(values)
     if (field === 'ambient_type') return asksAmbient(values)
+    if (field === 'land_area') return asksLandArea(values)
+    // em branco também vai: é assim que a edição apaga o subtipo
+    if (field === 'property_subtype') return validSubtype(values) || values.property_subtype === ''
+    if (SALE_TERMS.some((term) => term.value === field)) return values.ad_type === 'sale'
+    if (field === 'available_from') return values.ad_type === 'rent'
+    if (field === 'creci') return asksCreci(values)
     return true
   })
 }
@@ -172,11 +422,28 @@ export function emptyAdForm(adType = 'sale') {
     street: '',
     number: '',
     complement: '',
+    latitude: '',
+    longitude: '',
     floor: '',
     construction_year: '',
     price_condominium: '',
     price_urban_property_tax: '',
     amenities: [],
+    property_subtype: '',
+    suites: '',
+    land_area: '',
+    // sim/não como '1'/'0'; vazio = não informado
+    accepts_financing: '',
+    accepts_fgts: '',
+    accepts_exchange: '',
+    rent_guarantees: [],
+    available_from: '',
+    advertiser_type: '',
+    creci: '',
+    // telefone e e-mail do cadastro aparecem no anúncio? ('1' sim, '0' não)
+    show_owner_phone: '1',
+    show_owner_email: '1',
+    contacts: [],
     category: SERVICE_CATEGORIES[0],
     price_unit: SERVICE_PRICE_UNITS[0],
   }
@@ -216,7 +483,18 @@ export function buildAdFormData(values, { images = [], model = null } = {}) {
     const amenities = values.amenities ?? []
 
     amenities.forEach((amenity) => formData.append('amenities[]', amenity))
+
+    if (values.ad_type === 'rent') {
+      const guarantees = values.rent_guarantees ?? []
+
+      guarantees.forEach((guarantee) => formData.append('rent_guarantees[]', guarantee))
+    }
+
+    // Sem ponto confirmado nada vai, e a API localiza o imóvel pelo endereço.
+    if (hasPin(values)) PIN_FIELDS.forEach((field) => formData.append(field, String(values[field])))
   }
+
+  appendContacts(formData, values, { clearWhenEmpty: false })
 
   // A ordem de envio é a ordem da galeria: a primeira foto é a capa.
   images.slice(0, MAX_IMAGES).forEach((image) => formData.append('images[]', image))
@@ -224,6 +502,20 @@ export function buildAdFormData(values, { images = [], model = null } = {}) {
   if (model && forProperty) formData.append('model_3d', model)
 
   return formData
+}
+
+/**
+ * O ponto que o anúncio já tem no mapa (confirmado ou vindo do
+ * geocodificador), para o mapa da edição abrir nele. Null quando não há.
+ */
+export function savedPoint(advertisement) {
+  const latitude = Number(advertisement?.latitude)
+  const longitude = Number(advertisement?.longitude)
+
+  if (advertisement?.latitude == null || advertisement?.longitude == null) return null
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null
+
+  return { latitude, longitude, precision: advertisement.location_precision ?? null }
 }
 
 /** Situações que o dono controla; as demais são decisão da moderação. */
@@ -238,6 +530,13 @@ export const AD_STATUSES = [
  * input precisa de string vazia — um `value={null}` deixaria o campo sem
  * controle do React.
  */
+/** true/false/null da API para o '1'/'0'/'' do formulário. */
+function yesNo(value) {
+  if (value === true) return '1'
+  if (value === false) return '0'
+  return ''
+}
+
 export function toFormValues(advertisement) {
   const base = emptyAdForm(advertisement.ad_type ?? 'sale')
   const text = (value) => (value === null || value === undefined ? '' : String(value))
@@ -262,11 +561,32 @@ export function toFormValues(advertisement) {
     street: text(advertisement.street),
     number: text(advertisement.number),
     complement: text(advertisement.complement),
+    // Só o ponto que o dono já confirmou volta como confirmado; o que veio do
+    // geocodificador serve de ponto de partida do mapa (veja savedPoint).
+    latitude: advertisement.location_pinned ? text(advertisement.latitude) : '',
+    longitude: advertisement.location_pinned ? text(advertisement.longitude) : '',
     floor: text(advertisement.floor),
     construction_year: text(advertisement.construction_year),
     price_condominium: text(advertisement.price_condominium),
     price_urban_property_tax: text(advertisement.price_urban_property_tax),
     amenities: advertisement.amenities ?? [],
+    property_subtype: text(advertisement.property_subtype),
+    suites: text(advertisement.suites),
+    land_area: text(advertisement.land_area),
+    accepts_financing: yesNo(advertisement.accepts_financing),
+    accepts_fgts: yesNo(advertisement.accepts_fgts),
+    accepts_exchange: yesNo(advertisement.accepts_exchange),
+    rent_guarantees: advertisement.rent_guarantees ?? [],
+    available_from: text(advertisement.available_from),
+    advertiser_type: text(advertisement.advertiser_type),
+    creci: text(advertisement.creci),
+    show_owner_phone: advertisement.show_owner_phone === false ? '0' : '1',
+    show_owner_email: advertisement.show_owner_email === false ? '0' : '1',
+    contacts: (advertisement.contacts ?? []).map((contact) => ({
+      type: contact.type,
+      name: text(contact.name),
+      value: text(contact.value),
+    })),
     category: advertisement.category ?? base.category,
     price_unit: advertisement.price_unit ?? base.price_unit,
   }
@@ -284,7 +604,7 @@ export function toFormValues(advertisement) {
  */
 export function buildAdUpdateFormData(
   values,
-  { images = [], removeMediaIds = [], model = null, removeModel = false } = {},
+  { images = [], removeMediaIds = [], mediaOrder = [], model = null, removeModel = false } = {},
 ) {
   const formData = new FormData()
   const forProperty = isPropertyType(values.ad_type)
@@ -298,6 +618,8 @@ export function buildAdUpdateFormData(
     'city_name',
     'city_uf',
     'price',
+    'show_owner_phone',
+    'show_owner_email',
     ...(forProperty ? propertyFieldsFor(values) : SERVICE_FIELDS),
   ]
 
@@ -316,16 +638,49 @@ export function buildAdUpdateFormData(
     } else {
       amenities.forEach((amenity) => formData.append('amenities[]', amenity))
     }
+
+    // garantias: como as comodidades, lista vazia vai como campo em branco
+    const guarantees = values.ad_type === 'rent' ? values.rent_guarantees ?? [] : []
+
+    if (guarantees.length === 0) formData.append('rent_guarantees', '')
+    else guarantees.forEach((guarantee) => formData.append('rent_guarantees[]', guarantee))
+
+    // Ponto confirmado vai inteiro; sem ele vão os dois em branco, e a API
+    // mantém as coordenadas (ou refaz pelo endereço, se o endereço mudou).
+    const pinned = hasPin(values)
+
+    PIN_FIELDS.forEach((field) => formData.append(field, pinned ? String(values[field]) : ''))
   }
+
+  appendContacts(formData, values, { clearWhenEmpty: true })
 
   images.forEach((image) => formData.append('images[]', image))
   removeMediaIds.forEach((id) => formData.append('remove_media_ids[]', String(id)))
+  // Ordem das fotos que ficam (a primeira é a capa); as novas entram depois.
+  mediaOrder
+    .filter((id) => !removeMediaIds.includes(id))
+    .forEach((id) => formData.append('media_order[]', String(id)))
 
   // Serviço não tem visualização 3D; a API recusaria o arquivo.
   if (forProperty && model) formData.append('model_3d', model)
   if (forProperty && removeModel) formData.append('remove_model_3d', '1')
 
   return formData
+}
+
+/**
+ * Move um item da lista uma casa para trás (-1) ou para a frente (+1),
+ * devolvendo uma lista nova. Fora dos limites, devolve a mesma lista.
+ */
+export function moveItem(list, index, direction) {
+  const target = index + direction
+
+  if (index < 0 || index >= list.length || target < 0 || target >= list.length) return list
+
+  const next = [...list]
+  ;[next[index], next[target]] = [next[target], next[index]]
+
+  return next
 }
 
 /**
@@ -392,4 +747,72 @@ export function imagesError(fieldErrors = {}) {
   )
 
   return key ? fieldErrors[key] : ''
+}
+
+const DRAFT_FIELDS = Object.keys(emptyAdForm())
+
+/** Campos que são listas de valores (o resto é texto). */
+const LIST_FIELDS = ['amenities', 'rent_guarantees']
+
+/**
+ * O que vai para o rascunho: os campos do formulário, sem o que não é texto
+ * (fotos e modelo 3D ficam de fora). Nulo vira vazio, como nos inputs.
+ */
+export function draftValues(values) {
+  const picked = {}
+
+  DRAFT_FIELDS.forEach((field) => {
+    const value = values[field]
+
+    if (LIST_FIELDS.includes(field)) picked[field] = Array.isArray(value) ? value : []
+    else if (field === 'contacts') {
+      picked[field] = (Array.isArray(value) ? value : []).map((contact) => ({
+        type: contact.type,
+        name: String(contact.name ?? ''),
+        value: String(contact.value ?? ''),
+      }))
+    } else picked[field] = value === null || value === undefined ? '' : String(value)
+  })
+
+  return picked
+}
+
+/** Volta um rascunho salvo ao formato do formulário, ignorando o que não é campo conhecido. */
+export function restoreDraft(saved) {
+  const base = emptyAdForm(saved?.ad_type ?? 'sale')
+  const restored = { ...base }
+
+  DRAFT_FIELDS.forEach((field) => {
+    const value = saved?.[field]
+
+    if (value === null || value === undefined) return
+
+    if (LIST_FIELDS.includes(field)) restored[field] = Array.isArray(value) ? value : []
+    else if (field === 'contacts') {
+      restored[field] = (Array.isArray(value) ? value : []).map((contact) => ({
+        type: contact.type,
+        name: String(contact.name ?? ''),
+        value: String(contact.value ?? ''),
+      }))
+    } else restored[field] = String(value)
+  })
+
+  return restored
+}
+
+/** O endereço já começou a ser preenchido? Basta um campo dele com texto. */
+export function hasAddressStarted(values) {
+  return ADDRESS_FIELDS.some((field) => String(values[field] ?? '').trim() !== '')
+}
+
+/** Por quantos dias o rascunho fica guardado depois do último salvamento. */
+export const DRAFT_VALID_DAYS = 7
+
+/** Dias que faltam para o rascunho vencer (arredondado para cima); null sem data válida. */
+export function draftDaysLeft(expiresAt, now = Date.now()) {
+  const remaining = new Date(expiresAt).getTime() - now
+
+  if (!Number.isFinite(remaining)) return null
+
+  return Math.max(0, Math.ceil(remaining / 86_400_000))
 }

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import PropertyDetails from '../components/PropertyDetails/PropertyDetails'
+import { RecommendedProperties, RecommendedServices } from '../components/Recommendations/Recommendations'
 import { useAuth } from '../context/AuthContext'
-import { fetchAdvertisement } from '../services/advertisementService'
+import { fetchAdvertisement, fetchRecommendations } from '../services/advertisementService'
 import { ApiError } from '../services/api'
-import { toDetailProps } from '../utils/listingFormat'
+import { toCardProps, toDetailProps } from '../utils/listingFormat'
+import { recordEvent } from '../utils/searchHistoryStorage'
+import { cityOf } from '../utils/searchProfile'
 import styles from './AdDetailsPage.module.css'
+
+const NO_RECOMMENDATIONS = { properties: [], services: [] }
 
 /**
  * Página de detalhe de um anúncio, aberta pelo "Ver detalhes" das vitrines.
@@ -19,6 +24,7 @@ export default function AdDetailsPage({ onAuthRequired }) {
   const navigate = useNavigate()
 
   const [advertisement, setAdvertisement] = useState(null)
+  const [recommendations, setRecommendations] = useState(NO_RECOMMENDATIONS)
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'error'
   const [error, setError] = useState('')
 
@@ -32,8 +38,21 @@ export default function AdDetailsPage({ onAuthRequired }) {
       .then((response) => {
         if (!active) return
 
-        setAdvertisement(toDetailProps(response?.data ?? response))
+        const raw = response?.data ?? response
+
+        setAdvertisement(toDetailProps(raw))
         setStatus('ready')
+
+        // Abrir um imóvel é sinal de interesse: molda as recomendações do mapa.
+        if (raw?.kind === 'property') {
+          recordEvent({
+            kind: 'view',
+            city: cityOf(raw.location),
+            property_type: raw.property_type ?? '',
+            tab: raw.business_type === 'Rent' ? 'alugar' : 'comprar',
+            price: Number(raw.price) || 0,
+          })
+        }
       })
       .catch((caught) => {
         if (!active) return
@@ -45,6 +64,28 @@ export default function AdDetailsPage({ onAuthRequired }) {
         )
         setStatus('error')
       })
+
+    return () => {
+      active = false
+    }
+  }, [id, accessToken])
+
+  // Recomendações são um complemento: falhar aqui não pode derrubar o anúncio.
+  useEffect(() => {
+    let active = true
+
+    setRecommendations(NO_RECOMMENDATIONS)
+
+    fetchRecommendations(id, accessToken)
+      .then((response) => {
+        if (!active) return
+
+        setRecommendations({
+          properties: (response?.properties ?? []).map(toCardProps),
+          services: (response?.services ?? []).map(toCardProps),
+        })
+      })
+      .catch(() => {})
 
     return () => {
       active = false
@@ -80,10 +121,14 @@ export default function AdDetailsPage({ onAuthRequired }) {
   }
 
   return (
-    <PropertyDetails
-      property={advertisement}
-      onBack={handleBack}
-      onAuthRequired={onAuthRequired}
-    />
+    <>
+      <PropertyDetails
+        property={advertisement}
+        onBack={handleBack}
+        onAuthRequired={onAuthRequired}
+        sidebarExtra={<RecommendedServices items={recommendations.services} />}
+      />
+      <RecommendedProperties items={recommendations.properties} onAuthRequired={onAuthRequired} />
+    </>
   )
 }

@@ -1,7 +1,7 @@
 import { BedIcon, BathIcon, AreaIcon } from '../icons/Icons'
 import styles from './PropertyDetails.module.css'
 
-export default function PropertySpecs({ bedrooms, bathrooms, area }) {
+export default function PropertySpecs({ bedrooms, bathrooms, area, extras = [] }) {
   return (
     <div className={styles.sectionCard}>
       <h2 className={styles.sectionTitle}>Características</h2>
@@ -34,6 +34,18 @@ export default function PropertySpecs({ bedrooms, bathrooms, area }) {
           </div>
         </div>
       </div>
+      {extras.length > 0 && (
+        <div className={styles.specsGrid} style={{ marginTop: 16 }}>
+          {extras.map((extra) => (
+            <div className={styles.specItem} key={extra.label}>
+              <div>
+                <p className={styles.specLabel}>{extra.label}</p>
+                <p className={styles.specValue}>{extra.value}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

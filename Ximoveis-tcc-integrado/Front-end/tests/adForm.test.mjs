@@ -440,3 +440,110 @@ test('modelo 3D: só .glb e até o limite', () => {
   assert.match(modelFileError(file('casa.obj', 1024)), /\.glb/)
   assert.equal(modelFileError(file('casa.glb', MODEL_MAX_MB * 1024 * 1024 + 1)), `O modelo 3D passou de ${MODEL_MAX_MB} MB`)
 })
+
+test('cadastro imobiliário: subtipo do tipo certo, suítes e condições de venda vão na venda', () => {
+  const body = entries(
+    buildAdFormData({
+      ...emptyAdForm('sale'),
+      property_type: 'House',
+      property_subtype: 'townhouse',
+      suites: '1',
+      land_area: '300',
+      accepts_financing: '1',
+      accepts_fgts: '0',
+      rent_guarantees: ['guarantor'],
+      available_from: '2026-12-01',
+      advertiser_type: 'broker',
+      creci: '123456-F',
+    }),
+  )
+
+  assert.deepEqual(body.property_subtype, ['townhouse'])
+  assert.deepEqual(body.suites, ['1'])
+  assert.deepEqual(body.land_area, ['300'])
+  assert.deepEqual(body.accepts_financing, ['1'])
+  assert.deepEqual(body.accepts_fgts, ['0'])
+  assert.deepEqual(body.creci, ['123456-F'])
+  // aluguel não vale na venda
+  assert.equal(body['rent_guarantees[]'], undefined)
+  assert.equal(body.available_from, undefined)
+})
+
+test('cadastro imobiliário: no aluguel vão garantias e data; subtipo de outro tipo e CRECI de proprietário ficam fora', () => {
+  const body = entries(
+    buildAdFormData({
+      ...emptyAdForm('rent'),
+      property_type: 'Apartment',
+      property_subtype: 'townhouse',
+      land_area: '300',
+      accepts_financing: '1',
+      rent_guarantees: ['deposit', 'guarantee_insurance'],
+      available_from: '2026-12-01',
+      advertiser_type: 'owner',
+      creci: '123456-F',
+    }),
+  )
+
+  assert.deepEqual(body['rent_guarantees[]'], ['deposit', 'guarantee_insurance'])
+  assert.deepEqual(body.available_from, ['2026-12-01'])
+  assert.equal(body.property_subtype, undefined)
+  assert.equal(body.land_area, undefined)
+  assert.equal(body.accepts_financing, undefined)
+  assert.equal(body.creci, undefined)
+})
+
+test('na edição, garantias vazias e subtipo em branco vão em branco para apagar', () => {
+  const body = entries(buildAdUpdateFormData({ ...emptyAdForm('rent'), property_type: 'House' }))
+
+  assert.deepEqual(body.rent_guarantees, [''])
+  assert.deepEqual(body.property_subtype, [''])
+})
+
+test('toFormValues traz sim/não e listas do cadastro imobiliário', () => {
+  const values = toFormValues({
+    ad_type: 'sale',
+    property_type: 'House',
+    property_subtype: 'condo_house',
+    accepts_financing: true,
+    accepts_exchange: false,
+    accepts_fgts: null,
+    rent_guarantees: null,
+    advertiser_type: 'agency',
+    creci: 'J-12345',
+  })
+
+  assert.equal(values.property_subtype, 'condo_house')
+  assert.equal(values.accepts_financing, '1')
+  assert.equal(values.accepts_exchange, '0')
+  assert.equal(values.accepts_fgts, '')
+  assert.deepEqual(values.rent_guarantees, [])
+  assert.equal(values.creci, 'J-12345')
+})
+
+test('os subtipos do formulário são exatamente os do enum PropertySubtype do backend', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { PROPERTY_SUBTYPES } = await import('../src/utils/adForm.js')
+  const php = await readFile(new URL('../../Backend/app/Enum/PropertySubtype.php', import.meta.url), 'utf8')
+  const backend = [...php.matchAll(/case \w+ = '([a-z_]+)';/g)].map((match) => match[1]).sort()
+  const front = Object.values(PROPERTY_SUBTYPES).flat().map((item) => item.value).sort()
+
+  assert.deepEqual(front, backend)
+})
+
+test('as comodidades do formulário são as do enum Amenities do backend (menos Garagem, que é o campo de vagas)', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const php = await readFile(new URL('../../Backend/app/Enum/Amenities.php', import.meta.url), 'utf8')
+  const backend = [...php.matchAll(/case \w+ = '([^']+)';/g)].map((match) => match[1]).filter((value) => value !== 'Parking').sort()
+
+  assert.deepEqual(AMENITIES.map((item) => item.value).sort(), backend)
+})
+
+test('a escolha de mostrar os contatos do cadastro vai na criação, na edição e volta da API', () => {
+  const values = { ...emptyAdForm('sale'), show_owner_phone: '0' }
+
+  assert.deepEqual(entries(buildAdFormData(values)).show_owner_phone, ['0'])
+  assert.deepEqual(entries(buildAdFormData(values)).show_owner_email, ['1'])
+  assert.deepEqual(entries(buildAdUpdateFormData(values)).show_owner_phone, ['0'])
+  assert.equal(toFormValues({ ad_type: 'sale', show_owner_email: false }).show_owner_email, '0')
+  assert.equal(toFormValues({ ad_type: 'sale' }).show_owner_phone, '1')
+})

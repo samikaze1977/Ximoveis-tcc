@@ -1,7 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { maskCPF, maskPhone, onlyDigits } from '../src/utils/masks.js'
+import { maskCPF, maskPhone, onlyDigits, whatsappNumber } from '../src/utils/masks.js'
+
+test('whatsappNumber põe o 55 em celular e fixo brasileiros', () => {
+  assert.equal(whatsappNumber('(11) 99999-8888'), '5511999998888')
+  assert.equal(whatsappNumber('1133334444'), '551133334444')
+})
+
+test('whatsappNumber mantém número que já tem código do país', () => {
+  assert.equal(whatsappNumber('+55 11 99999-8888'), '5511999998888')
+  assert.equal(whatsappNumber(''), '')
+  assert.equal(whatsappNumber(null), '')
+})
 
 test('maskCPF formata progressivamente', () => {
   assert.equal(maskCPF('5'), '5')
@@ -51,4 +62,24 @@ test('mascarar e desmascarar preserva os dígitos', () => {
     assert.equal(onlyDigits(maskPhone(phone)), phone)
   }
   assert.equal(onlyDigits(maskCPF('52998224725')), '52998224725')
+})
+
+test('dinheiro: digitar já formata com ponto de milhar e vírgula de centavos', async () => {
+  const { formatMoneyInput, parseMoneyInput } = await import('../src/utils/masks.js')
+
+  assert.equal(parseMoneyInput('159000'), '159000')
+  assert.equal(formatMoneyInput('159000'), '159.000')
+  // o texto já formatado, com mais um dígito, continua certo
+  assert.equal(parseMoneyInput('159.0001'), '1590001')
+  assert.equal(formatMoneyInput('1590001'), '1.590.001')
+  assert.equal(parseMoneyInput('450,5'), '450.5')
+  assert.equal(formatMoneyInput('450.5'), '450,5')
+  assert.equal(parseMoneyInput('450,'), '450.')
+  assert.equal(formatMoneyInput('450.'), '450,')
+  assert.equal(parseMoneyInput('1.200,999'), '1200.99')
+  assert.equal(parseMoneyInput('R$ 0012'), '12')
+  assert.equal(parseMoneyInput('abc'), '')
+  assert.equal(formatMoneyInput(''), '')
+  // o valor que vem da API (número) aparece formatado na edição
+  assert.equal(formatMoneyInput(String(2150000)), '2.150.000')
 })

@@ -57,6 +57,14 @@ export function fetchAdvertisement(id, token) {
   return apiRequest(`/advertisements/${id}`, { token })
 }
 
+/**
+ * Imóveis perto e serviços da região, para a página de detalhe. Devolve
+ * `{ properties, services }` já no formato dos cards da vitrine.
+ */
+export function fetchRecommendations(id, token) {
+  return apiRequest(`/advertisements/${id}/recommendations`, { token })
+}
+
 /** Forma completa para o formulário de edição; 403 se o anúncio não é seu. */
 export function fetchAdvertisementForEdit(id, token) {
   return apiRequest(`/advertisements/${id}/edit`, { token })
@@ -72,6 +80,20 @@ export function updateAdvertisement(id, payload, token) {
   return apiRequest(`/advertisements/${id}`, { method: 'POST', body: payload, token })
 }
 
-export function deleteAdvertisement(id, token) {
-  return apiRequest(`/advertisements/${id}`, { method: 'DELETE', token })
+/** Na moderação, `reason` (opcional) vai no aviso ao dono; o dono apagando o próprio não manda. */
+export function deleteAdvertisement(id, token, reason = '') {
+  return apiRequest(`/advertisements/${id}`, {
+    method: 'DELETE',
+    ...(reason.trim() ? { body: { reason: reason.trim() } } : {}),
+    token,
+  })
+}
+
+/**
+ * Onde o endereço digitado cai no mapa, para o passo "Ponto no mapa" abrir
+ * perto do imóvel. Nada é gravado. 404: endereço não encontrado; 503: o
+ * serviço de mapas não respondeu (o ponto pode ser posto à mão).
+ */
+export function geocodeAddress(address, token) {
+  return apiRequest('/location/geocode', { method: 'POST', body: address, token })
 }

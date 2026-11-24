@@ -4,6 +4,7 @@ import { MenuIcon, CloseIcon } from '../icons/Icons'
 import logoUrl from '../../assets/logo.png'
 import { NAV_LINKS } from '../../data/mock'
 import { useAuth } from '../../context/AuthContext'
+import NotificationBell from './NotificationBell'
 import UserMenu from './UserMenu'
 import styles from './Header.module.css'
 
@@ -40,6 +41,7 @@ function AuthActions({ className, onLoginClick, onRegisterClick, onAccountNaviga
   if (isAuthenticated) {
     return (
       <div className={className}>
+        <NotificationBell />
         <UserMenu onNavigate={onAccountNavigate} />
       </div>
     )

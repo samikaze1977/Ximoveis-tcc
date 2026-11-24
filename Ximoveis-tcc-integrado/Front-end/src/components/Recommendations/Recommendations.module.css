@@ -1,0 +1,98 @@
+.wrapper {
+  padding-bottom: 72px;
+}
+
+.section {
+  margin-top: 40px;
+}
+
+.title {
+  margin: 0 0 20px;
+  font-size: 1.3rem;
+  color: var(--color-text-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.cardSlot {
+  display: flex;
+}
+
+.cardSlot > * {
+  flex: 1;
+}
+
+/* Coluna da direita: lista compacta, no mesmo estilo dos cartões da página. */
+.services {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.servicesTitle {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.serviceList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serviceItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.serviceItem:hover,
+.serviceItem:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.serviceCategory {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-primary);
+}
+
+.serviceName {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.serviceMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.servicePrice {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}

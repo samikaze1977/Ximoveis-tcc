@@ -35,12 +35,25 @@ export function updateReport(id, { status, advertisementStatus }, token) {
   })
 }
 
-export function fetchAdminAdvertisements({ status, search, page } = {}, token) {
-  return apiRequest(withQuery('/admin/advertisements', { status, search, page }), { token })
+/**
+ * `search` aceita título, cidade, bairro, endereço, CEP, anunciante (nome ou
+ * e-mail) ou o nº do anúncio; `type` é Property/Service; `reported` traz só os
+ * que têm denúncia aberta.
+ */
+export function fetchAdminAdvertisements({ status, search, type, reported, page } = {}, token) {
+  return apiRequest(
+    withQuery('/admin/advertisements', { status, search, type, reported: reported ? 1 : '', page }),
+    { token },
+  )
 }
 
-export function updateAdvertisementStatus(id, status, token) {
-  return apiRequest(`/admin/advertisements/${id}/status`, { method: 'PATCH', body: { status }, token })
+/** `reason` (opcional) vai junto no aviso que o dono recebe no sino. */
+export function updateAdvertisementStatus(id, status, token, reason = '') {
+  return apiRequest(`/admin/advertisements/${id}/status`, {
+    method: 'PATCH',
+    body: reason.trim() ? { status, reason: reason.trim() } : { status },
+    token,
+  })
 }
 
 export function fetchAdminUsers({ search, page } = {}, token) {

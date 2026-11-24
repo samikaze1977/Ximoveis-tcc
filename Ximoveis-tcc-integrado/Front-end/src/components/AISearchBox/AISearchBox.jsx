@@ -2,9 +2,15 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { SparkleIcon } from '../icons/Icons'
+import { navigateWithTransition } from '../MapSearch/transition'
+import { isDesktop, mapUrlFor } from '../../utils/mapSearch'
 import styles from './AISearchBox.module.css'
 
-export default function AISearchBox({ onAuthRequired, kind = 'property' }) {
+/**
+ * `toMap` (só na tela inicial): a busca de imóveis abre o mapa. No computador,
+ * ao buscar; no celular, já no toque no campo.
+ */
+export default function AISearchBox({ onAuthRequired, kind = 'property', toMap = false, autoFocus = false }) {
   const [prompt, setPrompt] = useState('')
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
@@ -13,6 +19,10 @@ export default function AISearchBox({ onAuthRequired, kind = 'property' }) {
     event.preventDefault()
     if (!isAuthenticated) { onAuthRequired?.(); return }
     if (prompt.trim().length < 3) return
+    if (toMap && kind === 'property' && isDesktop()) {
+      navigateWithTransition(navigate, mapUrlFor({ ai: prompt }))
+      return
+    }
     navigate(`/busca-ia?${new URLSearchParams({ q: prompt.trim(), kind })}`)
   }
 
@@ -36,11 +46,15 @@ export default function AISearchBox({ onAuthRequired, kind = 'property' }) {
           <input
             type="text"
             required
+            autoFocus={autoFocus}
             minLength={3}
             maxLength={2000}
             className={styles.input}
             placeholder="Descreva o que você procura..."
             value={prompt}
+            onFocus={() => {
+              if (toMap && kind === 'property' && !isDesktop()) navigateWithTransition(navigate, '/mapa?focus=ai')
+            }}
             onChange={(event) => setPrompt(event.target.value)}
           />
         </label>

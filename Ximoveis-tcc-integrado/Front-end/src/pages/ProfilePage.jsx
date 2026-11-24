@@ -4,6 +4,7 @@ import PageBackdrop from '../components/PageBackdrop/PageBackdrop'
 import FileDrop from '../components/FileDrop/FileDrop'
 import { Field, adFormStyles as form } from '../components/AdForm/AdFields'
 import { BuildingIcon, HeartIcon, ImageIcon, UserIcon, WrenchIcon } from '../components/icons/Icons'
+import EmailVerificationStatus from '../components/EmailVerification/EmailVerificationStatus'
 import { useAuth } from '../context/AuthContext'
 import { fetchAccountSummary, updateProfile } from '../services/userService'
 import { ApiError } from '../services/api'
@@ -347,6 +348,9 @@ export default function ProfilePage({ onAuthRequired }) {
 
           <fieldset className={form.fieldset}>
             <legend className={form.legend}>Dados da conta</legend>
+
+            <EmailVerificationStatus />
+
 
             <div className={form.grid}>
               <Field label="Nome" htmlFor="name" error={fieldErrors.name} wide>

@@ -178,3 +178,80 @@ test('o detalhe leva o modelo 3D (url e tamanho) para o card "Tour 3D"', () => {
   // sem modelo, nada de 3D na página
   assert.equal(toDetailProps({ id: 6, kind: 'property' }).model3dUrl, null)
 })
+
+import { formatAddress, propertyExtras } from '../src/utils/listingFormat.js'
+
+test('o endereço completo junta rua, número, bairro, cidade e CEP', () => {
+  assert.equal(
+    formatAddress({
+      street: 'Rua das Flores',
+      number: '42',
+      complement: 'apto 3',
+      neighborhood: 'Pinheiros',
+      city: 'São Paulo',
+      state: 'SP',
+      postal_code: '01234-567',
+    }),
+    'Rua das Flores, 42 - apto 3 — Pinheiros, São Paulo/SP · CEP 01234-567',
+  )
+})
+
+test('o endereço tolera partes ausentes e vazio sem endereço', () => {
+  assert.equal(formatAddress(null), '')
+  assert.equal(
+    formatAddress({ street: null, number: null, neighborhood: 'Moema', city: 'São Paulo', state: 'SP' }),
+    'Moema, São Paulo/SP',
+  )
+})
+
+test('a ficha extra mostra só o que o anúncio informou', () => {
+  const extras = propertyExtras({ propertyType: 'Apartment', parking: 2, floor: null, constructionYear: 2010 })
+
+  assert.deepEqual(
+    extras.map((extra) => extra.label),
+    ['Tipo', 'Vagas', 'Ano de construção'],
+  )
+  assert.equal(extras[0].value, 'Apartamento')
+  assert.deepEqual(propertyExtras({}), [])
+})
+
+test('a ficha mostra o cadastro imobiliário: subtipo, suítes, preço por m² e quem anuncia', () => {
+  const extras = propertyExtras({
+    propertyType: 'House',
+    propertySubtype: 'townhouse',
+    suites: 2,
+    landArea: 300,
+    businessType: 'Sale',
+    priceValue: 900000,
+    area: 150,
+    saleTerms: ['Aceita financiamento', 'Aceita FGTS'],
+    advertiserType: 'broker',
+    creci: '123456-F',
+  })
+  const byLabel = Object.fromEntries(extras.map((extra) => [extra.label, extra.value]))
+
+  assert.equal(byLabel['Tipo'], 'Sobrado')
+  assert.equal(byLabel['Suítes'], 2)
+  assert.equal(byLabel['Área do terreno'], '300 m²')
+  assert.match(byLabel['Preço por m²'], /6\.000/)
+  assert.equal(byLabel['Condições'], 'Aceita financiamento · Aceita FGTS')
+  assert.equal(byLabel['Anunciado por'], 'Corretor(a) · CRECI 123456-F')
+  assert.equal(byLabel['Total mensal'], undefined)
+})
+
+test('no aluguel a ficha soma o total mensal e lista as garantias', () => {
+  const extras = propertyExtras({
+    businessType: 'Rent',
+    priceValue: 3000,
+    condominium: 600,
+    propertyTax: 1200,
+    rentGuarantees: ['guarantor', 'guarantee_insurance'],
+    availableFrom: '2026-12-01',
+  })
+  const byLabel = Object.fromEntries(extras.map((extra) => [extra.label, extra.value]))
+
+  assert.match(byLabel['Total mensal'], /3\.700/)
+  assert.equal(byLabel['Garantias aceitas'], 'Fiador · Seguro-fiança')
+  assert.equal(byLabel['Disponível a partir de'], '01/12/2026')
+  assert.equal(byLabel['Preço por m²'], undefined)
+})

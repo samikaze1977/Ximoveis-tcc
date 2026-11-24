@@ -34,7 +34,21 @@ export function loadGoogleLibrary(name) {
   return importLibrary(name)
 }
 
+/**
+ * Mensagem para quando o Google recusa a chave (gm_authFailure): quase sempre é
+ * a restrição de site da chave, que não inclui o endereço onde o site está
+ * aberto. Diz qual endereço liberar, em vez de um "não foi possível" genérico.
+ */
+export function authFailureMessage() {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+
+  return origin
+    ? `O Google recusou a chave do mapa para este endereço. No Google Cloud, em Credenciais > sua chave > Restrições de sites, adicione ${origin}/* (e confira se a Maps JavaScript API está ativada).`
+    : 'O Google recusou a chave do mapa. Confira a chave e as restrições de site no Google Cloud.'
+}
+
 export const MISSING_MAP_ID_MESSAGE = 'Map ID do Google Maps não configurado'
+
 
 /**
  * Map ID dos mapas com marcadores avançados (AdvancedMarkerElement), que só

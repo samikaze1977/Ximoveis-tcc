@@ -1,0 +1,33 @@
+.thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--color-bg-alt);
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+}
+
+.pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+
+.pinIcon {
+  width: 26px;
+  height: 26px;
+  fill: var(--color-primary);
+  stroke: var(--color-on-primary);
+  stroke-width: 1.5;
+}

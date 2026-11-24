@@ -5,12 +5,24 @@ import DeleteConfirmDialog from '../components/PropertyDetails/DeleteConfirmDial
 import { TrashIcon } from '../components/icons/Icons'
 import { useAuth } from '../context/AuthContext'
 import { deleteAdvertisement, fetchMyAdvertisements } from '../services/advertisementService'
+import { deleteDraft, fetchDrafts } from '../services/adDraftService'
 import { ApiError } from '../services/api'
 import { toCardProps } from '../utils/listingFormat'
-import { AD_STATUSES } from '../utils/adForm'
+import { AD_STATUSES, draftDaysLeft } from '../utils/adForm'
 import styles from './MyAdsPage.module.css'
 
 const STATUS_MODIFIERS = { Active: styles.statusActive, Paused: styles.statusPaused }
+
+const DRAFT_TYPE_LABELS = { sale: 'Imóvel à venda', rent: 'Imóvel para alugar', service: 'Serviço' }
+
+function daysLeftLabel(expiresAt) {
+  const days = draftDaysLeft(expiresAt)
+
+  if (days === null) return 'vale por 7 dias'
+  if (days <= 1) return 'vence hoje ou amanhã'
+
+  return `vence em ${days} dias`
+}
 
 function statusLabel(status) {
   return AD_STATUSES.find((item) => item.value === status)?.label ?? status
@@ -25,6 +37,7 @@ function statusLabel(status) {
 export default function MyAdsPage({ onAuthRequired }) {
   const { isAuthenticated, accessToken } = useAuth()
   const [items, setItems] = useState([])
+  const [drafts, setDrafts] = useState([])
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'error'
   const [error, setError] = useState('')
   // O anúncio que aguarda confirmação de exclusão; nulo com o diálogo fechado.
@@ -66,6 +79,35 @@ export default function MyAdsPage({ onAuthRequired }) {
   }, [accessToken])
 
   useEffect(() => load(), [load])
+
+  // Rascunhos são um complemento da lista: se falharem, os anúncios seguem aparecendo.
+  useEffect(() => {
+    if (!accessToken) return undefined
+
+    let active = true
+
+    fetchDrafts(accessToken)
+      .then((response) => {
+        if (active) setDrafts(response?.data ?? [])
+      })
+      .catch(() => {})
+
+    return () => {
+      active = false
+    }
+  }, [accessToken])
+
+  async function removeDraft(draft) {
+    if (!window.confirm(`Apagar o rascunho "${draft.title || 'sem título'}"? Isso não pode ser desfeito.`)) return
+
+    try {
+      await deleteDraft(draft.id, accessToken)
+      setDrafts((current) => current.filter((item) => item.id !== draft.id))
+    } catch {
+      setError('Não foi possível apagar o rascunho. Tente novamente.')
+      setStatus('error')
+    }
+  }
 
   function askToDelete(advertisement) {
     setDeleteError('')
@@ -131,6 +173,42 @@ export default function MyAdsPage({ onAuthRequired }) {
             Criar anúncio
           </Link>
         </header>
+
+        {drafts.length > 0 && (
+          <section className={styles.drafts} aria-label="Rascunhos">
+            <h2 className={styles.draftsTitle}>Rascunhos ({drafts.length})</h2>
+            <ul className={styles.draftList}>
+              {drafts.map((draft) => (
+                <li className={styles.draftItem} key={draft.id}>
+                  {/* a primeira foto do rascunho é a capa; sem foto, um marcador */}
+                  <div className={styles.draftCover}>
+                    {draft.cover ? (
+                      <img src={draft.cover} alt="" loading="lazy" />
+                    ) : (
+                      <span className={styles.draftNoCover}>Sem foto</span>
+                    )}
+                    {draft.images_count > 1 && <span className={styles.draftCount}>{draft.images_count} fotos</span>}
+                  </div>
+                  <div className={styles.draftInfo}>
+                    <span className={styles.draftName}>{draft.title || 'Sem título'}</span>
+                    <span className={styles.draftMeta}>
+                      {DRAFT_TYPE_LABELS[draft.ad_type] ?? 'Anúncio'} · salvo em{' '}
+                      {new Date(draft.updated_at).toLocaleDateString('pt-BR')} · {daysLeftLabel(draft.expires_at)}
+                    </span>
+                  </div>
+                  <div className={styles.draftActions}>
+                    <Link className={styles.editButton} to={`/anunciar?rascunho=${draft.id}`}>
+                      Continuar
+                    </Link>
+                    <button type="button" className={styles.deleteButton} onClick={() => removeDraft(draft)}>
+                      Apagar
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {status === 'loading' && <p className={styles.state}>Carregando seus anúncios...</p>}
 

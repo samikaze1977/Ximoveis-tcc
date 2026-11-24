@@ -216,3 +216,86 @@
 .footerLink:hover {
   color: var(--color-primary-hover);
 }
+
+/* --- "Continuar com o Google" --- */
+
+.googleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+/* "ou" entre o formulário e o botão do Google, com um traço de cada lado. */
+.orDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.orDivider::before,
+.orDivider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+/* O botão é desenhado pelo Google dentro deste quadro; aqui só o alinhamento
+   e a altura reservada, para o modal não pular quando ele aparece. */
+.googleButton {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  /* o iframe do Google não herda o tema escuro da página */
+  color-scheme: light;
+}
+
+.googleButtonDisabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Aviso neutro (não é erro): o cadastro pelo Google pede só o que falta. */
+.notice {
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: rgba(245, 166, 35, 0.1);
+  color: var(--color-text-primary);
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+.input:read-only {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.textButton {
+  align-self: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.83rem;
+  text-decoration: underline;
+}
+
+.textButton:hover {
+  color: var(--color-text-primary);
+}
+
+/* Só em desenvolvimento: o Google ainda não foi configurado. */
+.googleOff {
+  padding: 12px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-align: left;
+}

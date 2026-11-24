@@ -1,4 +1,4 @@
-import { SERVICE_QUOTE } from './adForm'
+import { ADVERTISER_TYPES, RENT_GUARANTEES, SALE_TERMS, SERVICE_QUOTE, subtypeLabel } from './adForm'
 
 /**
  * Traduz o anúncio como a API entrega para o formato que o card consome.
@@ -82,6 +82,28 @@ export function toDetailProps(advertisement) {
     image: advertisement.images?.[0] ?? null,
     isFavorited: Boolean(advertisement.is_favorited),
     owner: advertisement.owner ?? { name: null, contact_visible: false },
+    // Contatos extras do anúncio: a API só os envia para quem está logado.
+    contacts: advertisement.contacts ?? [],
+    // Rua, número e CEP: a API só os envia para quem está autenticado.
+    address: advertisement.address ?? null,
+    propertyType: advertisement.property_type ?? null,
+    // cadastro imobiliário completo (subtipo, suítes, condições, quem anuncia)
+    propertySubtype: advertisement.property_subtype ?? null,
+    suites: advertisement.suites ?? null,
+    landArea: advertisement.land_area ?? null,
+    businessType: advertisement.business_type ?? null,
+    priceValue: typeof advertisement.price === 'number' ? advertisement.price : null,
+    saleTerms: SALE_TERMS.filter(({ value }) => advertisement[value] === true).map(({ label }) => label),
+    rentGuarantees: advertisement.rent_guarantees ?? [],
+    availableFrom: advertisement.available_from ?? null,
+    advertiserType: advertisement.advertiser_type ?? null,
+    creci: advertisement.creci ?? null,
+    parking: advertisement.parking ?? null,
+    floor: advertisement.floor ?? null,
+    constructionYear: advertisement.construction_year ?? null,
+    condominium: advertisement.price_condominium ?? null,
+    propertyTax: advertisement.price_urban_property_tax ?? null,
+    publishedAt: advertisement.published_at ?? null,
     // Ponto no mapa (Street View) e até onde o endereço foi localizado.
     latitude: advertisement.latitude ?? null,
     longitude: advertisement.longitude ?? null,
@@ -90,6 +112,77 @@ export function toDetailProps(advertisement) {
     model3dUrl: advertisement.model_3d ?? null,
     model3dSize: advertisement.model_3d_size ?? null,
   }
+}
+
+const PROPERTY_TYPE_LABELS = {
+  House: 'Casa',
+  Apartment: 'Apartamento',
+  Land: 'Terreno',
+  Commercial: 'Comercial',
+  Rural: 'Rural',
+  Other: 'Outro',
+}
+
+/** "Rua X, 42 - apto 3 — Bairro, Cidade/UF · CEP 00000-000"; vazio sem endereço. */
+export function formatAddress(address) {
+  if (!address) return ''
+
+  const street = [address.street, address.number].filter(Boolean).join(', ')
+  const line = [street, address.complement].filter(Boolean).join(' - ')
+  const place = [address.neighborhood, [address.city, address.state].filter(Boolean).join('/')]
+    .filter(Boolean)
+    .join(', ')
+  const main = [line, place].filter(Boolean).join(' — ')
+
+  return address.postal_code ? `${main} · CEP ${address.postal_code}` : main
+}
+
+/** Dados da ficha além de quartos, banheiros e área; só o que o anúncio informou. */
+export function propertyExtras(property) {
+  const extras = []
+  const add = (label, value) => {
+    if (value !== null && value !== undefined && value !== '') extras.push({ label, value })
+  }
+
+  add('Tipo', subtypeLabel(property.propertyType, property.propertySubtype) || (PROPERTY_TYPE_LABELS[property.propertyType] ?? null))
+  add('Suítes', property.suites)
+  add('Área do terreno', property.landArea ? `${property.landArea} m²` : null)
+  add('Vagas', property.parking)
+  add('Andar', property.floor)
+  add('Ano de construção', property.constructionYear)
+  add('Condomínio', property.condominium ? formatCurrency(property.condominium) : null)
+  add('IPTU', property.propertyTax ? formatCurrency(property.propertyTax) : null)
+
+  // aluguel: o que se paga por mês de verdade (aluguel + condomínio + IPTU/12)
+  if (property.businessType === 'Rent' && property.priceValue) {
+    const monthly = property.priceValue + Number(property.condominium || 0) + Number(property.propertyTax || 0) / 12
+
+    if (monthly > property.priceValue) add('Total mensal', formatCurrency(Math.round(monthly)))
+  }
+
+  // venda: preço por m², a conta que todo comprador faz
+  if (property.businessType === 'Sale' && property.priceValue && Number(property.area) > 0) {
+    add('Preço por m²', formatCurrency(Math.round(property.priceValue / Number(property.area))))
+  }
+
+  add('Condições', property.saleTerms?.length ? property.saleTerms.join(' · ') : null)
+  add(
+    'Garantias aceitas',
+    property.rentGuarantees?.length
+      ? property.rentGuarantees.map((value) => RENT_GUARANTEES.find((item) => item.value === value)?.label ?? value).join(' · ')
+      : null,
+  )
+
+  const available = property.availableFrom ? new Date(`${property.availableFrom}T12:00:00`) : null
+  add('Disponível a partir de', available && !Number.isNaN(available.getTime()) ? available.toLocaleDateString('pt-BR') : null)
+
+  const advertiser = ADVERTISER_TYPES.find((item) => item.value === property.advertiserType)?.label
+  add('Anunciado por', advertiser ? `${advertiser}${property.creci ? ` · CRECI ${property.creci}` : ''}` : null)
+
+  const published = property.publishedAt ? new Date(property.publishedAt) : null
+  add('Publicado em', published && !Number.isNaN(published.getTime()) ? published.toLocaleDateString('pt-BR') : null)
+
+  return extras
 }
 
 /**

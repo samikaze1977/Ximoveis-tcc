@@ -1,16 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchAddressByCep, fetchCitySuggestions } from '../../services/advertisementService'
+import { formatMoneyInput, maskPhone, parseMoneyInput } from '../../utils/masks'
+import { useAuth } from '../../context/AuthContext'
 import {
+  ADVERTISER_TYPES,
   AMBIENT_TYPES,
+  CONTACT_TYPES,
+  PROPERTY_SUBTYPES,
+  RENT_GUARANTEES,
+  SALE_TERMS,
+  MAX_CONTACTS,
   AMENITIES,
   PROPERTY_TYPES,
   SERVICE_CATEGORIES,
   SERVICE_PRICE_UNITS,
   SERVICE_QUOTE,
   UFS,
+  areaLabel,
   asksAmbient,
+  asksCreci,
   asksFloor,
+  asksLandArea,
   asksRooms,
+  validSubtype,
 } from '../../utils/adForm'
 import styles from './AdForm.module.css'
 import DescriptionAssistant from './DescriptionAssistant'
@@ -67,6 +79,72 @@ function useControls({ values, errors, onChange }) {
       </select>
     ),
   }
+}
+
+/**
+ * Campo de dinheiro: formata enquanto a pessoa digita ("R$ 159.000"), mas o
+ * formulário guarda o número puro ("159000"), que é o que a API recebe.
+ */
+function MoneyInput({ name, values, errors, onChange, placeholder = '0' }) {
+  return (
+    <div className={styles.moneyField}>
+      <span className={styles.moneyPrefix} aria-hidden="true">
+        R$
+      </span>
+      <input
+        id={name}
+        name={name}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        className={`${styles.input} ${styles.moneyInput} ${errors[name] ? styles.inputError : ''}`}
+        value={formatMoneyInput(values[name])}
+        placeholder={placeholder}
+        onChange={(event) => onChange({ target: { name, value: parseMoneyInput(event.target.value) } })}
+      />
+    </div>
+  )
+}
+
+/** Caixas de seleção de uma lista (comodidades, garantias): o campo guarda o array. */
+function CheckList({ name, items, values, onChange }) {
+  const selected = values[name] ?? []
+
+  return (
+    <div className={styles.amenities}>
+      {items.map(({ value, label }) => (
+        <label key={value} className={styles.amenity}>
+          <input
+            type="checkbox"
+            checked={selected.includes(value)}
+            onChange={() =>
+              onChange({
+                target: {
+                  name,
+                  value: selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value],
+                },
+              })
+            }
+          />
+          {label}
+        </label>
+      ))}
+    </div>
+  )
+}
+
+/** Sim/não como '1'/'0' (vazio = não informado). */
+function YesNoBox({ name, label, values, onChange }) {
+  return (
+    <label className={styles.amenity}>
+      <input
+        type="checkbox"
+        checked={values[name] === '1'}
+        onChange={(event) => onChange({ target: { name, value: event.target.checked ? '1' : '0' } })}
+      />
+      {label}
+    </label>
+  )
 }
 
 const options = (list) =>
@@ -279,20 +357,46 @@ export function PropertyFields({ values, errors, onChange, onToggleAmenity }) {
           {select('property_type', options(PROPERTY_TYPES))}
         </Field>
 
+        {PROPERTY_SUBTYPES[values.property_type] && (
+          <Field label="Tipo detalhado" htmlFor="property_subtype" error={errors.property_subtype} optional>
+            <select
+              id="property_subtype"
+              name="property_subtype"
+              className={`${styles.select} ${errors.property_subtype ? styles.inputError : ''}`}
+              // subtipo de outro tipo (antes da troca) não vale aqui
+              value={validSubtype(values) ? values.property_subtype : ''}
+              onChange={onChange}
+            >
+              <option value="">Não especificar</option>
+              {options(PROPERTY_SUBTYPES[values.property_type])}
+            </select>
+          </Field>
+        )}
+
         {asksAmbient(values) && (
           <Field label="O que está para alugar" htmlFor="ambient_type" error={errors.ambient_type}>
             {select('ambient_type', options(AMBIENT_TYPES))}
           </Field>
         )}
 
-        <Field label="Área (m²)" htmlFor="area" error={errors.area}>
+        <Field label={areaLabel(values)} htmlFor="area" error={errors.area}>
           {input('area', { type: 'number', min: '1', step: '0.01' })}
         </Field>
+
+        {asksLandArea(values) && (
+          <Field label="Área do terreno (m²)" htmlFor="land_area" error={errors.land_area} optional>
+            {input('land_area', { type: 'number', min: '1', step: '0.01' })}
+          </Field>
+        )}
 
         {asksRooms(values) && (
           <>
             <Field label="Quartos" htmlFor="rooms" error={errors.rooms}>
               {input('rooms', { type: 'number', min: '0', max: '50' })}
+            </Field>
+
+            <Field label="Suítes" htmlFor="suites" error={errors.suites} optional>
+              {input('suites', { type: 'number', min: '0', max: '50' })}
             </Field>
 
             <Field label="Banheiros" htmlFor="bathrooms" error={errors.bathrooms}>
@@ -337,8 +441,10 @@ export function PropertyFields({ values, errors, onChange, onToggleAmenity }) {
 
 /** Quanto custa: o preço e, à parte, o que se paga todo mês ou todo ano. */
 export function PropertyPriceFields({ values, errors, onChange }) {
+  const money = (name, placeholder) => (
+    <MoneyInput name={name} values={values} errors={errors} onChange={onChange} placeholder={placeholder} />
+  )
   const { input } = useControls({ values, errors, onChange })
-  const money = { type: 'number', min: '0', step: '0.01' }
 
   return (
     <fieldset className={styles.fieldset}>
@@ -350,16 +456,44 @@ export function PropertyPriceFields({ values, errors, onChange }) {
           htmlFor="price"
           error={errors.price}
         >
-          {input('price', money)}
+          {money('price', values.ad_type === 'rent' ? '2.500' : '450.000')}
         </Field>
 
         <Field label="Condomínio (R$/mês)" htmlFor="price_condominium" error={errors.price_condominium} optional>
-          {input('price_condominium', money)}
+          {money('price_condominium', '0')}
         </Field>
 
         <Field label="IPTU (R$/ano)" htmlFor="price_urban_property_tax" error={errors.price_urban_property_tax} optional>
-          {input('price_urban_property_tax', money)}
+          {money('price_urban_property_tax', '0')}
         </Field>
+
+        {values.ad_type === 'sale' && (
+          <div className={`${styles.field} ${styles.fieldWide}`}>
+            <span className={styles.label}>
+              Condições de venda<span className={styles.optional}> (opcional)</span>
+            </span>
+            <div className={styles.amenities}>
+              {SALE_TERMS.map(({ value, label }) => (
+                <YesNoBox key={value} name={value} label={label} values={values} onChange={onChange} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {values.ad_type === 'rent' && (
+          <>
+            <div className={`${styles.field} ${styles.fieldWide}`}>
+              <span className={styles.label}>
+                Garantias aceitas<span className={styles.optional}> (opcional)</span>
+              </span>
+              <CheckList name="rent_guarantees" items={RENT_GUARANTEES} values={values} onChange={onChange} />
+            </div>
+
+            <Field label="Disponível a partir de" htmlFor="available_from" error={errors.available_from} optional>
+              {input('available_from', { type: 'date' })}
+            </Field>
+          </>
+        )}
       </div>
     </fieldset>
   )
@@ -425,11 +559,142 @@ export function ServiceFields({ values, errors, onChange }) {
           </div>
         ) : (
           <Field label="Valor cobrado (R$)" htmlFor="price" error={errors.price}>
-            {input('price', { type: 'number', min: '0', step: '0.01' })}
+            <MoneyInput name="price" values={values} errors={errors} onChange={onChange} placeholder="150" />
           </Field>
         )}
       </div>
     </fieldset>
+  )
+}
+
+/**
+ * Contatos extras do anúncio (até três): telefone, WhatsApp, e-mail ou site.
+ * Aparecem só para quem está logado, junto do contato do cadastro.
+ */
+/** Telefone e e-mail do cadastro, cada um com a escolha de aparecer neste anúncio. */
+function OwnerContacts({ values, onChange }) {
+  const { user } = useAuth()
+  const rows = [
+    { name: 'show_owner_phone', label: 'Telefone e WhatsApp', value: user?.phone_number ? maskPhone(user.phone_number) : '' },
+    { name: 'show_owner_email', label: 'E-mail', value: user?.email ?? '' },
+  ]
+
+  return (
+    <div className={styles.ownerContacts}>
+      <span className={styles.label}>Seus contatos do cadastro</span>
+      {rows.map((row) => {
+        const visible = values[row.name] !== '0'
+
+        return (
+          <label key={row.name} className={`${styles.ownerRow} ${visible ? '' : styles.ownerRowHidden}`}>
+            <span className={styles.ownerInfo}>
+              <span className={styles.ownerType}>{row.label}</span>
+              <span className={styles.ownerValue}>{row.value || 'Não cadastrado no seu perfil'}</span>
+            </span>
+            <span className={styles.switchText}>{visible ? 'Visível' : 'Oculto'}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className={styles.switch}
+              checked={visible}
+              disabled={!row.value}
+              aria-label={`Mostrar ${row.label.toLowerCase()} no anúncio`}
+              onChange={(event) => onChange({ target: { name: row.name, value: event.target.checked ? '1' : '0' } })}
+            />
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
+function ContactsEditor({ values, errors, onChange }) {
+  const contacts = values.contacts ?? []
+
+  // O formulário só conhece onChange(event): a lista inteira vai como um campo.
+  const update = (next) => onChange({ target: { name: 'contacts', value: next } })
+
+  const setRow = (index, patch) =>
+    update(contacts.map((contact, position) => (position === index ? { ...contact, ...patch } : contact)))
+
+  return (
+    <div className={`${styles.field} ${styles.fieldWide}`}>
+      <OwnerContacts values={values} onChange={onChange} />
+
+      <span className={styles.label}>
+        Outros contatos<span className={styles.optional}> (opcional, até {MAX_CONTACTS})</span>
+      </span>
+
+      {contacts.map((contact, index) => {
+        const isPhone = contact.type === 'Phone' || contact.type === 'Whatsapp'
+        const error = errors[`contacts.${index}.value`] || errors[`contacts.${index}.type`]
+
+        return (
+          <div key={index} className={styles.contactRow}>
+            <select
+              aria-label={`Tipo do contato ${index + 1}`}
+              className={styles.select}
+              value={contact.type}
+              onChange={(event) => setRow(index, { type: event.target.value })}
+            >
+              {options(CONTACT_TYPES)}
+            </select>
+            <input
+              aria-label={`Nome do contato ${index + 1}`}
+              className={styles.input}
+              value={contact.name}
+              maxLength={80}
+              placeholder="Nome (ex.: Comercial)"
+              onChange={(event) => setRow(index, { name: event.target.value })}
+            />
+            <input
+              aria-label={`Valor do contato ${index + 1}`}
+              className={`${styles.input} ${error ? styles.inputError : ''}`}
+              value={contact.value}
+              maxLength={100}
+              inputMode={isPhone ? 'tel' : undefined}
+              placeholder={
+                isPhone ? '(19) 98765-4321' : contact.type === 'E-mail' ? 'contato@exemplo.com' : 'www.exemplo.com.br'
+              }
+              onChange={(event) => setRow(index, { value: isPhone ? maskPhone(event.target.value) : event.target.value })}
+            />
+            <button
+              type="button"
+              className={styles.contactRemove}
+              aria-label={`Remover contato ${index + 1}`}
+              onClick={() => update(contacts.filter((_, position) => position !== index))}
+            >
+              Remover
+            </button>
+            {error && (
+              <span className={`${styles.error} ${styles.contactError}`} role="alert">
+                {error}
+              </span>
+            )}
+          </div>
+        )
+      })}
+
+      {contacts.length < MAX_CONTACTS && (
+        <button
+          type="button"
+          className={styles.contactAdd}
+          onClick={() => update([...contacts, { type: 'Whatsapp', name: '', value: '' }])}
+        >
+          + Adicionar contato
+        </button>
+      )}
+
+      {errors.contacts && (
+        <span className={styles.error} role="alert">
+          {errors.contacts}
+        </span>
+      )}
+
+      <span className={styles.hint}>
+        Só quem estiver logado vê os contatos do anúncio. Escolha acima quais do seu cadastro aparecem.
+      </span>
+    </div>
   )
 }
 
@@ -460,6 +725,32 @@ export function AboutFields({ values, errors, onChange, forProperty }) {
           />
           <DescriptionAssistant values={values} onChange={onChange} />
         </Field>
+
+        {forProperty && (
+          <>
+            <Field label="Quem anuncia" htmlFor="advertiser_type" error={errors.advertiser_type} optional>
+              <select
+                id="advertiser_type"
+                name="advertiser_type"
+                className={`${styles.select} ${errors.advertiser_type ? styles.inputError : ''}`}
+                value={values.advertiser_type ?? ''}
+                onChange={onChange}
+              >
+                <option value="">Não informar</option>
+                {options(ADVERTISER_TYPES)}
+              </select>
+            </Field>
+
+            {asksCreci(values) && (
+              <Field label="CRECI" htmlFor="creci" error={errors.creci}>
+                {input('creci', { maxLength: 20, placeholder: '123456-F' })}
+                <span className={styles.hint}>O CRECI aparece no anúncio: é o registro público de quem intermedeia.</span>
+              </Field>
+            )}
+          </>
+        )}
+
+        <ContactsEditor values={values} errors={errors} onChange={onChange} />
       </div>
     </fieldset>
   )

@@ -10,7 +10,21 @@ export function searchWithAI(text, kind, token, page = 1) {
 export function descriptionInput(values) {
   const property = values.ad_type !== 'service'
   const fields = property
-    ? ['title', 'price', 'area', 'rooms', 'bathrooms', 'parking', 'neighborhood', 'property_type', 'amenities']
+    ? [
+        'title',
+        'price',
+        'area',
+        'land_area',
+        'rooms',
+        'suites',
+        'bathrooms',
+        'parking',
+        'neighborhood',
+        'property_type',
+        'property_subtype',
+        'price_condominium',
+        'amenities',
+      ]
     : ['title', 'category', 'price']
   const input = Object.fromEntries(fields.filter((key) => values[key] !== '' && values[key] != null).map((key) => [key, values[key]]))
   input.type = property ? 'Property' : 'Service'

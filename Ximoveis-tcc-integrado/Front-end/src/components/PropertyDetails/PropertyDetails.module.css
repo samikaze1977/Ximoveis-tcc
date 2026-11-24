@@ -2,7 +2,7 @@
   background: linear-gradient(135deg, #3a2013 0%, #1a0f0a 100%);
   /* O cabeçalho do site é fixo: sem o desconto da altura dele, a linha de
      Voltar/Favoritar/Denunciar nasce por baixo e fica inclicável. */
-  padding: calc(var(--header-height) + 32px) 0 32px;
+  padding: calc(var(--header-height) + 24px) 0 24px;
 }
 
 .headerTop {
@@ -11,7 +11,7 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .backButton {
@@ -93,7 +93,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .typeBadge {
@@ -118,7 +118,15 @@
   font-size: 2rem;
   font-weight: 800;
   color: var(--color-text-primary);
-  margin-bottom: 8px;
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+
+.addressRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
 }
 
 .address {
@@ -150,6 +158,9 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  /* Sem isto a fila de miniaturas (que já rola sozinha) alarga a coluna do
+     grid e a página ganha rolagem lateral no celular. */
+  min-width: 0;
 }
 
 .sectionCard {
@@ -373,8 +384,12 @@
 }
 
 .sidebar {
-  position: sticky;
-  top: calc(var(--header-height) + 24px);
+  /* Contato e serviços recomendados rolam junto com a página: uma coluna fixa
+     mais alta que a tela precisaria de rolagem própria, e duas rolagens
+     brigam entre si. */
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .priceBlock {
@@ -538,4 +553,15 @@
   border-radius: 50%;
   background: var(--color-primary);
   flex-shrink: 0;
+}
+
+.addressHint {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
 }

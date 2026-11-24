@@ -3,6 +3,8 @@ import { useAuth } from './context/AuthContext'
 import { SESSION_EXPIRED_MESSAGE } from './utils/sessionExpiry'
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import Header from './components/Header/Header'
+import EmailVerifiedNotice from './components/EmailVerification/EmailVerifiedNotice'
+import VerifyEmailModal from './components/EmailVerification/VerifyEmailModal'
 import Footer from './components/Footer/Footer'
 import LoginModal from './components/Modal/LoginModal'
 import RegisterModal from './components/Modal/RegisterModal'
@@ -17,6 +19,7 @@ import ProfilePage from './pages/ProfilePage'
 import AISearchPage from './pages/AISearchPage'
 import AdminPage from './pages/AdminPage'
 import MapPage from './pages/MapPage'
+import TermsPage from './pages/TermsPage'
 import PageTransition from './components/PageTransition/PageTransition'
 
 /**
@@ -32,7 +35,10 @@ const ACCOUNT_ROUTES = {
 }
 
 function AppShell() {
-  const [activeModal, setActiveModal] = useState(null) // 'login' | 'register' | null
+  const [activeModal, setActiveModal] = useState(null) // 'login' | 'register' | 'verify-email' | null
+  // Conta Google confirmada no modal de login que ainda não tem cadastro: o
+  // modal de cadastro abre já com nome e e-mail, pedindo só CPF e telefone.
+  const [googleRegistration, setGoogleRegistration] = useState(null)
   const navigate = useNavigate()
 
   // Identidade estável: as páginas protegidas a usam como dependência de
@@ -49,6 +55,7 @@ function AppShell() {
 
   const closeModal = useCallback(() => {
     setActiveModal(null)
+    setGoogleRegistration(null)
     dismissSessionExpired()
   }, [dismissSessionExpired])
 
@@ -66,8 +73,11 @@ function AppShell() {
         onAccountNavigate={handleAccountNavigate}
       />
 
+      <EmailVerifiedNotice />
+
       <main>
         <PageTransition>
+
           <Routes>
           <Route path="/" element={<HomePage onAuthRequired={openLogin} />} />
           <Route path="/busca-ia" element={<AISearchPage onAuthRequired={openLogin} />} />
@@ -113,7 +123,8 @@ function AppShell() {
             }
           />
 
-          <Route path="/mapa" element={<MapPage />} />
+          <Route path="/mapa" element={<MapPage onAuthRequired={openLogin} />} />
+          <Route path="/termos" element={<TermsPage />} />
 
           <Route
             path="/anunciar"
@@ -164,16 +175,31 @@ function AppShell() {
           onSwitchToRegister={() => {
             // o aviso de sessão expirada é só do login; não volta ao alternar de tela
             dismissSessionExpired()
+            setGoogleRegistration(null)
+            setActiveModal('register')
+          }}
+          onGoogleRegistration={(account) => {
+            dismissSessionExpired()
+            setGoogleRegistration(account)
             setActiveModal('register')
           }}
         />
       )}
 
+      {activeModal === 'verify-email' && <VerifyEmailModal onClose={closeModal} />}
+
       {activeModal === 'register' && (
         <RegisterModal
+          google={googleRegistration}
           onClose={closeModal}
-          onSwitchToLogin={() => setActiveModal('login')}
+          onRegistered={() => setActiveModal('verify-email')}
+
+          onSwitchToLogin={() => {
+            setGoogleRegistration(null)
+            setActiveModal('login')
+          }}
         />
+
       )}
     </>
   )

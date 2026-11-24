@@ -71,3 +71,15 @@ test('a recusa da API ao revogar o próprio acesso chega à tela como erro', asy
 
   await assert.rejects(() => revokeAdmin(1, 'tok'), { status: 422, message: /próprio acesso/ })
 })
+
+test('a busca do admin manda tipo e "só com denúncias", e o motivo vai junto da moderação', async () => {
+  const calls = stubFetch(() => jsonRes({ data: [] }))
+
+  await fetchAdminAdvertisements({ search: '#12', type: 'Service', reported: true }, 'tok')
+  await fetchAdminAdvertisements({ reported: false }, 'tok')
+  await updateAdvertisementStatus(3, 'Rejected', 'tok', '  Fotos de outro imóvel. ')
+
+  assert.equal(calls[0].url, '/api/admin/advertisements?search=%2312&type=Service&reported=1')
+  assert.equal(calls[1].url, '/api/admin/advertisements')
+  assert.deepEqual(JSON.parse(calls[2].options.body), { status: 'Rejected', reason: 'Fotos de outro imóvel.' })
+})

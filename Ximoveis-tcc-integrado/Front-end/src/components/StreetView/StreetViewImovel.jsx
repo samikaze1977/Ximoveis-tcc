@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { CloseIcon, MapPinIcon } from '../icons/Icons'
-import { MISSING_KEY_MESSAGE, loadGoogleLibrary, onGoogleAuthFailure } from '../../services/googleMaps'
-import { googleMapsPanoUrl, streetViewAvailability } from '../../utils/streetView'
+import { MISSING_KEY_MESSAGE, authFailureMessage, loadGoogleLibrary, onGoogleAuthFailure } from '../../services/googleMaps'
+import { googleMapsPanoUrl, isStreetOnly, streetViewAvailability } from '../../utils/streetView'
+
 import styles from './StreetViewImovel.module.css'
 
 /**
@@ -14,6 +15,10 @@ import styles from './StreetViewImovel.module.css'
 
 const GENERIC_ERROR = 'Não foi possível carregar o Street View agora.'
 const CAPTION = 'Imagens do Google Street View. Podem estar desatualizadas ou mostrar um ponto próximo ao imóvel.'
+
+/** Precisão "rua": o ponto é o meio da rua, não a frente do imóvel. */
+const STREET_ONLY_CAPTION =
+  'O anúncio foi localizado só pela rua, sem o número: as imagens mostram a rua, não necessariamente a frente do imóvel.'
 
 /** Raios de busca, em metros: primeiro bem perto do imóvel, depois um pouco mais longe. */
 const SEARCH_RADII = [50, 150]
@@ -41,7 +46,13 @@ export default function StreetViewImovel({ latitude, longitude, locationPrecisio
     )
   }
 
-  return <StreetViewPanel latitude={Number(latitude)} longitude={Number(longitude)} />
+  return (
+    <StreetViewPanel
+      latitude={Number(latitude)}
+      longitude={Number(longitude)}
+      streetOnly={isStreetOnly(locationPrecision)}
+    />
+  )
 }
 
 function Section({ sectionRef, children }) {
@@ -100,7 +111,7 @@ function focusableIn(element) {
   )
 }
 
-function StreetViewPanel({ latitude, longitude }) {
+function StreetViewPanel({ latitude, longitude, streetOnly = false }) {
   // 'aguardando' (fora da tela) → 'carregando' → 'pronto' | 'sem-cobertura' | 'erro'
   const [status, setStatus] = useState('aguardando')
   const [errorMessage, setErrorMessage] = useState('')
@@ -142,7 +153,7 @@ function StreetViewPanel({ latitude, longitude }) {
   useEffect(
     () =>
       onGoogleAuthFailure(() => {
-        setErrorMessage(GENERIC_ERROR)
+        setErrorMessage(authFailureMessage())
         setStatus('erro')
       }),
     [],
@@ -186,7 +197,19 @@ function StreetViewPanel({ latitude, longitude }) {
       } catch (error) {
         if (!active) return
 
-        setErrorMessage(error?.message === MISSING_KEY_MESSAGE ? MISSING_KEY_MESSAGE : GENERIC_ERROR)
+        // O motivo real fica no console (F12): o texto da tela é só o resumo.
+        console.error('Street View não carregou:', error)
+
+        // REQUEST_DENIED: o Google recusou o pedido (site não liberado para a
+        // chave, ou a API não está ativada neste projeto).
+        setErrorMessage(
+          error?.message === MISSING_KEY_MESSAGE
+            ? MISSING_KEY_MESSAGE
+            : error?.code === 'REQUEST_DENIED'
+              ? authFailureMessage()
+              : GENERIC_ERROR,
+        )
+
         setStatus('erro')
       }
     }
@@ -265,7 +288,13 @@ function StreetViewPanel({ latitude, longitude }) {
           aria-label={expanded ? 'Street View ampliado' : undefined}
           onKeyDown={handleViewerKeyDown}
         >
-          <div ref={panoramaElementRef} className={styles.panorama} />
+          {/* Com erro, o Google desenha o próprio aviso no panorama; escondido, só o nosso aparece. */}
+          <div
+            ref={panoramaElementRef}
+            className={styles.panorama}
+            style={status === 'erro' ? { visibility: 'hidden' } : undefined}
+            aria-hidden={status === 'erro' || undefined}
+          />
 
           {isReady &&
             (expanded ? (
@@ -317,7 +346,7 @@ function StreetViewPanel({ latitude, longitude }) {
         )}
       </div>
 
-      {isReady && <p className={styles.caption}>{CAPTION}</p>}
+      {isReady && <p className={styles.caption}>{streetOnly ? `${STREET_ONLY_CAPTION} ${CAPTION}` : CAPTION}</p>}
     </Section>
   )
 }

@@ -17,6 +17,7 @@ import StreetViewImovel from '../StreetView/StreetViewImovel'
 import OwnerContactCard from './OwnerContactCard'
 import ReportDialog from './ReportDialog'
 import DeleteConfirmDialog from './DeleteConfirmDialog'
+import { formatAddress, propertyExtras } from '../../utils/listingFormat'
 import styles from './PropertyDetails.module.css'
 
 const TYPE_LABELS = {
@@ -39,6 +40,32 @@ const AMENITY_LABELS = {
   'Leisure Area': 'Área de lazer',
   'Pet Friendly': 'Aceita pets',
   Accessibility: 'Acessibilidade',
+  Backyard: 'Quintal',
+  Laundry: 'Área de serviço',
+  'Built-in Wardrobes': 'Armários embutidos',
+  Playground: 'Playground',
+  'Party Room': 'Salão de festas',
+  'Security 24h': 'Segurança 24h',
+  'Heated Pool': 'Piscina aquecida',
+  Sauna: 'Sauna',
+  'Hot Tub': 'Hidromassagem',
+  'Gourmet Area': 'Espaço gourmet',
+  'Sports Court': 'Quadra poliesportiva',
+  'Tennis Court': 'Quadra de tênis',
+  Playroom: 'Brinquedoteca',
+  Coworking: 'Coworking',
+  'Bike Rack': 'Bicicletário',
+  Garden: 'Jardim',
+  Fireplace: 'Lareira',
+  Closet: 'Closet',
+  'Home Office': 'Escritório',
+  'Planned Kitchen': 'Cozinha planejada',
+  'Solar Energy': 'Energia solar',
+  'Gas Heating': 'Aquecimento a gás',
+  Generator: 'Gerador',
+  'Security Cameras': 'Câmeras de segurança',
+  'Electric Fence': 'Cerca elétrica',
+  'Electronic Gate': 'Portão eletrônico',
 }
 
 function AmenityList({ amenities }) {
@@ -88,7 +115,7 @@ function ServiceFacts({ category, priceUnit }) {
   )
 }
 
-export default function PropertyDetails({ property, onBack, onDelete, onAuthRequired }) {
+export default function PropertyDetails({ property, onBack, onDelete, onAuthRequired, sidebarExtra }) {
   const { isAuthenticated, isAdmin } = useAuth()
   const { isFavorite, toggleFavorite } = useFavorites()
   const [isReportOpen, setIsReportOpen] = useState(false)
@@ -100,7 +127,6 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
     price,
     title,
     description,
-    address,
     owner,
     bedrooms,
     bathrooms,
@@ -112,6 +138,7 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
     priceUnit,
     amenities,
   } = property
+  const address = property.address
 
   // Serviço divide a mesma página do imóvel, mas não tem quartos, banheiros nem
   // metragem: no lugar da ficha do imóvel entra a do serviço.
@@ -191,12 +218,17 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
           </div>
 
           <h1 className={styles.title}>{title}</h1>
-          <span className={styles.address}>
-            <MapPinIcon className={styles.addressIcon} />
-            {address
-              ? `${address.street}, ${address.number} — ${address.neighborhood}, ${address.city}/${address.state}`
-              : location}
-          </span>
+          <div className={styles.addressRow}>
+            <span className={styles.address}>
+              <MapPinIcon className={styles.addressIcon} />
+              {address ? formatAddress(address) : location}
+            </span>
+            {!isService && !address && !isAuthenticated && (
+              <button type="button" className={styles.addressHint} onClick={() => onAuthRequired?.()}>
+                Entre para ver o endereço completo
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -217,7 +249,7 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
                 <ServiceFacts category={category} priceUnit={priceUnit} />
               ) : (
                 <>
-                  <PropertySpecs bedrooms={bedrooms} bathrooms={bathrooms} area={area} />
+                  <PropertySpecs bedrooms={bedrooms} bathrooms={bathrooms} area={area} extras={propertyExtras(property)} />
                   {amenities?.length > 0 && <AmenityList amenities={amenities} />}
                   <Tour3D url={property.model3dUrl} size={property.model3dSize} />
                   {/* key: ao trocar de anúncio sem desmontar a página, o panorama do imóvel anterior seria reaproveitado */}
@@ -227,7 +259,8 @@ export default function PropertyDetails({ property, onBack, onDelete, onAuthRequ
             </div>
 
             <div className={styles.sidebar}>
-              <OwnerContactCard price={price} owner={owner} onAuthRequired={onAuthRequired} />
+              <OwnerContactCard price={price} owner={owner} contacts={property.contacts} onAuthRequired={onAuthRequired} />
+              {sidebarExtra}
             </div>
           </div>
         </div>

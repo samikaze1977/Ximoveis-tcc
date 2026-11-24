@@ -1,0 +1,37 @@
+.page {
+  /* O cabeçalho é fixo; sem o respiro o título nasce embaixo dele. */
+  padding: calc(var(--header-height) + 48px) 0 72px;
+}
+
+.content {
+  max-width: 780px;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+.content p {
+  margin: 0 0 14px;
+}
+
+.content strong {
+  color: var(--color-text-primary);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.2rem);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.updated {
+  margin: 6px 0 28px;
+  font-size: 0.85rem;
+}
+
+.heading {
+  margin: 28px 0 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
