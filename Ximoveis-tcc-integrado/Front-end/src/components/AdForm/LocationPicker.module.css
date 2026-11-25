@@ -231,3 +231,59 @@
 .manualLink:hover {
   color: var(--color-primary-hover);
 }
+
+/* Street View: se o ponto terá a seção "Conheça a rua" no anúncio */
+.streetView {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-soft, var(--color-border));
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-bg-alt);
+}
+
+.streetViewYes {
+  border-color: rgba(62, 194, 127, 0.45);
+  background: rgba(62, 194, 127, 0.08);
+}
+
+.streetViewNo {
+  border-color: rgba(255, 176, 32, 0.45);
+  background: rgba(255, 176, 32, 0.08);
+}
+
+.streetViewText {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.streetViewActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.coverageToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.coverageToggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: #4a8cff;
+}
+
+.streetViewNote {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+}

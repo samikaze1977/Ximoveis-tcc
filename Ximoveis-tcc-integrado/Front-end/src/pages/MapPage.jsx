@@ -139,6 +139,8 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
   const [highlightedId, setHighlightedId] = useState(null)
   const [scrollToId, setScrollToId] = useState(null)
   const [preview, setPreview] = useState(null) // pontos da prévia (celular)
+  // o bonequinho foi solto numa rua: o Street View ocupa o mapa e os painéis saem
+  const [streetViewOpen, setStreetViewOpen] = useState(false)
 
   const mapElementRef = useRef(null)
   // o mapa veio guardado de outra página: aparece direto, sem animação de entrada
@@ -182,6 +184,8 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
         // replaceChildren, e não appendChild: um mapa que ficou para trás (troca
         // de página, atualização ao vivo do código) não pode empilhar e esconder este
         mapElementRef.current.replaceChildren(cached.element)
+        // quem saiu da página dentro do Street View volta para o mapa
+        cached.map.getStreetView().setVisible(false)
         cached.handlersRef = handlersRef
         ctxRef.current = cached
         setTilesReady(true)
@@ -222,7 +226,8 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
           // um dedo arrasta o mapa: a página inteira é o mapa
           gestureHandling: 'greedy',
           mapTypeControl: false,
-          streetViewControl: false,
+          // o bonequinho do Street View, como no Google Maps
+          streetViewControl: true,
           fullscreenControl: false,
           clickableIcons: false,
           zoomControl: true,
@@ -238,6 +243,9 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
           ctx.programmatic = false
         })
         map.addListener('idle', () => ctx.handlersRef.current.idle?.())
+        map.getStreetView().addListener('visible_changed', () =>
+          ctx.handlersRef.current.streetView?.(map.getStreetView().getVisible()),
+        )
 
         const tiles = map.addListener('tilesloaded', () => {
           tiles.remove()
@@ -455,13 +463,32 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
 
   useEffect(() => () => window.clearTimeout(areaTimerRef.current), [])
 
+  // O bonequinho do Street View fica onde o mapa aparece: no computador, no
+  // alto entre os dois painéis (o canto de baixo à direita, padrão do Google,
+  // fica embaixo da lista); no celular, no meio da borda direita, acima da folha.
+  useEffect(() => {
+    const map = ctxRef.current?.map
+    const positions = window.google?.maps?.ControlPosition
+
+    if (!mapReady || !map || !positions) return
+
+    map.setOptions({
+      streetViewControlOptions: { position: desktop ? positions.TOP_CENTER : positions.RIGHT_CENTER },
+    })
+  }, [mapReady, desktop])
+
   /** "Ver todas as regiões": sai da área e volta a enquadrar a busca inteira. */
   function clearArea() {
     if (ctxRef.current) ctxRef.current.fittedKey = null
     setAreaState({ key, area: null })
   }
 
-  handlersRef.current = { pin: (id) => pinClickRef.current?.(id), cluster: clusterClick, idle: mapIdle }
+  handlersRef.current = {
+    pin: (id) => pinClickRef.current?.(id),
+    cluster: clusterClick,
+    idle: mapIdle,
+    streetView: setStreetViewOpen,
+  }
   pinClickRef.current = (id) => {
     const point = ctxRef.current?.byId.get(id)
 
@@ -744,6 +771,9 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
           </div>
         )}
 
+        {/* Street View aberto: os painéis saem da frente (sem desmontar, a busca
+            digitada continua lá) e o Google mostra a própria seta de voltar. */}
+        <div className={streetViewOpen ? styles.overlaysHidden : styles.overlays}>
         {/* etapa 1 na tela inicial: a alça no pé do mapa volta para a tela de antes */}
         {embedded?.revealed && embedded.onHide && (
           <button type="button" className={styles.hideMap} onClick={embedded.onHide}>
@@ -830,6 +860,7 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
             {preview && <MapPreview points={preview} getSummaries={getSummaries} onClose={() => setPreview(null)} />}
           </>
         )}
+        </div>
       </div>
     </section>
   )

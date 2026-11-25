@@ -697,18 +697,42 @@ export function fitImages(chosen, currentCount) {
 /** Tamanho máximo de cada foto; o mesmo `images.*: max:5120` (KB) da API. */
 export const IMAGE_MAX_MB = 5
 
+/** Formatos de foto aceitos: os mesmos `mimes:jpg,jpeg,png` da API. */
+const IMAGE_TYPES = ['image/jpeg', 'image/png']
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png']
+
 /**
- * Separa, antes do envio, as fotos que a API recusaria (não é imagem ou passa
- * de 5 MB), para o aviso aparecer na hora e não só depois de salvar. A API
- * confere de novo, inclusive o conteúdo do arquivo.
+ * O `accept` do campo de fotos: o diálogo do Windows já abre filtrado em
+ * JPG e PNG. Arrastar um arquivo para a área não passa por esse filtro, por
+ * isso `screenImages` confere de novo.
+ */
+export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,image/jpeg,image/png'
+
+/** Motivo mostrado para um arquivo de formato não permitido. */
+export const IMAGE_NOT_ALLOWED = 'não é permitido: envie só fotos em JPG ou PNG'
+
+/** JPG ou PNG, pelo tipo; sem tipo, pela extensão; sem nenhum dos dois, a API decide. */
+function isAllowedImage(file) {
+  if (file.type) return IMAGE_TYPES.includes(file.type.toLowerCase())
+
+  const name = String(file.name ?? '')
+  const dot = name.lastIndexOf('.')
+
+  return dot === -1 || IMAGE_EXTENSIONS.includes(name.slice(dot + 1).toLowerCase())
+}
+
+/**
+ * Separa, antes do envio, as fotos que a API recusaria (formato que não é JPG
+ * ou PNG, ou acima de 5 MB), para o aviso aparecer na hora e não só depois de
+ * salvar. A API confere de novo, inclusive o conteúdo do arquivo.
  */
 export function screenImages(chosen) {
   const valid = []
   const invalid = []
 
   chosen.forEach((file) => {
-    if (file.type && !file.type.startsWith('image/')) {
-      invalid.push({ name: file.name, reason: 'não é uma imagem' })
+    if (!isAllowedImage(file)) {
+      invalid.push({ name: file.name, reason: IMAGE_NOT_ALLOWED })
     } else if (file.size > IMAGE_MAX_MB * 1024 * 1024) {
       invalid.push({ name: file.name, reason: `passa de ${IMAGE_MAX_MB} MB` })
     } else {

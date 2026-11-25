@@ -97,7 +97,17 @@ export default function NotificationBell() {
       markNotificationRead(item.id, accessToken).catch(() => {})
     }
 
-    // anúncio que ainda existe: leva para "Meus anúncios", onde ele está
+    // resultado de uma denúncia: o anúncio é de outra pessoa, então abre a
+    // página dele (o aviso só traz o id enquanto ele estiver no ar)
+    if (item.data?.kind === 'report_reviewed') {
+      if (item.data.advertisement_id) {
+        setIsOpen(false)
+        navigate(`/anuncio/${item.data.advertisement_id}`)
+      }
+      return
+    }
+
+    // anúncio da própria pessoa que ainda existe: leva para "Meus anúncios"
     if (item.data?.advertisement_id) {
       setIsOpen(false)
       navigate('/anuncios')

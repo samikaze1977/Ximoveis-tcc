@@ -33,6 +33,7 @@ import {
   imageRejectNotice,
   imagesError,
   screenImages,
+  IMAGE_ACCEPT,
   modelFileError,
   isPropertyType,
   savedPoint as savedPointOf,
@@ -58,7 +59,8 @@ const PUBLICATION_STEP = { label: 'Status', title: 'Situação do anúncio' }
  */
 export default function EditAdPage({ onAuthRequired }) {
   const { id } = useParams()
-  const { isAuthenticated, accessToken } = useAuth()
+  const { isAuthenticated, accessToken, user } = useAuth()
+  const userId = user?.id
 
   const [values, setValues] = useState(null)
   const [medias, setMedias] = useState([])
@@ -87,11 +89,15 @@ export default function EditAdPage({ onAuthRequired }) {
   // Anúncio já carregado para este id: entrar de novo depois de a sessão expirar
   // troca o token, mas não deve recarregar o anúncio por cima do que a pessoa
   // estava editando (nem desmontar o formulário durante a carga).
+  // A chave junta o anúncio e a conta: a mesma pessoa entrando de novo segue
+  // editando, mas outra conta na mesma aba recarrega (e recebe o 403), em vez
+  // de herdar o formulário do anúncio de quem saiu.
   const loadedFor = useRef(null)
+  const loadKey = `${id}:${userId ?? ''}`
 
   useEffect(() => {
     if (!accessToken) return undefined
-    if (loadedFor.current === id) return undefined
+    if (loadedFor.current === loadKey) return undefined
 
     let active = true
 
@@ -107,7 +113,7 @@ export default function EditAdPage({ onAuthRequired }) {
         setSavedPoint(savedPointOf(data))
         setMedias(data.medias ?? [])
         setCurrentModelUrl(data.model_3d?.url ?? null)
-        loadedFor.current = id
+        loadedFor.current = loadKey
         setLoadState('ready')
       })
       .catch((caught) => {
@@ -121,13 +127,15 @@ export default function EditAdPage({ onAuthRequired }) {
             403: 'Este anúncio não pertence à sua conta.',
           }[status] ?? 'Não foi possível carregar o anúncio.',
         )
+        // não fica nada da conta anterior na tela
+        loadedFor.current = null
         setLoadState('error')
       })
 
     return () => {
       active = false
     }
-  }, [id, accessToken])
+  }, [id, accessToken, loadKey])
 
   // Cada arquivo escolhido ganha uma URL de objeto para a prévia; sem revogar,
   // elas ficam presas em memória até a página recarregar.
@@ -505,7 +513,7 @@ export default function EditAdPage({ onAuthRequired }) {
 
                 {imageCount < MAX_IMAGES ? (
                   <FileDrop
-                    accept="image/*"
+                    accept={IMAGE_ACCEPT}
                     multiple
                     icon={<ImageIcon />}
                     title="Arraste novas fotos até aqui"

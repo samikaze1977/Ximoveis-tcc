@@ -38,6 +38,7 @@ import {
   imageRejectNotice,
   imagesError,
   screenImages,
+  IMAGE_ACCEPT,
   modelFileError,
   isPropertyType,
 } from '../utils/adForm'
@@ -475,7 +476,7 @@ export default function CreateAdPage({ onAuthRequired }) {
 
                     {images.length < MAX_IMAGES ? (
                       <FileDrop
-                        accept="image/*"
+                        accept={IMAGE_ACCEPT}
                         multiple
                         icon={<ImageIcon />}
                         title={images.length > 0 ? 'Arraste mais fotos até aqui' : 'Arraste as fotos até aqui'}

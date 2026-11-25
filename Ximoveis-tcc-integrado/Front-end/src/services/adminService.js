@@ -26,13 +26,14 @@ export function fetchReports({ status, page } = {}, token) {
 /**
  * `advertisementStatus` é opcional: com ele a decisão da denúncia também muda
  * a situação do anúncio (ex.: procedente + reprovado), numa operação só.
+ * `reason` (opcional) vai no aviso que o anunciante recebe no sino.
  */
-export function updateReport(id, { status, advertisementStatus }, token) {
-  return apiRequest(`/admin/reports/${id}`, {
-    method: 'PATCH',
-    body: advertisementStatus ? { status, advertisement_status: advertisementStatus } : { status },
-    token,
-  })
+export function updateReport(id, { status, advertisementStatus, reason = '' }, token) {
+  const body = advertisementStatus ? { status, advertisement_status: advertisementStatus } : { status }
+
+  if (advertisementStatus && reason.trim()) body.reason = reason.trim()
+
+  return apiRequest(`/admin/reports/${id}`, { method: 'PATCH', body, token })
 }
 
 /**

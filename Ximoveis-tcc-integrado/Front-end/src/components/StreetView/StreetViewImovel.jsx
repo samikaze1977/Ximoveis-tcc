@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { CloseIcon, MapPinIcon } from '../icons/Icons'
 import { MISSING_KEY_MESSAGE, authFailureMessage, loadGoogleLibrary, onGoogleAuthFailure } from '../../services/googleMaps'
-import { googleMapsPanoUrl, isStreetOnly, streetViewAvailability } from '../../utils/streetView'
+import { findPanorama } from '../../services/streetViewLookup'
+import { isStreetOnly, streetViewAvailability } from '../../utils/streetView'
 
 import styles from './StreetViewImovel.module.css'
 
@@ -19,9 +20,6 @@ const CAPTION = 'Imagens do Google Street View. Podem estar desatualizadas ou mo
 /** Precisão "rua": o ponto é o meio da rua, não a frente do imóvel. */
 const STREET_ONLY_CAPTION =
   'O anúncio foi localizado só pela rua, sem o número: as imagens mostram a rua, não necessariamente a frente do imóvel.'
-
-/** Raios de busca, em metros: primeiro bem perto do imóvel, depois um pouco mais longe. */
-const SEARCH_RADII = [50, 150]
 
 export default function StreetViewImovel({ latitude, longitude, locationPrecision }) {
   const availability = streetViewAvailability({ latitude, longitude, locationPrecision })
@@ -75,33 +73,6 @@ function Message({ title, text, children }) {
       {children}
     </div>
   )
-}
-
-/**
- * Procura o panorama mais próximo, ao ar livre: primeiro num raio de 50 m,
- * depois de 150 m. Devolve null quando não há Street View por perto.
- */
-async function findPanorama(library, location) {
-  const { StreetViewService, StreetViewPreference, StreetViewSource, StreetViewStatus } = library
-  const service = new StreetViewService()
-
-  for (const radius of SEARCH_RADII) {
-    try {
-      const { data } = await service.getPanorama({
-        location,
-        radius,
-        preference: StreetViewPreference.NEAREST,
-        sources: [StreetViewSource.OUTDOOR],
-      })
-
-      if (data?.location) return data.location
-    } catch (error) {
-      // "Nenhum panorama neste raio" não é erro: tenta o próximo raio.
-      if (error?.code !== StreetViewStatus.ZERO_RESULTS) throw error
-    }
-  }
-
-  return null
 }
 
 /** Elementos que recebem foco com Tab, para manter o foco dentro do modal. */
@@ -273,6 +244,10 @@ function StreetViewPanel({ latitude, longitude, streetOnly = false }) {
 
   const isReady = status === 'pronto'
 
+  // Sem Street View perto do ponto, a seção não aparece: um "não disponível"
+  // no anúncio só tira a atenção do imóvel. O cadastro já avisa isso antes.
+  if (status === 'sem-cobertura') return null
+
   return (
     <Section sectionRef={sectionRef}>
       <div className={styles.frame}>
@@ -322,21 +297,6 @@ function StreetViewPanel({ latitude, longitude, streetOnly = false }) {
 
         {(status === 'aguardando' || status === 'carregando') && (
           <div className={styles.skeleton} role="status" aria-label="Carregando o Street View" />
-        )}
-
-        {status === 'sem-cobertura' && (
-          <div className={styles.overlay}>
-            <Message title="Street View não disponível para este endereço">
-              <a
-                className={styles.link}
-                href={googleMapsPanoUrl(latitude, longitude)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Ver no Google Maps
-              </a>
-            </Message>
-          </div>
         )}
 
         {status === 'erro' && (

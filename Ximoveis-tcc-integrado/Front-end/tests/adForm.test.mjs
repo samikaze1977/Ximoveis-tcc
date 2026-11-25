@@ -14,6 +14,8 @@ import {
   buildAdUpdateFormData,
   emptyAdForm,
   IMAGE_MAX_MB,
+  IMAGE_ACCEPT,
+  IMAGE_NOT_ALLOWED,
   fitImages,
   imageLimitNotice,
   imageRejectNotice,
@@ -301,8 +303,36 @@ test('screenImages barra o que a API recusaria: não-imagem e foto acima de 5 MB
   assert.deepEqual(valid, [ok, exactly5])
   assert.deepEqual(invalid, [
     { name: 'grande.jpg', reason: 'passa de 5 MB' },
-    { name: 'planta.pdf', reason: 'não é uma imagem' },
+    { name: 'planta.pdf', reason: IMAGE_NOT_ALLOWED },
   ])
+})
+
+test('screenImages só aceita JPG e PNG: GIF, WebP e afins são recusados com aviso', () => {
+  const ok = [
+    { name: 'a.jpg', type: 'image/jpeg', size: 1000 },
+    { name: 'b.PNG', type: 'image/png', size: 1000 },
+    // sem tipo informado pelo navegador: vale a extensão
+    { name: 'c.JPEG', type: '', size: 1000 },
+  ]
+  const refused = [
+    { name: 'animada.gif', type: 'image/gif', size: 1000 },
+    { name: 'foto.webp', type: 'image/webp', size: 1000 },
+    { name: 'iphone.heic', type: '', size: 1000 },
+  ]
+
+  const { valid, invalid } = screenImages([...ok, ...refused])
+
+  assert.deepEqual(valid, ok)
+  assert.deepEqual(
+    invalid.map((item) => item.name),
+    ['animada.gif', 'foto.webp', 'iphone.heic'],
+  )
+  assert.ok(invalid.every((item) => item.reason === IMAGE_NOT_ALLOWED))
+  assert.match(imageRejectNotice(invalid), /animada\.gif não é permitido: envie só fotos em JPG ou PNG\./)
+})
+
+test('o seletor de fotos abre filtrado em JPG e PNG', () => {
+  assert.equal(IMAGE_ACCEPT, '.jpg,.jpeg,.png,image/jpeg,image/png')
 })
 
 test('screenImages não recusa arquivo sem tipo informado; a API confere o conteúdo', () => {

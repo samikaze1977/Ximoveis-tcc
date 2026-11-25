@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { MapPinIcon } from '../icons/Icons'
 import { geocodeAddress } from '../../services/advertisementService'
 import { authFailureMessage, loadGoogleLibrary, onGoogleAuthFailure } from '../../services/googleMaps'
+import { NEAREST_STREET_VIEW_RADIUS, findPanorama } from '../../services/streetViewLookup'
 import {
   APPROXIMATE_NOTE,
   BRAZIL_CENTER,
@@ -48,6 +49,9 @@ const locatedCache = new Map()
 const CACHE_LIMIT = 20
 
 const NOT_FOUND_NOTE = 'Não encontramos este endereço. Aproxime e arraste o mapa até o imóvel.'
+
+/** Espera o mapa parar antes de perguntar ao Google se há Street View no ponto. */
+const STREET_VIEW_CHECK_DELAY = 450
 
 /**
  * Plano B para quando o mapa não carrega (chave do Google recusada, sem
@@ -122,6 +126,47 @@ function ManualPointEntry({ line, confirmed, onConfirm, onClear }) {
   )
 }
 
+/**
+ * Se o ponto do pino terá Street View no anúncio. Sem cobertura, o anúncio é
+ * publicado sem a seção "Conheça a rua"; a pessoa pode levar o pino até a rua
+ * mais próxima que tenha (as linhas azuis) ou seguir assim mesmo.
+ */
+function StreetViewStatus({ state, isSnapping, showCoverage, onToggleCoverage, onSnap, onOpen }) {
+  const text = {
+    checking: 'Verificando o Street View neste ponto...',
+    yes: 'Este ponto tem Street View: o anúncio vai mostrar a rua do imóvel.',
+    no: 'Sem Street View perto deste ponto. O anúncio será publicado sem a seção do Street View. Para ter, posicione o pino perto de uma rua marcada em azul.',
+    far: 'Não há Street View num raio de 500 m. O anúncio será publicado sem a seção do Street View.',
+  }[state.status]
+
+  const tone = { yes: styles.streetViewYes, no: styles.streetViewNo, far: styles.streetViewNo }[state.status] ?? ''
+
+  return (
+    <div className={`${styles.streetView} ${tone}`} role="status">
+      <p className={styles.streetViewText}>{text}</p>
+
+      <div className={styles.streetViewActions}>
+        {state.status === 'yes' && (
+          <button type="button" className={styles.secondary} onClick={onOpen}>
+            Ver o Street View
+          </button>
+        )}
+
+        {state.status === 'no' && (
+          <button type="button" className={styles.secondary} disabled={isSnapping} onClick={onSnap}>
+            {isSnapping ? 'Procurando...' : 'Levar o pino ao Street View mais próximo'}
+          </button>
+        )}
+
+        <label className={styles.coverageToggle}>
+          <input type="checkbox" checked={showCoverage} onChange={onToggleCoverage} />
+          Mostrar ruas com Street View
+        </label>
+      </div>
+    </div>
+  )
+}
+
 export default function LocationPicker({ values, savedPoint = null, token, error, onConfirm, onClear }) {
   // 'loading' | 'ready' | 'unavailable'
   const [status, setStatus] = useState('loading')
@@ -136,6 +181,22 @@ export default function LocationPicker({ values, savedPoint = null, token, error
 
   const mapElementRef = useRef(null)
   const mapRef = useRef(null)
+
+  // Street View: a biblioteca do Google (null se não carregou), a camada azul
+  // das ruas com cobertura, e se há panorama perto do pino. A página do anúncio
+  // usa a mesma busca (findPanorama): o que aparece aqui é o que ela vai mostrar.
+  const streetViewLibRef = useRef(null)
+  const coverageLayerRef = useRef(null)
+  // As linhas azuis ficam por cima dos nomes das ruas (o Google não deixa pô-las
+  // por baixo): começam desligadas e só ligam sozinhas quando o pino está sem
+  // Street View, que é quando a pessoa precisa ver onde há. Se ela mesma mexeu
+  // na caixa, a escolha dela vale dali em diante.
+  const [showCoverage, setShowCoverage] = useState(false)
+  const coverageChosenRef = useRef(false)
+  // null | { status: 'checking' } | { status: 'yes', pano } | { status: 'no' } | { status: 'far' }
+  const [streetView, setStreetView] = useState(null)
+  const [streetViewOpen, setStreetViewOpen] = useState(false)
+  const [isSnapping, setIsSnapping] = useState(false)
 
   const confirmed =
     values.latitude !== '' && values.longitude !== ''
@@ -209,6 +270,7 @@ export default function LocationPicker({ values, savedPoint = null, token, error
   useEffect(() => {
     let active = true
     let listener = null
+    let panoramaListener = null
     const start = startRef.current
 
     async function load() {
@@ -228,9 +290,11 @@ export default function LocationPicker({ values, savedPoint = null, token, error
           firstNote = 'Este é o ponto atual do anúncio. Confira se o pino está sobre o imóvel.'
         }
 
-        const [{ Map: GoogleMap }, located] = await Promise.all([
+        const [{ Map: GoogleMap }, located, streetViewLib] = await Promise.all([
           loadGoogleLibrary('maps'),
           origin ? null : locateAddress(start.values, start.token),
+          // sem Street View o passo continua funcionando, só sem o aviso
+          loadGoogleLibrary('streetView').catch(() => null),
         ])
 
         if (!active) return
@@ -248,12 +312,22 @@ export default function LocationPicker({ values, savedPoint = null, token, error
           gestureHandling: 'greedy',
           // o satélite ajuda a reconhecer o telhado do imóvel
           mapTypeControl: true,
-          streetViewControl: false,
+          // o bonequinho do Street View: arrastar até a rua abre o panorama ali
+          streetViewControl: true,
           fullscreenControl: false,
           clickableIcons: false,
         })
 
         mapRef.current = map
+        streetViewLibRef.current = streetViewLib
+
+        if (streetViewLib) {
+          // as linhas azuis: onde o Google tem Street View
+          coverageLayerRef.current = new streetViewLib.StreetViewCoverageLayer()
+
+          const panorama = map.getStreetView()
+          panoramaListener = panorama.addListener('visible_changed', () => setStreetViewOpen(panorama.getVisible()))
+        }
 
         const readCenter = () => {
           const position = map.getCenter()
@@ -275,9 +349,86 @@ export default function LocationPicker({ values, savedPoint = null, token, error
     return () => {
       active = false
       listener?.remove()
+      panoramaListener?.remove()
+      coverageLayerRef.current?.setMap(null)
+      coverageLayerRef.current = null
       mapRef.current = null
     }
   }, [locateAddress])
+
+  // Liga e desliga as linhas azuis do Street View.
+  useEffect(() => {
+    if (status === 'ready') coverageLayerRef.current?.setMap(showCoverage ? mapRef.current : null)
+  }, [showCoverage, status])
+
+  // Cada vez que o mapa para, confere se há Street View perto do pino, com os
+  // mesmos raios da página do anúncio. Consultar a existência do panorama não
+  // carrega imagem nenhuma.
+  useEffect(() => {
+    const library = streetViewLibRef.current
+
+    if (status !== 'ready' || !center || !library) return undefined
+
+    let active = true
+
+    setStreetView({ status: 'checking' })
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const found = await findPanorama(library, center)
+
+        if (!active) return
+
+        setStreetView(found ? { status: 'yes', pano: found.pano } : { status: 'no' })
+        // sem Street View aqui: mostra onde há, a não ser que a pessoa tenha desligado
+        if (!found && !coverageChosenRef.current) setShowCoverage(true)
+      } catch {
+        // chave sem Street View liberado, por exemplo: só não mostra o aviso
+        if (active) setStreetView(null)
+      }
+    }, STREET_VIEW_CHECK_DELAY)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [center, status])
+
+  /** Leva o pino até o Street View mais próximo (até 500 m). */
+  async function snapToStreetView() {
+    const library = streetViewLibRef.current
+    const map = mapRef.current
+
+    if (!library || !map || !center) return
+
+    setIsSnapping(true)
+
+    try {
+      const found = await findPanorama(library, center, [NEAREST_STREET_VIEW_RADIUS])
+
+      if (found) {
+        map.panTo(found.latLng)
+        if (map.getZoom() < 18) map.setZoom(18)
+      } else {
+        setStreetView({ status: 'far' })
+      }
+    } catch {
+      setStreetView(null)
+    } finally {
+      setIsSnapping(false)
+    }
+  }
+
+  /** Abre, dentro do próprio mapa, o panorama que o anúncio vai mostrar. */
+  function openStreetView() {
+    const map = mapRef.current
+
+    if (!map || streetView?.status !== 'yes') return
+
+    const panorama = map.getStreetView()
+    panorama.setPano(streetView.pano)
+    panorama.setVisible(true)
+  }
 
   async function recenterOnAddress() {
     setIsLocating(true)
@@ -332,7 +483,7 @@ export default function LocationPicker({ values, savedPoint = null, token, error
               <div className={styles.skeleton} role="status" aria-label="Carregando o mapa" />
             )}
 
-            {status === 'ready' && (
+            {status === 'ready' && !streetViewOpen && (
               <span className={`${styles.pin} ${isConfirmedHere ? styles.pinConfirmed : ''}`} aria-hidden="true">
                 <MapPinIcon className={styles.pinIcon} />
               </span>
@@ -375,6 +526,26 @@ export default function LocationPicker({ values, savedPoint = null, token, error
                 <p className={styles.warning} role="alert">
                   O pino está fora do Brasil. Arraste o mapa de volta até o imóvel.
                 </p>
+              )}
+
+              {streetViewOpen ? (
+                <p className={styles.streetViewNote} role="status">
+                  Você está vendo o Street View. Use a seta no canto do mapa para voltar e posicionar o pino.
+                </p>
+              ) : (
+                streetView && (
+                  <StreetViewStatus
+                    state={streetView}
+                    isSnapping={isSnapping}
+                    showCoverage={showCoverage}
+                    onToggleCoverage={() => {
+                      coverageChosenRef.current = true
+                      setShowCoverage((value) => !value)
+                    }}
+                    onSnap={snapToStreetView}
+                    onOpen={openStreetView}
+                  />
+                )
               )}
             </>
           )}

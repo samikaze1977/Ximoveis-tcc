@@ -117,3 +117,15 @@ test('moderação de contas: advertir, suspender, reativar, excluir e histórico
   assert.deepEqual(calls[3].body, { days: null, reason: 'Sem prazo aqui' })
   assert.deepEqual(calls[5].body, { reason: 'Conta falsa' })
 })
+
+test('reprovar pela denúncia leva o motivo ao anunciante; sem reprovar, o motivo não vai', async () => {
+  const calls = stubFetch(() => jsonRes({ message: 'ok' }))
+
+  await updateReport(3, { status: 'Appropriate', advertisementStatus: 'Rejected', reason: '  Fotos de outro imóvel. ' }, 'tok')
+  await updateReport(4, { status: 'Unfounded', reason: 'não deveria ir' }, 'tok')
+  await updateReport(5, { status: 'Appropriate', advertisementStatus: 'Rejected', reason: '   ' }, 'tok')
+
+  assert.deepEqual(calls[0].body, { status: 'Appropriate', advertisement_status: 'Rejected', reason: 'Fotos de outro imóvel.' })
+  assert.deepEqual(calls[1].body, { status: 'Unfounded' })
+  assert.deepEqual(calls[2].body, { status: 'Appropriate', advertisement_status: 'Rejected' })
+})

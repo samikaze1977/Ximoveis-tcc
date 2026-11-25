@@ -5,6 +5,7 @@ import { deleteAdvertisement } from '../../services/advertisementService'
 import { ApiError } from '../../services/api'
 import { ADMIN_AD_STATUSES, adStatusLabel, plural } from '../../utils/adminLabels'
 import ConfirmDialog from './ConfirmDialog'
+import ReasonField from './ReasonField'
 import { ListStatus, Pager, formatDate } from './ListState'
 import useAdminList from './useAdminList'
 import styles from './Admin.module.css'
@@ -249,22 +250,5 @@ export default function AdModeration({ token }) {
         </ConfirmDialog>
       )}
     </div>
-  )
-}
-
-/** Motivo opcional, enviado ao anunciante junto do aviso no sino. */
-function ReasonField({ value, onChange }) {
-  return (
-    <label className={styles.reasonField}>
-      <span className={styles.fieldLabel}>Motivo para o anunciante (opcional)</span>
-      <textarea
-        className={styles.reasonInput}
-        value={value}
-        maxLength={300}
-        rows={3}
-        placeholder="Ex.: as fotos não são deste imóvel."
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
   )
 }

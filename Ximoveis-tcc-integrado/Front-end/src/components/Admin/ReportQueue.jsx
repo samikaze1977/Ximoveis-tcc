@@ -10,6 +10,7 @@ import {
   reportStatusLabel,
 } from '../../utils/adminLabels'
 import ConfirmDialog from './ConfirmDialog'
+import ReasonField from './ReasonField'
 import { ListStatus, Pager, formatDate } from './ListState'
 import useAdminList from './useAdminList'
 import styles from './Admin.module.css'
@@ -26,6 +27,8 @@ export default function ReportQueue({ token }) {
   const [busyId, setBusyId] = useState(null)
   const [actionError, setActionError] = useState('')
   const [pendingTakedown, setPendingTakedown] = useState(null)
+  // motivo que o anunciante recebe no sino ao ter o anúncio reprovado
+  const [reason, setReason] = useState('')
 
   const load = useCallback(
     (page) => fetchReports({ status: filter, page }, token),
@@ -33,12 +36,12 @@ export default function ReportQueue({ token }) {
   )
   const list = useAdminList(load, 'Não foi possível carregar as denúncias.')
 
-  async function decide(report, status, advertisementStatus) {
+  async function decide(report, status, advertisementStatus, takedownReason = '') {
     setBusyId(report.id)
     setActionError('')
 
     try {
-      await updateReport(report.id, { status, advertisementStatus }, token)
+      await updateReport(report.id, { status, advertisementStatus, reason: takedownReason }, token)
       setPendingTakedown(null)
       list.reload()
     } catch (caught) {
@@ -149,6 +152,7 @@ export default function ReportQueue({ token }) {
                         disabled={busy}
                         onClick={() => {
                           setActionError('')
+                          setReason('')
                           setPendingTakedown(report)
                         }}
                       >
@@ -173,8 +177,10 @@ export default function ReportQueue({ token }) {
           isBusy={busyId === pendingTakedown.id}
           error={actionError}
           onCancel={() => setPendingTakedown(null)}
-          onConfirm={() => decide(pendingTakedown, 'Appropriate', 'Rejected')}
-        />
+          onConfirm={() => decide(pendingTakedown, 'Appropriate', 'Rejected', reason)}
+        >
+          <ReasonField value={reason} onChange={setReason} />
+        </ConfirmDialog>
       )}
     </div>
   )
