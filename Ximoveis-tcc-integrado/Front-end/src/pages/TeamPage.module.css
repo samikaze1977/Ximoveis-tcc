@@ -381,7 +381,6 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin-top: auto;
   padding: 8px 16px;
   border: 1px solid rgba(37, 211, 102, 0.4);
   border-radius: var(--radius-pill);
@@ -401,4 +400,36 @@
   width: 18px;
   height: 18px;
   color: #25d366;
+}
+
+/* WhatsApp, LinkedIn e e-mail na mesma linha, no rodapé do cartão */
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.iconLink {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 50%;
+  color: var(--color-text-primary);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.iconLink:hover,
+.iconLink:focus-visible {
+  border-color: var(--color-primary);
+  background: rgba(245, 166, 35, 0.12);
+  color: var(--color-primary);
+}
+
+.iconLinkSvg {
+  width: 18px;
+  height: 18px;
 }

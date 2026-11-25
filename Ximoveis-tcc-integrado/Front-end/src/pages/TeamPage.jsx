@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRightIcon, ClockIcon, UsersIcon, UserIcon, GaugeIcon, WhatsappIcon } from '../components/icons/Icons'
+import { ArrowRightIcon, ClockIcon, UsersIcon, UserIcon, GaugeIcon, MailIcon, WhatsappIcon } from '../components/icons/Icons'
 import styles from './TeamPage.module.css'
 
 /**
@@ -11,6 +11,15 @@ const PHOTOS = import.meta.glob('../assets/equipe/*.{jpg,jpeg,png,webp}', {
   query: '?url',
   import: 'default',
 })
+
+/** Marca do LinkedIn (o conjunto de ícones do site não tem marcas além do WhatsApp). */
+function LinkedinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3V9.5zm6.5 0h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.2c0-1.24-.02-2.84-1.73-2.84-1.73 0-2 1.35-2 2.75V21h-4V9.5z" />
+    </svg>
+  )
+}
 
 /** "19991293007" vira "(19) 99129-3007". */
 function formatPhone(digits) {
@@ -31,6 +40,8 @@ export const TEAM_MEMBERS = [
     initials: 'GV',
     photo: 'gabriel',
     whatsapp: '11990053766',
+    linkedin: 'https://www.linkedin.com/in/gabriel-martins-a26853324',
+    email: 'amdshmmartins@gmail.com',
     name: 'Gabriel Martins de Lima Vieira',
     role: 'Líder, Scrum Master e back-end',
     summary: 'Mantém o grupo no ritmo e construiu grande parte do back-end, a API que sustenta o sistema.',
@@ -59,6 +70,8 @@ export const TEAM_MEMBERS = [
     initials: 'LO',
     photo: 'luis',
     whatsapp: '19991293007',
+    linkedin: 'https://www.linkedin.com/in/luisgabriel767/',
+    email: 'luisgabrielsantos767@gmail.com',
     name: 'Luis Gabriel Santos de Oliveira',
     role: 'Front-end, UX e banco de dados',
     summary: 'Cuida da experiência do usuário e de onde tudo fica guardado: das telas e do 3D aos dados de anúncios, fotos, favoritos e denúncias.',
@@ -162,18 +175,42 @@ export default function TeamPage() {
                     <li key={task}>{task}</li>
                   ))}
                 </ul>
-                {member.whatsapp && (
-                  <a
-                    className={styles.contact}
-                    href={`https://wa.me/55${member.whatsapp}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Conversar com ${member.name} no WhatsApp: ${formatPhone(member.whatsapp)}`}
-                  >
-                    <WhatsappIcon className={styles.contactIcon} />
-                    {formatPhone(member.whatsapp)}
-                  </a>
-                )}
+                <div className={styles.contacts}>
+                  {member.whatsapp && (
+                    <a
+                      className={styles.contact}
+                      href={`https://wa.me/55${member.whatsapp}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Conversar com ${member.name} no WhatsApp: ${formatPhone(member.whatsapp)}`}
+                    >
+                      <WhatsappIcon className={styles.contactIcon} />
+                      {formatPhone(member.whatsapp)}
+                    </a>
+                  )}
+                  {member.linkedin && (
+                    <a
+                      className={styles.iconLink}
+                      href={member.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`LinkedIn de ${member.name}`}
+                      title="LinkedIn"
+                    >
+                      <LinkedinIcon />
+                    </a>
+                  )}
+                  {member.email && (
+                    <a
+                      className={styles.iconLink}
+                      href={`mailto:${member.email}`}
+                      aria-label={`Enviar e-mail para ${member.name}: ${member.email}`}
+                      title={member.email}
+                    >
+                      <MailIcon className={styles.iconLinkSvg} />
+                    </a>
+                  )}
+                </div>
               </div>
             </li>
           ))}
