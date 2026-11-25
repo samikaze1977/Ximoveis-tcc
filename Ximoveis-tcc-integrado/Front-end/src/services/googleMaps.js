@@ -42,9 +42,15 @@ export function loadGoogleLibrary(name) {
 export function authFailureMessage() {
   const origin = typeof window === 'undefined' ? '' : window.location.origin
 
-  return origin
-    ? `O Google recusou a chave do mapa para este endereço. No Google Cloud, em Credenciais > sua chave > Restrições de sites, adicione ${origin}/* (e confira se a Maps JavaScript API está ativada).`
-    : 'O Google recusou a chave do mapa. Confira a chave e as restrições de site no Google Cloud.'
+  // O passo a passo da chave é para quem mantém o site: vai pro console (F12).
+  // Na tela, só o aviso para o visitante.
+  console.warn(
+    origin
+      ? `O Google recusou a chave do mapa para este endereço. No Google Cloud, em Credenciais > sua chave > Restrições de sites, adicione ${origin}/* (e confira se a Maps JavaScript API está ativada).`
+      : 'O Google recusou a chave do mapa. Confira a chave e as restrições de site no Google Cloud.',
+  )
+
+  return 'O mapa está indisponível no momento. Tente novamente mais tarde.'
 }
 
 export const MISSING_MAP_ID_MESSAGE = 'Map ID do Google Maps não configurado'

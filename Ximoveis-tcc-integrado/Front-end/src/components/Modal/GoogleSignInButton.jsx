@@ -75,24 +75,17 @@ export default function GoogleSignInButton({ onCredential, label = 'continue_wit
     }
   }, [label])
 
-  // Em desenvolvimento, quem ainda não configurou o Google vê onde o botão vai
-  // ficar e o que falta, em vez de uma tela sem nada. Em produção, nada aparece.
-  if (state === 'off' && import.meta.env?.DEV) {
-    return (
-      <div className={styles.googleBlock}>
-        <p className={styles.orDivider}>
-          <span>ou</span>
-        </p>
-        <p className={styles.googleOff} role="note">
-          {googleIdIsMisconfigured()
-            ? 'O GOOGLE_CLIENT_ID do Backend/.env não é um ID de cliente: use o "ID do cliente" (termina em .apps.googleusercontent.com), e não a chave secreta.'
-            : 'O botão "Continuar com o Google" ainda não está ligado: falta o GOOGLE_CLIENT_ID no Backend/.env (veja GOOGLE-CONFIGURACAO.md).'}{' '}
-          Este aviso só aparece em desenvolvimento.
-        </p>
+  // Google sem configurar: o botão some. O que falta vai pro console (F12), não
+  // para a tela, que também é usada em apresentação rodando localmente.
+  useEffect(() => {
+    if (state !== 'off' || !import.meta.env?.DEV) return
 
-      </div>
+    console.warn(
+      googleIdIsMisconfigured()
+        ? 'O GOOGLE_CLIENT_ID do Backend/.env não é um ID de cliente: use o "ID do cliente" (termina em .apps.googleusercontent.com), e não a chave secreta.'
+        : 'O botão "Continuar com o Google" está desligado: falta o GOOGLE_CLIENT_ID no Backend/.env (veja GOOGLE-CONFIGURACAO.md).',
     )
-  }
+  }, [state])
 
   if (state !== 'on') return null
 

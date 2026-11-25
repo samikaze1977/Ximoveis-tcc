@@ -287,8 +287,11 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
       } catch (error) {
         if (!active) return
 
-        const known = [MISSING_KEY_MESSAGE, MISSING_MAP_ID_MESSAGE].includes(error?.message)
-        setErrorMessage(known ? error.message : GENERIC_ERROR)
+        // chave ou Map ID faltando é configuração: o detalhe fica no console
+        if ([MISSING_KEY_MESSAGE, MISSING_MAP_ID_MESSAGE].includes(error?.message)) {
+          console.warn(`${error.message} (veja o Front-end/.env).`)
+        }
+        setErrorMessage(GENERIC_ERROR)
         setMapStatus('error')
       }
     }

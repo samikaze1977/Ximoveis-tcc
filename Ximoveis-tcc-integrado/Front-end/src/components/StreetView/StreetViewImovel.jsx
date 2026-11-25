@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CloseIcon, MapPinIcon } from '../icons/Icons'
-import { MISSING_KEY_MESSAGE, authFailureMessage, loadGoogleLibrary, onGoogleAuthFailure } from '../../services/googleMaps'
+import { authFailureMessage, loadGoogleLibrary, onGoogleAuthFailure } from '../../services/googleMaps'
 import { findPanorama } from '../../services/streetViewLookup'
 import { isStreetOnly, streetViewAvailability } from '../../utils/streetView'
 
@@ -173,13 +173,7 @@ function StreetViewPanel({ latitude, longitude, streetOnly = false }) {
 
         // REQUEST_DENIED: o Google recusou o pedido (site não liberado para a
         // chave, ou a API não está ativada neste projeto).
-        setErrorMessage(
-          error?.message === MISSING_KEY_MESSAGE
-            ? MISSING_KEY_MESSAGE
-            : error?.code === 'REQUEST_DENIED'
-              ? authFailureMessage()
-              : GENERIC_ERROR,
-        )
+        setErrorMessage(error?.code === 'REQUEST_DENIED' ? authFailureMessage() : GENERIC_ERROR)
 
         setStatus('erro')
       }

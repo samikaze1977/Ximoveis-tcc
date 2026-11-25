@@ -23,6 +23,8 @@
 }
 
 .button {
+  display: inline-block;
+  text-decoration: none;
   padding: 14px 32px;
   border: none;
   border-radius: var(--radius-sm);

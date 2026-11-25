@@ -1,16 +1,19 @@
+import { Link } from 'react-router-dom'
 import styles from './CTABanner.module.css'
 
+// O botão era um <button> sem ação: clicar não fazia nada. Agora leva ao
+// cadastro do anúncio, que pede login a quem ainda não entrou.
 export default function CTABanner() {
   return (
     <section className={styles.banner}>
       <div className={`container ${styles.content}`}>
-        <h2 className={styles.title}>Tem um imóvel para anunciar?</h2>
+        <h2 className={styles.title}>Tem um imóvel ou serviço para anunciar?</h2>
         <p className={styles.subtitle}>
-          Anuncie grátis e alcance milhares de compradores e locatários em todo o Brasil.
+          Anuncie grátis, com fotos, mapa e descrição feita com ajuda da IA.
         </p>
-        <button type="button" className={styles.button}>
+        <Link to="/anunciar" className={styles.button}>
           Anunciar Gratuitamente
-        </button>
+        </Link>
       </div>
     </section>
   )

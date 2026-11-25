@@ -85,7 +85,8 @@ test('falha de rede vira ApiError com mensagem amigável', async () => {
   await assert.rejects(() => apiRequest('/users'), (error) => {
     assert.ok(error instanceof ApiError)
     assert.equal(error.status, 0)
-    assert.match(error.message, /Não foi possível conectar ao servidor/)
+    assert.match(error.message, /Não foi possível conectar ao servidor agora. Confira sua internet/)
+    assert.doesNotMatch(error.message, /API/)
     return true
   })
 })

@@ -64,8 +64,9 @@ export class ApiError extends Error {
   }
 }
 
+// Texto para quem usa o site: nada de "API". O motivo técnico vai pro console.
 const NETWORK_ERROR_MESSAGE =
-  'Não foi possível conectar ao servidor. Verifique se a API está no ar.'
+  'Não foi possível conectar ao servidor agora. Confira sua internet e tente de novo em instantes.'
 const UNEXPECTED_ERROR_MESSAGE = 'Ocorreu um erro inesperado. Tente novamente.'
 const TOO_MANY_REQUESTS_MESSAGE =
   'Muitas tentativas seguidas. Aguarde um minuto antes de tentar de novo.'
@@ -154,7 +155,8 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
       },
       body: multipart ? body : body ? JSON.stringify(body) : undefined,
     })
-  } catch {
+  } catch (error) {
+    console.warn(`Sem resposta de ${BASE_URL}${path}: confira se a API está rodando.`, error)
     throw new ApiError(NETWORK_ERROR_MESSAGE)
   }
 
