@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRightIcon, ClockIcon, UsersIcon, UserIcon, GaugeIcon } from '../components/icons/Icons'
+import { ArrowRightIcon, ClockIcon, UsersIcon, UserIcon, GaugeIcon, WhatsappIcon } from '../components/icons/Icons'
 import styles from './TeamPage.module.css'
 
 /**
@@ -11,6 +11,11 @@ const PHOTOS = import.meta.glob('../assets/equipe/*.{jpg,jpeg,png,webp}', {
   query: '?url',
   import: 'default',
 })
+
+/** "19991293007" vira "(19) 99129-3007". */
+function formatPhone(digits) {
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
+}
 
 function photoFor(name) {
   const key = Object.keys(PHOTOS).find((path) => /([^/]+)\.[a-z]+$/i.exec(path)?.[1] === name)
@@ -25,6 +30,7 @@ export const TEAM_MEMBERS = [
   {
     initials: 'GV',
     photo: 'gabriel',
+    whatsapp: '11990053766',
     name: 'Gabriel Martins de Lima Vieira',
     role: 'Líder, Scrum Master e back-end',
     summary: 'Mantém o grupo no ritmo e construiu grande parte do back-end, a API que sustenta o sistema.',
@@ -38,6 +44,7 @@ export const TEAM_MEMBERS = [
   {
     initials: 'MS',
     photo: 'marcela',
+    whatsapp: '11910614798',
     name: 'Marcela Almeida Rodrigues de Souza',
     role: 'Documentação e Product Owner',
     summary: 'Decide o que o produto precisa fazer e cuidou de criar e revisar toda a documentação do projeto.',
@@ -51,6 +58,7 @@ export const TEAM_MEMBERS = [
   {
     initials: 'LO',
     photo: 'luis',
+    whatsapp: '19991293007',
     name: 'Luis Gabriel Santos de Oliveira',
     role: 'Front-end, UX e banco de dados',
     summary: 'Cuida da experiência do usuário e de onde tudo fica guardado: das telas e do 3D aos dados de anúncios, fotos, favoritos e denúncias.',
@@ -64,6 +72,7 @@ export const TEAM_MEMBERS = [
   {
     initials: 'TB',
     photo: 'thiago-branchini',
+    whatsapp: '11941509837',
     name: 'Thiago Branchini Rodrigues',
     role: 'Design e identidade visual',
     summary: 'Criou a cara do HomeLink: a identidade visual, a tela inicial do site e os detalhes que dão acabamento.',
@@ -77,6 +86,7 @@ export const TEAM_MEMBERS = [
   {
     initials: 'TH',
     photo: 'thiago-henrique',
+    whatsapp: '19988604312',
     name: 'Thiago Henrique Bispo',
     role: 'Documentação e apresentação',
     summary: 'Leva o projeto ao público: produziu e escreveu os pitches.',
@@ -152,6 +162,18 @@ export default function TeamPage() {
                     <li key={task}>{task}</li>
                   ))}
                 </ul>
+                {member.whatsapp && (
+                  <a
+                    className={styles.contact}
+                    href={`https://wa.me/55${member.whatsapp}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Conversar com ${member.name} no WhatsApp: ${formatPhone(member.whatsapp)}`}
+                  >
+                    <WhatsappIcon className={styles.contactIcon} />
+                    {formatPhone(member.whatsapp)}
+                  </a>
+                )}
               </div>
             </li>
           ))}
