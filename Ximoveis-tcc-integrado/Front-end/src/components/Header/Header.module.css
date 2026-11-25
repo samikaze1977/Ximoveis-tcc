@@ -190,10 +190,19 @@
 .mobileNav {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 4px;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* No menu do celular cada link ocupa uma linha de 44 px, o mínimo confortável
+   para o dedo (antes o toque pegava só os 18 px do texto). */
+.mobileNav .navLink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1rem;
 }
 
 .mobileActions {

@@ -479,13 +479,22 @@
   margin-bottom: 1px;
 }
 
+/* O texto do contato pode encolher dentro do cartão: sem isso, um e-mail
+   comprido não cabia e empurrava a página inteira para o lado no celular. */
+.contactItem > div {
+  min-width: 0;
+}
+
+.contactIconWrap {
+  flex-shrink: 0;
+}
+
+/* E-mail e telefone aparecem inteiros: quebram de linha em vez de cortar com "…" */
 .contactValue {
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--color-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 900px) {

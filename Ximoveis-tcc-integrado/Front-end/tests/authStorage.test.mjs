@@ -95,3 +95,25 @@ test('falha de escrita não interrompe o login', async () => {
 
   assert.doesNotThrow(() => writeSession({ user: { id: 1 }, accessToken: 'tok' }))
 })
+
+test('o CPF completo não fica guardado no navegador, nem de sessões antigas', async () => {
+  const { readSession, writeSession } = await import('../src/context/authStorage.js')
+  const store = new Map()
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, String(value)),
+      removeItem: (key) => store.delete(key),
+    },
+  }
+
+  writeSession({ accessToken: '1|abc', user: { id: 7, name: 'Ana', cpf: '52998224725', cpf_masked: '***.982.247-**' } })
+  const saved = [...store.values()][0]
+
+  assert.ok(!saved.includes('52998224725'))
+  assert.equal(JSON.parse(saved).user.cpf_masked, '***.982.247-**')
+
+  // sessão gravada antes da mudança, ainda com o CPF: sai na leitura
+  store.set([...store.keys()][0], JSON.stringify({ accessToken: '1|abc', user: { id: 7, cpf: '52998224725' } }))
+  assert.equal(readSession()?.user?.cpf, undefined)
+})

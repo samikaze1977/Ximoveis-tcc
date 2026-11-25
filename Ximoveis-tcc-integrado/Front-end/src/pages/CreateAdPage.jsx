@@ -20,6 +20,8 @@ import PhotoMoveButtons from '../components/AdForm/PhotoMoveButtons'
 import { useAdSteps } from '../components/AdForm/useAdSteps'
 import FileDrop from '../components/FileDrop/FileDrop'
 import PageBackdrop from '../components/PageBackdrop/PageBackdrop'
+import EmailVerificationStatus from '../components/EmailVerification/EmailVerificationStatus'
+import { isEmailVerified } from '../utils/emailVerification'
 import { CubeIcon, ImageIcon } from '../components/icons/Icons'
 import {
   AD_TYPES,
@@ -66,7 +68,9 @@ function withoutImageErrors(errors) {
  * ir e voltar, e nada é enviado antes do "Publicar" da última etapa.
  */
 export default function CreateAdPage({ onAuthRequired }) {
-  const { isAuthenticated, accessToken } = useAuth()
+  const { isAuthenticated, accessToken, user } = useAuth()
+  // admin fica de fora, como na API (contas da moderação, sem caixa de entrada)
+  const needsEmailVerification = Boolean(user) && !isEmailVerified(user) && !user.is_admin
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const draftParam = searchParams.get('rascunho')
@@ -352,6 +356,13 @@ export default function CreateAdPage({ onAuthRequired }) {
 
         {!isAuthenticated ? (
           <p className={styles.gate}>Entre na sua conta para publicar um anúncio.</p>
+        ) : needsEmailVerification ? (
+          // anunciar exige o e-mail confirmado (a API também recusa); o código é
+          // digitado aqui mesmo e, ao confirmar, o formulário aparece
+          <div className={styles.gate}>
+            <p>Para anunciar, confirme primeiro o seu e-mail: assim quem se interessar consegue falar com você.</p>
+            <EmailVerificationStatus />
+          </div>
         ) : (
           <>
             <Stepper

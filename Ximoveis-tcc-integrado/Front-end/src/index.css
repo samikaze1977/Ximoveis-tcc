@@ -94,6 +94,17 @@ input {
   font-family: inherit;
 }
 
+/* Celular: o Safari do iPhone dá zoom na página ao tocar num campo com letra
+   menor que 16 px. Os campos vêm com tamanhos menores dos estilos de cada
+   tela, por isso o !important só aqui, e só no celular. */
+@media (max-width: 899px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 a {
   color: inherit;
 }

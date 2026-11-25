@@ -64,6 +64,7 @@ export const AUDIT_ACTIONS = [
   { value: 'user_deleted', label: 'Excluiu conta' },
   { value: 'admin_granted', label: 'Concedeu acesso de admin' },
   { value: 'admin_revoked', label: 'Removeu acesso de admin' },
+  { value: 'user_cpf_changed', label: 'Corrigiu CPF' },
 ]
 
 /** Prazos de suspensão aceitos pela API; `null` = sem prazo. */

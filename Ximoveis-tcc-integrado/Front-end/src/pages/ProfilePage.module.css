@@ -199,3 +199,16 @@
     animation: none;
   }
 }
+
+/* Explicação abaixo do CPF censurado: só a equipe corrige. */
+.cpfHelp {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.cpfHelp a {
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+}

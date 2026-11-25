@@ -5,11 +5,12 @@ import FileDrop from '../components/FileDrop/FileDrop'
 import { Field, adFormStyles as form } from '../components/AdForm/AdFields'
 import { BuildingIcon, HeartIcon, ImageIcon, UserIcon, WrenchIcon } from '../components/icons/Icons'
 import EmailVerificationStatus from '../components/EmailVerification/EmailVerificationStatus'
+import AccountDeletion from '../components/AccountDeletion/AccountDeletion'
 import { useAuth } from '../context/AuthContext'
 import { fetchAccountSummary, updateProfile } from '../services/userService'
 import { ApiError } from '../services/api'
 import { initials } from '../utils/userDisplay'
-import { maskCPF, maskPhone, onlyDigits } from '../utils/masks'
+import { maskPhone, onlyDigits } from '../utils/masks'
 import { isValidEmail, normalizeEmail } from '../utils/validators'
 import styles from './ProfilePage.module.css'
 
@@ -391,16 +392,21 @@ export default function ProfilePage({ onAuthRequired }) {
                 />
               </Field>
 
-              {/* O CPF é o documento verificado no cadastro, e a API recusa a
-                  troca por esta rota: exibido para conferência, não para editar. */}
+              {/* O CPF vem censurado da API (o completo não sai de lá) e só a
+                  equipe corrige: a pessoa pede pelo e-mail. */}
               <Field label="CPF" htmlFor="cpf">
                 <input
                   id="cpf"
                   className={form.input}
-                  value={maskCPF(user?.cpf ?? '')}
+                  value={user?.cpf_masked ?? '***.***.***-**'}
                   readOnly
                   disabled
+                  aria-describedby="cpf-ajuda"
                 />
+                <p id="cpf-ajuda" className={styles.cpfHelp}>
+                  O CPF não pode ser alterado por aqui. Se precisar corrigir, fale com a equipe:{' '}
+                  <a href="mailto:equipehomelink@homelinkbr.com.br">equipehomelink@homelinkbr.com.br</a>
+                </p>
               </Field>
             </div>
           </fieldset>
@@ -423,6 +429,8 @@ export default function ProfilePage({ onAuthRequired }) {
             </button>
           </div>
         </form>
+
+        <AccountDeletion />
       </div>
     </section>
   )

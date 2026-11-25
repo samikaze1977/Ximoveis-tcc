@@ -6,8 +6,11 @@ import {
   fetchAdminUser,
   suspendUser,
   unsuspendUser,
+  updateUserCpf,
   warnUser,
 } from '../../services/adminService'
+import { isValidCPF } from '../../utils/validators'
+import { maskCPF } from '../../utils/masks'
 import { ApiError } from '../../services/api'
 import { SUSPENSION_OPTIONS, adStatusLabel, isValidModerationReason, plural } from '../../utils/adminLabels'
 import { formatDate } from './ListState'
@@ -23,6 +26,11 @@ const ACTIONS = {
     title: 'Suspender conta',
     hint: 'A pessoa é desconectada, não consegue entrar até o fim do prazo e os anúncios no ar saem da vitrine.',
     confirm: 'Suspender',
+  },
+  cpf: {
+    title: 'Corrigir CPF',
+    hint: 'Só a equipe troca o CPF. O histórico registra quem corrigiu e o motivo, nunca o número.',
+    confirm: 'Salvar CPF',
   },
   delete: {
     title: 'Excluir conta',
@@ -46,6 +54,7 @@ export default function UserProfileDialog({ userId, token, currentUserId, onClos
   const [reason, setReason] = useState('')
   const [days, setDays] = useState(7)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [newCpf, setNewCpf] = useState('')
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState({ kind: '', text: '' })
 
@@ -74,6 +83,7 @@ export default function UserProfileDialog({ userId, token, currentUserId, onClos
     setReason('')
     setDays(7)
     setConfirmDelete(false)
+    setNewCpf('')
     setFeedback({ kind: '', text: '' })
   }
 
@@ -109,11 +119,12 @@ export default function UserProfileDialog({ userId, token, currentUserId, onClos
     if (mode === 'warn') run(() => warnUser(userId, reason, token))
     if (mode === 'suspend') run(() => suspendUser(userId, { days, reason }, token))
     if (mode === 'delete') run(() => deleteUserByAdmin(userId, reason, token), { closeAfter: true })
+    if (mode === 'cpf') run(() => updateUserCpf(userId, { cpf: newCpf, reason }, token))
   }
 
   const canModerate = profile && !profile.is_admin && profile.id !== currentUserId
   const reasonOk = isValidModerationReason(reason)
-  const canSubmit = reasonOk && !busy && (mode !== 'delete' || confirmDelete)
+  const canSubmit = reasonOk && !busy && (mode !== 'delete' || confirmDelete) && (mode !== 'cpf' || isValidCPF(newCpf))
 
   return (
     <ModalOverlay onClose={close} labelledBy="user-profile-title">
@@ -137,6 +148,7 @@ export default function UserProfileDialog({ userId, token, currentUserId, onClos
               </h2>
               <span className={styles.muted}>{profile.email}</span>
               {profile.phone_number && <span className={styles.muted}>{profile.phone_number}</span>}
+              {profile.cpf_masked && <span className={styles.muted}>CPF {profile.cpf_masked}</span>}
               <div className={styles.profileBadges}>
                 <span className={styles.badge}>Desde {formatDate(profile.created_at)}</span>
                 {profile.is_admin && <span className={styles.badge}>Administrador</span>}
@@ -206,6 +218,9 @@ export default function UserProfileDialog({ userId, token, currentUserId, onClos
                     Suspender
                   </button>
                 )}
+                <button type="button" className={styles.ghostButton} onClick={() => openAction('cpf')}>
+                  Corrigir CPF
+                </button>
                 <button type="button" className={styles.dangerButton} onClick={() => openAction('delete')}>
                   Excluir conta
                 </button>
@@ -224,6 +239,22 @@ export default function UserProfileDialog({ userId, token, currentUserId, onClos
               <form className={styles.profileForm} onSubmit={submit}>
                 <h3 className={styles.profileSection}>{ACTIONS[mode].title}</h3>
                 <p className={styles.profileHint}>{ACTIONS[mode].hint}</p>
+
+                {mode === 'cpf' && (
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>CPF correto</span>
+                    <input
+                      className={styles.input}
+                      inputMode="numeric"
+                      value={newCpf}
+                      placeholder="000.000.000-00"
+                      onChange={(event) => setNewCpf(maskCPF(event.target.value))}
+                    />
+                    {newCpf.replace(/\D/g, '').length === 11 && !isValidCPF(newCpf) && (
+                      <span className={styles.muted}>CPF inválido: confira os números.</span>
+                    )}
+                  </label>
+                )}
 
                 {mode === 'suspend' && (
                   <label className={styles.field}>

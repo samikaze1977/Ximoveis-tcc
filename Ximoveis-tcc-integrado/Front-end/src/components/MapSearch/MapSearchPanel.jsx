@@ -32,7 +32,6 @@ export default function MapSearchPanel({
   autoFocus = '',
   sheetHidden = false,
   suggestionProps = {},
-  alwaysSuggest = false,
 }) {
   const [tab, setTab] = useState(search.tab)
   const [filters, setFilters] = useState(search.filters)
@@ -40,8 +39,6 @@ export default function MapSearchPanel({
   const [aiText, setAiText] = useState(search.ai)
   const [aiError, setAiError] = useState('')
   const [sheetOpen, setSheetOpen] = useState(true)
-  // depois de pesquisar, as sugestões voltam quando a pessoa clica no campo de novo
-  const [suggestOpen, setSuggestOpen] = useState(false)
   const inputRef = useRef(null)
   const aiInputRef = useRef(null)
 
@@ -150,13 +147,7 @@ export default function MapSearchPanel({
 
   if (layout === 'desktop') {
     return (
-      <aside
-        className={styles.panel}
-        aria-label="Busca de imóveis"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setSuggestOpen(false)
-        }}
-      >
+      <aside className={styles.panel} aria-label="Busca de imóveis">
         {tabs}
 
         <div className={styles.body}>
@@ -169,7 +160,6 @@ export default function MapSearchPanel({
                 type="search"
                 value={filters.q}
                 placeholder="Cidade, bairro ou endereço"
-                onFocus={() => setSuggestOpen(true)}
                 onChange={(event) => setFilters({ ...filters, q: event.target.value })}
               />
             </label>
@@ -180,7 +170,8 @@ export default function MapSearchPanel({
 
           {chips}
 
-          {(alwaysSuggest || suggestOpen) && suggestionList}
+          {/* as sugestões ficam sempre à vista, também depois de pesquisar */}
+          {suggestionList}
 
           <form className={styles.aiBox} onSubmit={submitAi}>
             <p className={styles.aiTitle}>

@@ -324,6 +324,9 @@
 
 /* Tabelas */
 .tableWrap {
+  /* referência de posição: o rótulo escondido "Ações" (para leitor de tela)
+     ficava fora da caixa com rolagem e alargava a página para 842 px no celular */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md, 12px);

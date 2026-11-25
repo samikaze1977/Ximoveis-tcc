@@ -101,3 +101,12 @@ export function deleteUserByAdmin(userId, reason, token) {
 export function fetchAuditLog({ action, page } = {}, token) {
   return apiRequest(withQuery('/admin/audit', { action, page }), { token })
 }
+
+/** Só o admin corrige o CPF; o histórico guarda o motivo, nunca o número. */
+export function updateUserCpf(userId, { cpf, reason }, token) {
+  return apiRequest(`/admin/users/${userId}/cpf`, {
+    method: 'PATCH',
+    body: { cpf: String(cpf ?? '').replace(/\D/g, ''), reason: reason.trim() },
+    token,
+  })
+}

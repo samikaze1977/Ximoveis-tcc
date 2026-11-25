@@ -26,12 +26,24 @@ function isUsableSession(session) {
  * Isola o acesso ao localStorage: navegadores em modo privativo podem lançar
  * exceção ao gravar, e uma sessão corrompida não deve derrubar a aplicação.
  */
+/**
+ * O CPF completo não fica no navegador: a API já não o manda (vai o
+ * `cpf_masked`), e uma sessão gravada antes disso perde o campo aqui.
+ */
+function withoutCpf(session) {
+  if (!session?.user || !('cpf' in session.user)) return session
+
+  const user = { ...session.user }
+  delete user.cpf
+  return { ...session, user }
+}
+
 export function readSession() {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (!stored) return null
 
-    const session = JSON.parse(stored)
+    const session = withoutCpf(JSON.parse(stored))
     return isUsableSession(session) ? session : null
   } catch {
     return null
@@ -40,7 +52,7 @@ export function readSession() {
 
 export function writeSession(session) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(withoutCpf(session)))
   } catch {
     // Sessão apenas em memória é melhor do que impedir o login.
   }

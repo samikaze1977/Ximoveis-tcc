@@ -808,7 +808,6 @@ export default function MapPage({ onAuthRequired, embedded = null }) {
             autoFocus={focusParam}
             sheetHidden={Boolean(preview)}
             suggestionProps={suggestionProps}
-            alwaysSuggest={recommending}
           />
         )}
 

@@ -5,8 +5,8 @@ import styles from './EmailVerification.module.css'
 
 /**
  * Situação do e-mail da conta, no Perfil: verificado, ou o campo para digitar
- * o código que chegou no e-mail (com "Reenviar código"). A verificação não
- * bloqueia nada no site; é só a prova de que o e-mail é da pessoa.
+ * o código que chegou no e-mail (com "Reenviar código"). Usado no Perfil e em
+ * "Anunciar": publicar anúncio exige o e-mail confirmado (exceto admin).
  */
 export default function EmailVerificationStatus() {
   const { user } = useAuth()

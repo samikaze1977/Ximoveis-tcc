@@ -178,6 +178,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  /* área de toque de 40 px de altura sem mudar o desenho do card: o espaço
+     extra é compensado pela margem negativa */
+  min-height: 40px;
+  padding: 10px 0;
+  margin: -10px 0;
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--color-primary);
