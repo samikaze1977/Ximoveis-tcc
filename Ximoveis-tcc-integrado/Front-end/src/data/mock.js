@@ -5,7 +5,9 @@ export const HERO_IMAGE_URL = `https://images.unsplash.com/photo-${HERO_PHOTO_ID
 
 export const AUTH_MODAL_IMAGE_URL = `https://images.unsplash.com/photo-${HERO_PHOTO_ID}?auto=format&fit=crop&w=800&h=300&q=80`
 
-export const PROPERTY_COUNT_LABEL = '+48.000 imóveis disponíveis no Brasil'
+// Sem número: a vitrine tem algumas centenas de anúncios, e um total inventado
+// passava uma impressão falsa na apresentação.
+export const PROPERTY_COUNT_LABEL = 'Imóveis e serviços residenciais em um só lugar'
 
 export const SEARCH_TABS = [
   { id: 'comprar', label: 'Comprar', placeholder: 'Cidade, bairro ou endereço...' },

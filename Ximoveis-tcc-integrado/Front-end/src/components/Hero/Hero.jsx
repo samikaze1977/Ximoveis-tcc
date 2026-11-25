@@ -104,8 +104,8 @@ export default function Hero({ onAuthRequired }) {
         </h1>
 
         <p className={styles.subtitle}>
-          Milhares de anúncios de venda e aluguel em todo o Brasil. Rápido, seguro e sem
-          burocracia.
+          Venda, aluguel e serviços para a casa, com mapa, fotos e busca com IA. Rápido,
+          seguro e sem burocracia.
         </p>
 
         <SearchCard
