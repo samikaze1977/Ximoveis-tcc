@@ -16,10 +16,10 @@ import EditAdPage from './pages/EditAdPage'
 import AdDetailsPage from './pages/AdDetailsPage'
 import FavoritesPage from './pages/FavoritesPage'
 import ProfilePage from './pages/ProfilePage'
-import AISearchPage from './pages/AISearchPage'
 import AdminPage from './pages/AdminPage'
 import MapPage from './pages/MapPage'
 import TermsPage from './pages/TermsPage'
+import TeamPage from './pages/TeamPage'
 import PageTransition from './components/PageTransition/PageTransition'
 
 /**
@@ -80,7 +80,6 @@ function AppShell() {
 
           <Routes>
           <Route path="/" element={<HomePage onAuthRequired={openLogin} />} />
-          <Route path="/busca-ia" element={<AISearchPage onAuthRequired={openLogin} />} />
 
           <Route
             path="/comprar"
@@ -125,6 +124,7 @@ function AppShell() {
 
           <Route path="/mapa" element={<MapPage onAuthRequired={openLogin} />} />
           <Route path="/termos" element={<TermsPage />} />
+          <Route path="/equipe" element={<TeamPage />} />
 
           <Route
             path="/anunciar"

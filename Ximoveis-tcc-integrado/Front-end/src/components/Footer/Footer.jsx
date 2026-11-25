@@ -20,6 +20,10 @@ export default function Footer() {
             Termos de uso
           </Link>
           {' · '}
+          <Link to="/equipe" className={styles.link}>
+            Equipe
+          </Link>
+          {' · '}
           Dados de localização ©{' '}
           <a
             href="https://www.openstreetmap.org/copyright"

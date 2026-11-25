@@ -15,7 +15,6 @@ import {
 } from '../utils/adFilters'
 import { ApiError } from '../services/api'
 import styles from './ListingPage.module.css'
-import AISearchBox from '../components/AISearchBox/AISearchBox'
 
 /** Tamanho padrão da página da API; usado para reiniciar a cascata a cada lote. */
 const PAGE_SIZE = 20
@@ -169,7 +168,6 @@ export default function ListingPage({
           <p className={styles.subtitle}>{subtitle}</p>
         </header>
 
-        <AISearchBox kind={type === 'Service' ? 'service' : 'property'} onAuthRequired={onAuthRequired} />
         <FilterBar
           kind={kind}
           filters={filters}

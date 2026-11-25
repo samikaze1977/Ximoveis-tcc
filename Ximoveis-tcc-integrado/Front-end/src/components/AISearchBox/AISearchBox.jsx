@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { SparkleIcon } from '../icons/Icons'
@@ -15,15 +15,33 @@ export default function AISearchBox({ onAuthRequired, kind = 'property', toMap =
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
 
+  // Busca digitada sem login: fica guardada e segue sozinha quando a pessoa entra.
+  const pendingRef = useRef(false)
+
+  // A busca com IA acontece no mapa: no computador abre o mapa com o texto; no
+  // celular a pessoa já foi levada ao mapa ao tocar no campo, e aqui só atualiza a busca.
+  function run() {
+    if (prompt.trim().length < 3) return
+    navigateWithTransition(navigate, mapUrlFor({ ai: prompt }))
+  }
+
+  useEffect(() => {
+    if (isAuthenticated && pendingRef.current) {
+      pendingRef.current = false
+      run()
+    }
+    // run lê o prompt atual; só o login deve disparar a busca guardada
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated])
+
   function handleSubmit(event) {
     event.preventDefault()
-    if (!isAuthenticated) { onAuthRequired?.(); return }
-    if (prompt.trim().length < 3) return
-    if (toMap && kind === 'property' && isDesktop()) {
-      navigateWithTransition(navigate, mapUrlFor({ ai: prompt }))
+    if (!isAuthenticated) {
+      pendingRef.current = prompt.trim().length >= 3
+      onAuthRequired?.()
       return
     }
-    navigate(`/busca-ia?${new URLSearchParams({ q: prompt.trim(), kind })}`)
+    run()
   }
 
   return (
