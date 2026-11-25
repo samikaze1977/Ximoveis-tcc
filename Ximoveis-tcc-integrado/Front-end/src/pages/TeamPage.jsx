@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { ArrowRightIcon, ClockIcon, UsersIcon, UserIcon, GaugeIcon } from '../components/icons/Icons'
 import styles from './TeamPage.module.css'
 
 /**
@@ -85,24 +87,56 @@ export const TEAM_MEMBERS = [
   },
 ]
 
+/** Números do projeto, para quem bate o olho entender o tamanho do trabalho. */
+const FACTS = [
+  { Icon: ClockIcon, value: '6', label: 'sprints' },
+  { Icon: UsersIcon, value: '5', label: 'integrantes' },
+  { Icon: UserIcon, value: '1', label: 'orientador' },
+  { Icon: GaugeIcon, value: 'Scrum', label: 'metodologia' },
+]
+
+/** O que cada sprint entregou (cronograma do projeto técnico do TCC). */
+const SPRINTS = [
+  { n: '01', period: 'ago', title: 'Tela inicial', text: 'Acesso de visitantes, cadastro e login.' },
+  { n: '02', period: 'ago–set', title: 'Anúncios', text: 'Criar, editar, ver e excluir imóveis.' },
+  { n: '03', period: 'set', title: 'Serviços e favoritos', text: 'Prestadores por categoria e lista de favoritos.' },
+  { n: '04', period: 'set–out', title: 'Inteligência artificial', text: 'Busca e descrição com IA, painel do administrador.' },
+  { n: '05', period: 'out', title: 'Mapa, Street View e 3D', text: 'Imóveis no mapa, rua do imóvel e modelo 3D.' },
+  { n: '06', period: 'out–nov', title: 'Refinamento', text: 'Imagens, login e mapa mais rápidos e estáveis.' },
+]
+
 export default function TeamPage() {
   return (
     <section className={styles.page}>
       <div className={styles.content}>
-        <p className={styles.eyebrow}>TCC · Etec · Centro Paula Souza</p>
-        <h1 className={styles.title}>A equipe por trás do HomeLink</h1>
-        <p className={styles.lead}>
-          Seis sprints, cinco integrantes e um orientador. Cada pessoa cuidou de uma parte que o usuário sente:
-          achar o imóvel, confiar no anúncio e publicar o seu.
-        </p>
-        <p className={styles.meta}>Metodologia: Scrum · Orientador: Rubens Castaldelli Carlos</p>
+        {/* 1. O essencial primeiro: quem somos e o que fizemos, em uma frase */}
+        <header className={styles.hero}>
+          <p className={styles.eyebrow}>TCC · Etec · Centro Paula Souza</p>
+          <h1 className={styles.title}>A equipe por trás do HomeLink</h1>
+          <p className={styles.lead}>
+            Um marketplace para encontrar imóveis e serviços para a casa, com mapa, busca com IA e
+            visualização em 3D. Cinco pessoas, cada uma responsável por uma parte do produto.
+          </p>
 
-        <div className={styles.grid}>
+          <ul className={styles.facts}>
+            {FACTS.map(({ Icon, value, label }) => (
+              <li key={label} className={styles.fact}>
+                <Icon className={styles.factIcon} />
+                <strong>{value}</strong>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </header>
+
+        {/* 2. Integrantes: mesma estrutura em todos os cartões (foto, nome, papel, resumo, tarefas) */}
+        <h2 className={styles.sectionTitle}>Integrantes</h2>
+        <ul className={styles.grid}>
           {TEAM_MEMBERS.map((member) => (
-            <article key={member.name} className={styles.card}>
+            <li key={member.name} className={styles.card}>
               <div className={styles.photo}>
                 {photoFor(member.photo) ? (
-                  <img src={photoFor(member.photo)} alt={member.name} loading="lazy" />
+                  <img src={photoFor(member.photo)} alt={`Foto de ${member.name}`} loading="lazy" />
                 ) : (
                   <span className={styles.initials} aria-hidden="true">
                     {member.initials}
@@ -110,17 +144,57 @@ export default function TeamPage() {
                 )}
               </div>
               <div className={styles.body}>
-                <h2 className={styles.name}>{member.name}</h2>
                 <span className={styles.role}>{member.role}</span>
+                <h3 className={styles.name}>{member.name}</h3>
                 <p className={styles.summary}>{member.summary}</p>
-                <ul className={styles.tasks}>
+                <ul className={styles.tasks} aria-label={`O que ${member.name.split(' ')[0]} fez`}>
                   {member.tasks.map((task) => (
                     <li key={task}>{task}</li>
                   ))}
                 </ul>
               </div>
-            </article>
+            </li>
           ))}
+        </ul>
+
+        <aside className={styles.advisor}>
+          <span className={styles.advisorAvatar} aria-hidden="true">
+            RC
+          </span>
+          <div>
+            <p className={styles.advisorLabel}>Orientador</p>
+            <p className={styles.advisorName}>Rubens Castaldelli Carlos</p>
+          </div>
+        </aside>
+
+        {/* 3. Como o trabalho foi dividido no tempo */}
+        <h2 className={styles.sectionTitle}>Como o projeto foi construído</h2>
+        <ol className={styles.timeline}>
+          {SPRINTS.map((sprint) => (
+            <li key={sprint.n} className={styles.step}>
+              <span className={styles.stepNumber}>Sprint {sprint.n}</span>
+              <span className={styles.stepPeriod}>{sprint.period}</span>
+              <strong className={styles.stepTitle}>{sprint.title}</strong>
+              <p className={styles.stepText}>{sprint.text}</p>
+            </li>
+          ))}
+        </ol>
+
+        {/* 4. Próximo passo claro: ver o produto funcionando */}
+        <div className={styles.cta}>
+          <div>
+            <p className={styles.ctaTitle}>Veja o HomeLink funcionando</p>
+            <p className={styles.ctaText}>Procure um imóvel, abra o mapa ou publique um anúncio grátis.</p>
+          </div>
+          <div className={styles.ctaActions}>
+            <Link to="/comprar" className={styles.ctaPrimary}>
+              Ver imóveis
+              <ArrowRightIcon className={styles.ctaIcon} />
+            </Link>
+            <Link to="/mapa" className={styles.ctaSecondary}>
+              Abrir o mapa
+            </Link>
+          </div>
         </div>
       </div>
     </section>

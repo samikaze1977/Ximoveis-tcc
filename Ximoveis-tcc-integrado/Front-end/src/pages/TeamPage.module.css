@@ -1,20 +1,26 @@
 .page {
   /* O cabeçalho é fixo; sem o respiro o título nasce embaixo dele. */
-  padding: calc(var(--header-height) + 48px) 0 72px;
+  padding: calc(var(--header-height) + 48px) 0 80px;
 }
 
 .content {
-  /* Largura própria: em tela Full HD (1920 px) os cinco ficam lado a lado. */
   width: 100%;
-  max-width: 1840px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 clamp(16px, 3vw, 48px);
+  padding: 0 clamp(16px, 3vw, 40px);
   color: var(--color-text-secondary);
   line-height: 1.6;
 }
 
+/* ---------- Abertura ---------- */
+
+.hero {
+  max-width: 760px;
+  margin-bottom: 56px;
+}
+
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -24,49 +30,109 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.15;
   font-weight: 700;
   color: var(--color-text-primary);
   text-wrap: balance;
 }
 
 .lead {
-  max-width: 62ch;
-  margin: 12px 0 0;
+  max-width: 60ch;
+  margin: 16px 0 0;
+  font-size: 1.1rem;
 }
 
-.meta {
-  margin: 8px 0 32px;
-  font-size: 0.9rem;
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 0.92rem;
+}
+
+.fact strong {
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+}
+
+.factIcon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary);
+}
+
+.sectionTitle {
+  margin: 0 0 20px;
+  font-size: clamp(1.3rem, 3vw, 1.6rem);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* ---------- Integrantes ---------- */
+
+/* Cartões largos o bastante para ler sem quebrar cada linha em duas palavras:
+   3 por linha no computador, 2 no tablet e 1 no celular. A última linha
+   fica centralizada. */
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 20px;
-}
-
-@media (min-width: 1280px) {
-  .grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .card {
   display: flex;
   flex-direction: column;
+  flex: 1 1 100%;
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 166, 35, 0.4);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.28);
+}
+
+@media (min-width: 640px) {
+  .card {
+    flex: 0 1 calc((100% - 24px) / 2);
+  }
+}
+
+@media (min-width: 1000px) {
+  .card {
+    flex: 0 1 calc((100% - 48px) / 3);
+  }
 }
 
 .photo {
   /* a moldura manda no tamanho: a foto nunca estica o cartão */
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 5;
+  /* quadrada: mostra rosto e ombros sem deixar o cartão comprido demais */
+  aspect-ratio: 1 / 1;
   width: 100%;
   background: var(--color-bg-alt);
   display: grid;
@@ -80,7 +146,7 @@
   height: 100%;
   object-fit: cover;
   /* fotos de celular: o rosto fica no alto, então o corte parte de cima */
-  object-position: 50% 15%;
+  object-position: 50% 10%;
 }
 
 .initials {
@@ -94,38 +160,214 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 20px;
-}
-
-.name {
-  margin: 0 0 4px;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
+  padding: 22px 24px 26px;
 }
 
 .role {
   display: inline-block;
-  padding: 2px 10px;
-  border: 1px solid var(--color-border);
+  padding: 3px 12px;
   border-radius: var(--radius-pill);
-  font-size: 0.78rem;
+  background: rgba(245, 166, 35, 0.12);
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-primary);
 }
 
+.name {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  text-wrap: balance;
+}
+
 .summary {
   margin: 0;
+  font-size: 1rem;
+  color: var(--color-text-primary);
+  opacity: 0.86;
 }
 
 .tasks {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 0;
-  padding-left: 1.1rem;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 14px 0 0 1.1rem;
+  border-top: 1px solid var(--color-border-soft);
+  font-size: 0.92rem;
 }
 
 .tasks li::marker {
   color: var(--color-primary);
+}
+
+/* ---------- Orientador ---------- */
+
+.advisor {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: fit-content;
+  margin: 28px auto 64px;
+  padding: 14px 24px 14px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.advisorAvatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.14);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.advisorLabel {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.advisorName {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* ---------- Linha do tempo das sprints ---------- */
+
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 16px;
+  margin: 0 0 64px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 18px 20px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border-top: 3px solid var(--color-primary);
+}
+
+.stepNumber {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.stepPeriod {
+  font-size: 0.8rem;
+}
+
+.stepTitle {
+  margin-top: 6px;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+}
+
+.stepText {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- Chamada final ---------- */
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px clamp(20px, 4vw, 40px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(245, 166, 35, 0.14), rgba(245, 166, 35, 0.03));
+}
+
+.ctaTitle {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.ctaText {
+  margin: 4px 0 0;
+}
+
+.ctaActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ctaPrimary,
+.ctaSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.ctaPrimary {
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary));
+  color: var(--color-on-primary);
+}
+
+.ctaSecondary {
+  border: 1px solid var(--color-border-soft);
+  color: var(--color-text-primary);
+}
+
+.ctaPrimary:hover,
+.ctaSecondary:hover {
+  transform: translateY(-2px);
+}
+
+.ctaSecondary:hover {
+  border-color: var(--color-primary);
+}
+
+.ctaIcon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .ctaPrimary,
+  .ctaSecondary {
+    transition: none;
+  }
+
+  .card:hover,
+  .ctaPrimary:hover,
+  .ctaSecondary:hover {
+    transform: none;
+  }
 }
