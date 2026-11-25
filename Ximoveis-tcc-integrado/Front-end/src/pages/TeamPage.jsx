@@ -43,13 +43,13 @@ export const TEAM_MEMBERS = [
     linkedin: 'https://www.linkedin.com/in/gabriel-martins-a26853324',
     email: 'amdshmmartins@gmail.com',
     name: 'Gabriel Martins de Lima Vieira',
-    role: 'Líder, Scrum Master e back-end',
-    summary: 'Mantém o grupo no ritmo e construiu grande parte do back-end, a API que sustenta o sistema.',
+    role: 'Líder, Scrum Master, back-end e infraestrutura',
+    summary: 'Liderou o time nas seis sprints e construiu grande parte da API que sustenta o HomeLink.',
     tasks: [
-      'Desenvolvimento de grande parte do back-end (API)',
-      'Planejamento e acompanhamento das seis sprints',
-      'Reuniões de planejamento, revisão e retrospectiva',
-      'Alinhamento entre equipe, orientador e prazos',
+      'API REST em PHP 8.4 com Laravel 12: anúncios, contas, favoritos, denúncias e moderação',
+      'Autenticação por token (Laravel Sanctum) com níveis de acesso: visitante, usuário e administrador',
+      'Publicação do sistema na Hostinger com o Luis: domínio próprio, API em subdomínio com HTTPS e banco MySQL',
+      'Gestão ágil com Scrum: planejamento, revisão e retrospectiva de cada sprint',
     ],
   },
   {
@@ -59,12 +59,11 @@ export const TEAM_MEMBERS = [
     email: 'marcela.txt09@gmail.com',
     name: 'Marcela Almeida Rodrigues de Souza',
     role: 'Documentação e Product Owner',
-    summary: 'Decide o que o produto precisa fazer e cuidou de criar e revisar toda a documentação do projeto.',
+    summary: 'Define o que o produto precisa fazer e escreveu a documentação técnica do projeto.',
     tasks: [
-      'Criação de toda a documentação do projeto',
-      'Revisão da documentação',
-      'Prioridade e escopo dos requisitos',
-      'Validação do que cada sprint entrega',
+      'Documentação técnica do projeto, nas normas da ABNT',
+      'Levantamento e priorização dos requisitos funcionais e não funcionais',
+      'Definição do escopo de cada sprint e aceite das entregas (Product Owner)',
     ],
   },
   {
@@ -74,13 +73,14 @@ export const TEAM_MEMBERS = [
     linkedin: 'https://www.linkedin.com/in/luisgabriel767/',
     email: 'luisgabrielsantos767@gmail.com',
     name: 'Luis Gabriel Santos de Oliveira',
-    role: 'Front-end, UX e banco de dados',
-    summary: 'Cuida da experiência do usuário e de onde tudo fica guardado: das telas e do 3D aos dados de anúncios, fotos, favoritos e denúncias.',
+    role: 'Front-end, UX, banco de dados e infraestrutura',
+    summary: 'Responsável pela interface em React, pelo modelo de dados e, com o Gabriel, pela publicação do sistema na internet.',
     tasks: [
-      'Interface e experiência de uso: páginas, rodapé, visualizador 3D e mapa',
-      'Correção de problemas de exibição e de integração entre site e API (como o carregamento do modelo 3D)',
+      'Interface em React 18 com Vite, responsiva do celular ao computador',
+      'Mapa interativo com Google Maps, Street View e visualizador 3D (glTF) dos imóveis',
+      'Modelagem do banco de dados (DER conceitual e lógico) e dicionário de dados',
+      'Publicação na Hostinger com o Gabriel: deploy automático do site a partir do GitHub, API e MySQL em produção',
       'Roteiro de apresentação do produto, com foco na dor que o HomeLink resolve',
-      'Modelagem do banco (DER conceitual e lógico) e dicionário de dados',
     ],
   },
   {
@@ -91,10 +91,10 @@ export const TEAM_MEMBERS = [
     role: 'Design e identidade visual',
     summary: 'Criou a cara do HomeLink: a identidade visual, a tela inicial do site e os detalhes que dão acabamento.',
     tasks: [
-      'Identidade visual do HomeLink',
+      'Identidade visual do HomeLink: marca, cores e tipografia',
       'Design da tela inicial do site',
-      'Detalhes e acabamento visual das telas',
-      'Material da apresentação',
+      'Padronização visual das telas',
+      'Material visual da apresentação',
     ],
   },
   {
@@ -107,7 +107,7 @@ export const TEAM_MEMBERS = [
     summary: 'Leva o projeto ao público: produziu e escreveu os pitches.',
     tasks: [
       'Produção e roteiros dos pitches',
-      'Apresentação para empresários e para a escola',
+      'Apresentação do produto para empresários e para a escola',
     ],
   },
 ]
@@ -118,6 +118,34 @@ const FACTS = [
   { Icon: UsersIcon, value: '5', label: 'integrantes' },
   { Icon: UserIcon, value: '1', label: 'orientador' },
   { Icon: GaugeIcon, value: 'Scrum', label: 'metodologia' },
+]
+
+/** O que o sistema usa por dentro, por camada. */
+const STACK = [
+  {
+    title: 'Interface',
+    items: ['React 18 e Vite', 'Layout responsivo (CSS Modules)', 'Google Maps e Street View', 'Visualizador 3D (glTF)'],
+  },
+  {
+    title: 'Servidor e API',
+    items: ['PHP 8.4 e Laravel 12', 'API REST em JSON', 'Autenticação por token (Sanctum)', 'Validação de dados no servidor'],
+  },
+  {
+    title: 'Dados',
+    items: ['MySQL em produção', 'Fotos otimizadas em WebP', 'Localização por latitude e longitude'],
+  },
+  {
+    title: 'Inteligência artificial',
+    items: ['Busca em linguagem natural (OpenAI)', 'Descrição de anúncio gerada por IA', 'Busca por proximidade de escolas, mercados e outros lugares'],
+  },
+  {
+    title: 'Integrações',
+    items: ['Geocodificação de endereços (HERE)', 'Login com Google', 'Confirmação de e-mail (Resend)'],
+  },
+  {
+    title: 'Infraestrutura e qualidade',
+    items: ['Hospedagem na Hostinger com HTTPS', 'Deploy automático pelo GitHub', 'Mais de 900 testes automatizados'],
+  },
 ]
 
 /** O que cada sprint entregou (cronograma do projeto técnico do TCC). */
@@ -228,7 +256,22 @@ export default function TeamPage() {
           </div>
         </aside>
 
-        {/* 3. Como o trabalho foi dividido no tempo */}
+        {/* 3. O que existe por dentro, para a conversa técnica */}
+        <h2 className={styles.sectionTitle}>O que o HomeLink tem por dentro</h2>
+        <ul className={styles.stack}>
+          {STACK.map((group) => (
+            <li key={group.title} className={styles.stackGroup}>
+              <h3 className={styles.stackTitle}>{group.title}</h3>
+              <ul className={styles.stackItems}>
+                {group.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+
+        {/* 4. Como o trabalho foi dividido no tempo */}
         <h2 className={styles.sectionTitle}>Como o projeto foi construído</h2>
         <ol className={styles.timeline}>
           {SPRINTS.map((sprint) => (
@@ -241,7 +284,7 @@ export default function TeamPage() {
           ))}
         </ol>
 
-        {/* 4. Próximo passo claro: ver o produto funcionando */}
+        {/* 5. Próximo passo claro: ver o produto funcionando */}
         <div className={styles.cta}>
           <div>
             <p className={styles.ctaTitle}>Veja o HomeLink funcionando</p>
