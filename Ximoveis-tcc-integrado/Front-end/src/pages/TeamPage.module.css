@@ -74,6 +74,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* fotos de celular: o rosto fica no alto, então o corte parte de cima */
+  object-position: 50% 15%;
 }
 
 .initials {
