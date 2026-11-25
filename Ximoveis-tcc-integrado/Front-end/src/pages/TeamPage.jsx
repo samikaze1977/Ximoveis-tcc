@@ -77,9 +77,9 @@ export const TEAM_MEMBERS = [
     photo: 'thiago-henrique',
     name: 'Thiago Henrique Bispo',
     role: 'Documentação e apresentação',
-    summary: 'Leva o projeto ao público: produziu e escreveu os pitchs.',
+    summary: 'Leva o projeto ao público: produziu e escreveu os pitches.',
     tasks: [
-      'Produção e roteiros dos pitchs',
+      'Produção e roteiros dos pitches',
       'Apresentação para empresários e para a escola',
     ],
   },

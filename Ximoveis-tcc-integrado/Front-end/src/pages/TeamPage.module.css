@@ -63,6 +63,9 @@
 }
 
 .photo {
+  /* a moldura manda no tamanho: a foto nunca estica o cartão */
+  position: relative;
+  overflow: hidden;
   aspect-ratio: 4 / 5;
   width: 100%;
   background: var(--color-bg-alt);
@@ -71,6 +74,8 @@
 }
 
 .photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
