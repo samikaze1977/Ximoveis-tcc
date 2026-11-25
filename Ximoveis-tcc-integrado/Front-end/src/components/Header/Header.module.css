@@ -173,44 +173,6 @@
   transform: scale(1.05);
 }
 
-.mobilePanel {
-  position: fixed;
-  top: var(--header-height);
-  left: 0;
-  right: 0;
-  z-index: 39;
-  background: var(--color-bg-alt);
-  border-bottom: 1px solid var(--color-border-soft);
-  padding: 20px 24px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.mobileNav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* No menu do celular cada link ocupa uma linha de 44 px, o mínimo confortável
-   para o dedo (antes o toque pegava só os 18 px do texto). */
-.mobileNav .navLink {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 1rem;
-}
-
-.mobileActions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 @media (min-width: 900px) {
   .nav {
     display: flex;

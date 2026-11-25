@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { MenuIcon, CloseIcon } from '../icons/Icons'
 import logoUrl from '../../assets/logo.png'
@@ -6,6 +6,7 @@ import { NAV_LINKS } from '../../data/mock'
 import { useAuth } from '../../context/AuthContext'
 import NotificationBell from './NotificationBell'
 import UserMenu from './UserMenu'
+import MobileMenu from './MobileMenu'
 import styles from './Header.module.css'
 
 function NavLinks({ className, onNavigate }) {
@@ -61,6 +62,7 @@ function AuthActions({ className, onLoginClick, onRegisterClick, onAccountNaviga
 
 export default function Header({ onLoginClick, onRegisterClick, onAccountNavigate }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), [])
 
   return (
     <header className={styles.header}>
@@ -92,21 +94,12 @@ export default function Header({ onLoginClick, onRegisterClick, onAccountNavigat
       </div>
 
       {isMobileMenuOpen && (
-        <div className={styles.mobilePanel}>
-          <NavLinks
-            className={styles.mobileNav}
-            onNavigate={() => setIsMobileMenuOpen(false)}
-          />
-          <AuthActions
-            className={styles.mobileActions}
-            onLoginClick={onLoginClick}
-            onRegisterClick={onRegisterClick}
-            onAccountNavigate={(key) => {
-              setIsMobileMenuOpen(false)
-              onAccountNavigate?.(key)
-            }}
-          />
-        </div>
+        <MobileMenu
+          onClose={closeMobileMenu}
+          onLoginClick={onLoginClick}
+          onRegisterClick={onRegisterClick}
+          onAccountNavigate={onAccountNavigate}
+        />
       )}
     </header>
   )
